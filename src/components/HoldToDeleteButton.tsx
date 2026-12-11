@@ -123,19 +123,29 @@ export const HoldToDeleteButton: React.FC<HoldToDeleteButtonProps> = ({
     }
   };
 
-  const paletteClasses = {
-    danger:
-      'bg-[#FDF0EB] hover:bg-[#FCE2D8] text-[#B83B28] border-[#E89B82]/60 shadow-[0_4px_14px_-6px_rgba(184,59,40,0.22)]',
-    peach:
-      'bg-[#FDE6DA] hover:bg-[#FAD6C4] text-[#9E3D22] border-[#E79E7F]/60',
-    subtle:
-      'bg-white/90 hover:bg-[#FDF0EB] text-[#6B3A35] hover:text-[#B83B28] border-[#5C6CA8]/25 hover:border-[#E89B82]/65',
+  const paletteStyles = {
+    danger: {
+      classes:
+        'bg-gradient-to-b from-[#FFF8F5] via-[#FDECE4] to-[#F9D7C9] hover:from-[#FFFFFF] hover:to-[#F7CBB9] text-[#B83B28] border-[#E48C74]/70',
+      lip: 'rgba(196, 74, 54, 0.36)',
+      glow: 'rgba(184, 59, 40, 0.28)',
+      fill: 'linear-gradient(90deg, #F5A382 0%, #C93B2B 100%)',
+    },
+    peach: {
+      classes:
+        'bg-gradient-to-b from-[#FFF9F4] via-[#FDE6DA] to-[#FAD1BA] hover:from-[#FFFFFF] hover:to-[#F8C4A7] text-[#9E3D22] border-[#E29372]/70',
+      lip: 'rgba(181, 84, 50, 0.34)',
+      glow: 'rgba(181, 84, 50, 0.25)',
+      fill: 'linear-gradient(90deg, #F5A382 0%, #C93B2B 100%)',
+    },
+    subtle: {
+      classes:
+        'bg-gradient-to-b from-[#FFFFFF] via-[#F5F8FE] to-[#EAF0FB] hover:from-[#FFFFFF] hover:to-[#FCE6DE] text-[#6B3A35] hover:text-[#B83B28] border-[#5C6CA8]/28 hover:border-[#E48C74]/70',
+      lip: 'rgba(124, 138, 194, 0.34)',
+      glow: 'rgba(92, 108, 168, 0.2)',
+      fill: 'linear-gradient(90deg, #F6AE92 0%, #C93B2B 100%)',
+    },
   }[variant];
-
-  const fillGradient =
-    variant === 'peach'
-      ? 'linear-gradient(90deg, #F5A382 0%, #C93B2B 100%)'
-      : 'linear-gradient(90deg, #F6AE92 0%, #C93B2B 100%)';
 
   const pctRounded = Math.round(progress);
   const textWhite = progress > 42 || justTriggered;
@@ -158,28 +168,39 @@ export const HoldToDeleteButton: React.FC<HoldToDeleteButtonProps> = ({
         e.preventDefault();
       }}
       aria-label={idleLabel}
-      className={`relative overflow-hidden select-none rounded-full border font-semibold transition-transform duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
-        compact ? 'px-2.5 py-1 text-[10px] sm:text-[11px]' : 'px-4 py-2.5 text-xs'
+      className={`relative overflow-hidden select-none rounded-full border font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+        compact ? 'btn-3d-hold-compact px-2.5 py-1 text-[10px] sm:text-[11px]' : 'btn-3d-hold px-4 py-2.5 text-xs'
       } ${fullWidth ? 'w-full' : ''} ${
-        isHolding ? 'scale-[0.97] ring-2 ring-[#E87C64]/50' : 'hover:-translate-y-0.5'
-      } ${disabled ? 'opacity-45 cursor-not-allowed' : ''} ${paletteClasses} ${className}`}
-      style={{ WebkitTouchCallout: 'none', touchAction: 'manipulation' }}
+        isHolding ? 'btn-3d-holding ring-2 ring-[#E87C64]/50' : ''
+      } ${disabled ? 'opacity-45 cursor-not-allowed' : ''} ${paletteStyles.classes} ${className}`}
+      style={{
+        WebkitTouchCallout: 'none',
+        touchAction: 'manipulation',
+        ['--btn-3d-lip' as string]: paletteStyles.lip,
+        ['--btn-3d-glow' as string]: paletteStyles.glow,
+      }}
     >
-      {/* Animated liquid progress fill */}
+      {/* Top 3D Glass Specular Cap */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 pointer-events-none transition-none"
+        className="btn-3d-gloss-cap absolute inset-0 rounded-full pointer-events-none z-[1]"
+      />
+
+      {/* Animated 3D liquid progress fill */}
+      <span
+        aria-hidden="true"
+        className="btn-3d-liquid-fill absolute inset-y-0 left-0 pointer-events-none transition-none z-[2]"
         style={{
           width: `${progress}%`,
-          background: fillGradient,
-          opacity: isHolding || justTriggered ? 0.94 : 0,
+          background: paletteStyles.fill,
+          opacity: isHolding || justTriggered ? 0.96 : 0,
         }}
       />
 
       {/* Content */}
       <span
         className={`relative z-10 inline-flex items-center gap-1.5 transition-colors duration-100 ${
-          textWhite ? 'text-white' : ''
+          textWhite ? 'text-white drop-shadow-[0_1px_1px_rgba(24,32,59,0.28)]' : ''
         }`}
       >
         {justTriggered ? (

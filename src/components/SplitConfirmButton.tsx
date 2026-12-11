@@ -106,9 +106,9 @@ export const SplitConfirmButton: React.FC<SplitConfirmButtonProps> = ({
           e.stopPropagation();
           if (!disabled) setIsSplitOpen(true);
         }}
-        className={`rounded-full border font-semibold transition-all duration-150 inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
-          compact ? 'px-3 py-1.5 text-[11px]' : 'px-4 py-2.5 text-xs'
-        } ${disabled ? 'opacity-45 cursor-not-allowed' : 'hover:-translate-y-0.5'} ${triggerPalette} ${className}`}
+        className={`rounded-full border font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+          compact ? 'btn-3d-hold-compact px-3 py-1.5 text-[11px]' : 'btn-3d-hold px-4 py-2.5 text-xs'
+        } ${disabled ? 'opacity-45 cursor-not-allowed' : ''} ${triggerPalette} ${className}`}
       >
         {defaultIcon}
         <span>{triggerLabel}</span>
@@ -125,9 +125,9 @@ export const SplitConfirmButton: React.FC<SplitConfirmButtonProps> = ({
         onClick={(e) => e.stopPropagation()}
         role="group"
         aria-label="Split confirmation control"
-        className={`inline-flex items-stretch rounded-full border border-[#5C6CA8]/25 bg-white shadow-[0_6px_18px_-8px_rgba(24,32,59,0.22)] overflow-hidden select-none ${
-          mode === 'always-split' ? 'w-full' : ''
-        } ${className}`}
+        className={`inline-flex items-stretch rounded-full border border-[#5C6CA8]/28 bg-white overflow-hidden select-none ${
+          compact ? 'btn-3d-hold-compact' : 'btn-3d-hold'
+        } ${mode === 'always-split' ? 'w-full' : ''} ${className}`}
       >
         <button
           type="button"

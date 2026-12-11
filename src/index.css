@@ -377,6 +377,99 @@
   transform: translateY(-1px);
 }
 
+/* 7. Tactile 3D Extruded Hold & Split-Confirm Push Buttons */
+.btn-3d-hold {
+  --btn-3d-lip: rgba(124, 138, 194, 0.34);
+  --btn-3d-glow: rgba(56, 72, 128, 0.22);
+  box-shadow:
+    0 4px 0 var(--btn-3d-lip),
+    0 10px 20px -8px var(--btn-3d-glow),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.96),
+    inset 0 -1px 0 rgba(24, 32, 59, 0.06);
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.btn-3d-hold-compact {
+  --btn-3d-lip: rgba(124, 138, 194, 0.32);
+  --btn-3d-glow: rgba(56, 72, 128, 0.18);
+  box-shadow:
+    0 3px 0 var(--btn-3d-lip),
+    0 6px 14px -6px var(--btn-3d-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(24, 32, 59, 0.05);
+  transition:
+    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 130ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    background 160ms ease;
+}
+
+.btn-3d-hold:not(:disabled):hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 5.5px 0 var(--btn-3d-lip),
+    0 14px 26px -8px var(--btn-3d-glow),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(24, 32, 59, 0.06);
+}
+
+.btn-3d-hold-compact:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow:
+    0 4px 0 var(--btn-3d-lip),
+    0 10px 18px -6px var(--btn-3d-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(24, 32, 59, 0.05);
+}
+
+.btn-3d-hold:not(:disabled):active,
+.btn-3d-hold.btn-3d-holding {
+  transform: translateY(3px) !important;
+  box-shadow:
+    0 1px 0 var(--btn-3d-lip),
+    0 3px 8px -3px var(--btn-3d-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.btn-3d-hold-compact:not(:disabled):active,
+.btn-3d-hold-compact.btn-3d-holding {
+  transform: translateY(2px) !important;
+  box-shadow:
+    0 1px 0 var(--btn-3d-lip),
+    0 2px 6px -2px var(--btn-3d-glow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+.btn-3d-gloss-cap {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(255, 255, 255, 0.14) 46%,
+    transparent 52%
+  );
+}
+
+.btn-3d-liquid-fill {
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -2px 5px rgba(24, 32, 59, 0.22);
+}
+
+.btn-3d-liquid-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.25));
+  filter: blur(0.4px);
+}
+
 /* Pastel Powder-Blue Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
@@ -463,7 +556,9 @@
   .btn-effect-magnetic-outline,
   .btn-effect-peach,
   .nav-card-3d,
-  .dock-3d-key {
+  .dock-3d-key,
+  .btn-3d-hold,
+  .btn-3d-hold-compact {
     transition: none !important;
   }
   .animate-shimmer-sweep,
@@ -478,7 +573,9 @@
   .btn-effect-glass-3d:hover,
   .btn-effect-magnetic-outline:hover,
   .btn-effect-peach:hover,
-  .nav-card-3d:hover {
+  .nav-card-3d:hover,
+  .btn-3d-hold:hover,
+  .btn-3d-hold-compact:hover {
     transform: none !important;
   }
 }

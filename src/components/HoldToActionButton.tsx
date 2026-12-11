@@ -191,29 +191,36 @@ export const HoldToActionButton: React.FC<HoldToActionButtonProps> = ({
       ring: string;
       fill: string;
       iconColor: string;
-      fillTextDark?: boolean;
+      lip: string;
+      glow: string;
     }
   > = {
     reserve: {
       container:
-        'bg-gradient-to-br from-[#F9FBFF] via-[#EFEAF9] to-[#DCEBF9] text-[#18203B] border-[#5C6CA8]/28 shadow-[0_10px_24px_-12px_rgba(78,69,142,0.34),inset_0_1px_0_rgba(255,255,255,0.9)]',
+        'bg-gradient-to-b from-[#FFFFFF] via-[#EFEAF9] to-[#DCE8FA] hover:from-[#FFFFFF] hover:to-[#D5E3F9] text-[#18203B] border-[#5C6CA8]/32',
       ring: 'ring-2 ring-[#4E458E]/40',
       fill: 'linear-gradient(90deg, #4E458E 0%, #273668 65%, #2B5C8F 100%)',
       iconColor: 'text-[#4E458E]',
+      lip: 'rgba(78, 69, 142, 0.36)',
+      glow: 'rgba(78, 69, 142, 0.28)',
     },
     call: {
       container:
-        'bg-gradient-to-br from-[#F9FBFF] via-[#EBF3FC] to-[#DCEBF9] text-[#18203B] border-[#2B5C8F]/28 shadow-[0_10px_24px_-12px_rgba(43,92,143,0.3),inset_0_1px_0_rgba(255,255,255,0.9)]',
+        'bg-gradient-to-b from-[#FFFFFF] via-[#EBF3FC] to-[#D4E6FA] hover:from-[#FFFFFF] hover:to-[#C8DEF7] text-[#18203B] border-[#2B5C8F]/32',
       ring: 'ring-2 ring-[#2B5C8F]/40',
       fill: 'linear-gradient(90deg, #2B5C8F 0%, #273668 100%)',
       iconColor: 'text-[#2B5C8F]',
+      lip: 'rgba(43, 92, 143, 0.36)',
+      glow: 'rgba(43, 92, 143, 0.28)',
     },
     whatsapp: {
       container:
-        'bg-gradient-to-br from-[#F9FBFF] via-[#FCE4D8]/65 to-[#E3F5EE]/85 text-[#18203B] border-[#1E6B52]/28 shadow-[0_10px_24px_-12px_rgba(30,107,82,0.28),inset_0_1px_0_rgba(255,255,255,0.9)]',
+        'bg-gradient-to-b from-[#FFFFFF] via-[#FCE8DD]/65 to-[#D9F2E6] hover:from-[#FFFFFF] hover:to-[#CBECE0] text-[#18203B] border-[#1E6B52]/32',
       ring: 'ring-2 ring-[#1E6B52]/40',
       fill: 'linear-gradient(90deg, #1E6B52 0%, #2B5C8F 100%)',
       iconColor: 'text-[#1E6B52]',
+      lip: 'rgba(30, 107, 82, 0.34)',
+      glow: 'rgba(30, 107, 82, 0.26)',
     },
   };
 
@@ -249,17 +256,28 @@ export const HoldToActionButton: React.FC<HoldToActionButtonProps> = ({
         e.preventDefault();
       }}
       aria-label={idleText}
-      className={`relative overflow-hidden select-none rounded-full border font-semibold transition-transform duration-150 inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${sizeClasses} ${
-        fullWidth ? 'w-full' : ''
-      } ${isHolding ? `scale-[0.97] ${styleMeta.ring}` : 'hover:-translate-y-0.5'} ${
-        disabled ? 'opacity-45 cursor-not-allowed' : ''
-      } ${styleMeta.container} ${className}`}
-      style={{ WebkitTouchCallout: 'none', touchAction: 'manipulation' }}
+      className={`relative overflow-hidden select-none rounded-full border font-semibold inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer ${
+        resolvedSize === 'xs' ? 'btn-3d-hold-compact' : 'btn-3d-hold'
+      } ${sizeClasses} ${fullWidth ? 'w-full' : ''} ${
+        isHolding ? `btn-3d-holding ${styleMeta.ring}` : ''
+      } ${disabled ? 'opacity-45 cursor-not-allowed' : ''} ${styleMeta.container} ${className}`}
+      style={{
+        WebkitTouchCallout: 'none',
+        touchAction: 'manipulation',
+        ['--btn-3d-lip' as string]: styleMeta.lip,
+        ['--btn-3d-glow' as string]: styleMeta.glow,
+      }}
     >
-      {/* Liquid fill bar */}
+      {/* Top 3D Glass Specular Cap */}
       <span
         aria-hidden="true"
-        className="absolute inset-y-0 left-0 pointer-events-none"
+        className="btn-3d-gloss-cap absolute inset-0 rounded-full pointer-events-none z-[1]"
+      />
+
+      {/* 3D Liquid fill bar */}
+      <span
+        aria-hidden="true"
+        className="btn-3d-liquid-fill absolute inset-y-0 left-0 pointer-events-none z-[2]"
         style={{
           width: `${progress}%`,
           background: styleMeta.fill,
@@ -270,7 +288,7 @@ export const HoldToActionButton: React.FC<HoldToActionButtonProps> = ({
       {/* Foreground Label + Progress */}
       <span
         className={`relative z-10 inline-flex items-center justify-center gap-1.5 transition-colors duration-100 ${
-          textTurnedWhite ? 'text-white' : 'text-[#18203B]'
+          textTurnedWhite ? 'text-white drop-shadow-[0_1px_1px_rgba(24,32,59,0.28)]' : 'text-[#18203B]'
         }`}
       >
         <span className={textTurnedWhite ? 'text-white' : styleMeta.iconColor}>
