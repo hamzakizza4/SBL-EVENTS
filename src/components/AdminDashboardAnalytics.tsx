@@ -1,27 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import { Booking, InventoryItem } from '../types';
 import { useApp } from '../context/AppContext';
-import { 
-  Boxes, 
-  CheckCircle2, 
-  Clock, 
-  Star, 
-  Sparkles, 
-  Layers, 
-  Calendar, 
-  Truck, 
-  Tent, 
-  Zap, 
-  Tv, 
-  Volume2, 
-  Bath, 
-  ShieldCheck, 
-  ThumbsUp, 
+import {
+  Boxes,
+  Star,
+  Calendar,
+  Truck,
   MessageSquare,
-  Activity,
-  UserCheck,
-  AlertTriangle,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -32,9 +18,6 @@ import {
   CartesianGrid,
   Tooltip,
   Legend,
-  PieChart,
-  Pie,
-  Cell
 } from 'recharts';
 
 interface AdminDashboardAnalyticsProps {
@@ -43,17 +26,14 @@ interface AdminDashboardAnalyticsProps {
   onNavigateToTab?: (tab: string) => void;
 }
 
-const CATEGORY_COLORS = ['#38bdf8', '#fbbf24', '#34d399', '#f472b6', '#a78bfa', '#fb923c', '#818cf8'];
-
 export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = ({
   bookings,
   inventory,
-  onNavigateToTab
+  onNavigateToTab,
 }) => {
-  const { testimonials, approveTestimonial, deleteTestimonial } = useApp();
+  const { testimonials, approveTestimonial } = useApp();
   const [inventoryViewMode, setInventoryViewMode] = useState<'chart' | 'list'>('chart');
 
-  // Total Fleet Inventory Metrics
   const totalFleetUnits = useMemo(() => {
     return inventory.reduce((sum, item) => sum + (item.totalQuantity || 0), 0);
   }, [inventory]);
@@ -65,7 +45,6 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
   const deployedFleetUnits = Math.max(0, totalFleetUnits - availableFleetUnits);
   const utilizationPercentage = totalFleetUnits > 0 ? Math.round((deployedFleetUnits / totalFleetUnits) * 100) : 0;
 
-  // Inventory Category Breakdown (Grouped by unified category label for unique keys & chart display)
   const inventoryCategoryData = useMemo(() => {
     const categoryMap: Record<string, { name: string; total: number; available: number; deployed: number; itemsCount: number }> = {};
 
@@ -93,7 +72,6 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
         catLabel = item.category.trim();
       }
 
-      // Group directly by catLabel to guarantee strict uniqueness and accurate aggregation
       if (!categoryMap[catLabel]) {
         categoryMap[catLabel] = {
           name: catLabel,
@@ -113,7 +91,6 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
     return Object.values(categoryMap);
   }, [inventory]);
 
-  // Reviews Metrics
   const averageRating = useMemo(() => {
     if (testimonials.length === 0) return 5.0;
     const total = testimonials.reduce((sum, t) => sum + t.rating, 0);
@@ -128,7 +105,6 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
     return testimonials.filter((t) => t.verified).length;
   }, [testimonials]);
 
-  // Rating Distribution
   const ratingDistribution = useMemo(() => {
     const counts = { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 };
     testimonials.forEach((t) => {
@@ -136,153 +112,143 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
       counts[r] = (counts[r] || 0) + 1;
     });
     return [
-      { stars: '5 Stars', count: counts[5], color: '#10b981' },
-      { stars: '4 Stars', count: counts[4], color: '#3b82f6' },
-      { stars: '3 Stars', count: counts[3], color: '#f59e0b' },
-      { stars: '2 Stars', count: counts[2], color: '#f97316' },
-      { stars: '1 Star', count: counts[1], color: '#ef4444' },
+      { stars: '5 Stars', count: counts[5], color: '#5B48A3' },
+      { stars: '4 Stars', count: counts[4], color: '#7BAEE2' },
+      { stars: '3 Stars', count: counts[3], color: '#F5A989' },
+      { stars: '2 Stars', count: counts[2], color: '#9BA5C9' },
+      { stars: '1 Star', count: counts[1], color: '#D6DCF0' },
     ];
   }, [testimonials]);
 
-  // Active Events Operations Breakdown
-  const eventsByType = useMemo(() => {
-    const map: Record<string, number> = {};
-    bookings.filter(b => b.status !== 'cancelled').forEach((b) => {
-      const type = b.eventType || 'other';
-      map[type] = (map[type] || 0) + 1;
-    });
-    return Object.entries(map).map(([type, count]) => ({
-      name: type.replace('_', ' ').toUpperCase(),
-      count,
-    }));
-  }, [bookings]);
-
   return (
     <div className="space-y-8">
-      {/* Top Fleet & Operational Metrics Grid (No Money Earned) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      {/* Top Fleet & Operational Metrics Grid (2-at-a-time) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Metric 1: Total Fleet Inventory */}
-        <div className="p-5 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-lg space-y-2 relative overflow-hidden">
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Fleet Inventory Stock</span>
-            <div className="p-2 rounded-xl bg-blue-500/20 text-blue-300">
+        <div className="p-5 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_14px_34px_-22px_rgba(56,72,128,0.22)] space-y-2.5">
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold tracking-wide">Fleet Inventory Stock</span>
+            <div className="p-2 rounded-xl bg-[#EBF3FC] text-[#2B5C8F]">
               <Boxes className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
+            <span className="text-3xl font-bold text-[#18203B] font-mono tabular-nums tracking-tight">
               {totalFleetUnits}
             </span>
-            <span className="text-xs text-blue-300 font-semibold">Total Units</span>
+            <span className="text-xs text-[#2B5C8F] font-semibold">Total Units</span>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
-            <span className="text-emerald-300 font-semibold">{availableFleetUnits} Available</span>
-            <span className="text-amber-300 font-semibold">{deployedFleetUnits} In Field</span>
+          <div className="flex items-center justify-between text-xs text-[#566085] pt-2 border-t border-[#5C6CA8]/14 tabular-nums">
+            <span className="text-[#2B5C8F] font-semibold">{availableFleetUnits} Available</span>
+            <span className="text-[#18203B] font-medium">{deployedFleetUnits} In Field</span>
           </div>
         </div>
 
         {/* Metric 2: Fleet Utilization */}
-        <div className="p-5 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-lg space-y-2">
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Fleet Dispatch Rate</span>
-            <div className="p-2 rounded-xl bg-amber-500/20 text-amber-300">
+        <div className="p-5 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_14px_34px_-22px_rgba(56,72,128,0.22)] space-y-2.5">
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold tracking-wide">Fleet Dispatch Rate</span>
+            <div className="p-2 rounded-xl bg-[#EFEAF9] text-[#4E458E]">
               <Truck className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-amber-300 font-mono tracking-tight">
+            <span className="text-3xl font-bold text-[#4E458E] font-mono tabular-nums tracking-tight">
               {utilizationPercentage}%
             </span>
-            <span className="text-xs text-slate-300">Active Deployment</span>
+            <span className="text-xs text-[#566085]">Active Deployment</span>
           </div>
-          <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden mt-1">
+          <div className="w-full bg-[#EBF3FC] rounded-full h-2 overflow-hidden mt-1">
             <div
-              className="bg-amber-400 h-1.5 rounded-full transition-all duration-500"
+              className="bg-gradient-to-r from-[#7BAEE2] via-[#9E8CE0] to-[#F5A989] h-2 rounded-full transition-all duration-500"
               style={{ width: `${utilizationPercentage}%` }}
             />
           </div>
         </div>
 
         {/* Metric 3: Live User Reviews */}
-        <div className="p-5 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-lg space-y-2">
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Customer Satisfaction</span>
-            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-300">
+        <div className="p-5 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_14px_34px_-22px_rgba(56,72,128,0.22)] space-y-2.5">
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold tracking-wide">Customer Satisfaction</span>
+            <div className="p-2 rounded-xl bg-[#FCE4D8] text-[#B55432]">
               <Star className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-emerald-400 font-mono tracking-tight flex items-center gap-1">
-              {averageRating} <span className="text-xl">★</span>
+            <span className="text-3xl font-bold text-[#18203B] font-mono tabular-nums tracking-tight flex items-center gap-1">
+              {averageRating} <span className="text-xl text-[#D47A52]">★</span>
             </span>
-            <span className="text-xs text-slate-300">({testimonials.length} Reviews)</span>
+            <span className="text-xs text-[#566085] tabular-nums">({testimonials.length} Reviews)</span>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
-            <span className="text-emerald-300 font-medium">{verifiedReviewsCount} Verified</span>
+          <div className="flex items-center justify-between text-xs text-[#566085] pt-2 border-t border-[#5C6CA8]/14 tabular-nums">
+            <span className="text-[#18203B] font-medium">{verifiedReviewsCount} Verified</span>
             {pendingReviews.length > 0 ? (
-              <span className="text-amber-300 font-bold">{pendingReviews.length} Pending Approval</span>
+              <span className="text-[#B55432] font-semibold">{pendingReviews.length} Pending Approval</span>
             ) : (
-              <span className="text-slate-400">All Approved</span>
+              <span className="text-[#566085]">All Approved</span>
             )}
           </div>
         </div>
 
         {/* Metric 4: Active Event Operations */}
-        <div className="p-5 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-lg space-y-2">
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Scheduled Events</span>
-            <div className="p-2 rounded-xl bg-purple-500/20 text-purple-300">
+        <div className="p-5 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_14px_34px_-22px_rgba(56,72,128,0.22)] space-y-2.5">
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold tracking-wide">Scheduled Events</span>
+            <div className="p-2 rounded-xl bg-[#EBF3FC] text-[#2B5C8F]">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-extrabold text-white font-mono tracking-tight">
-              {bookings.filter(b => b.status === 'confirmed').length}
+            <span className="text-3xl font-bold text-[#18203B] font-mono tabular-nums tracking-tight">
+              {bookings.filter((b) => b.status === 'confirmed').length}
             </span>
-            <span className="text-xs text-purple-300 font-semibold">Confirmed Events</span>
+            <span className="text-xs text-[#2B5C8F] font-semibold">Confirmed Events</span>
           </div>
-          <div className="flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
-            <span className="text-amber-300 font-semibold">{bookings.filter(b => b.status === 'pending').length} Inquiries</span>
-            <span className="text-blue-300 font-semibold">{bookings.filter(b => b.status === 'completed').length} Completed</span>
+          <div className="flex items-center justify-between text-xs text-[#566085] pt-2 border-t border-[#5C6CA8]/14 tabular-nums">
+            <span className="text-[#B55432] font-medium">{bookings.filter((b) => b.status === 'pending').length} Inquiries</span>
+            <span className="text-[#18203B] font-medium">{bookings.filter((b) => b.status === 'completed').length} Completed</span>
           </div>
         </div>
       </div>
 
-      {/* Main Grid: Inventory Breakdown & Live User Reviews */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        
-        {/* LEFT COLUMN: FLEET INVENTORY STOCK & CATEGORY AVAILABILITY (7 cols) */}
+      {/* Main 2-Column Operations Split: Inventory Breakdown & Live User Reviews */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7">
+        {/* LEFT COLUMN */}
         <div className="lg:col-span-7 space-y-6">
-          <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white space-y-5 shadow-xl">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+          <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-5 shadow-[0_18px_42px_-26px_rgba(56,72,128,0.24)]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#5C6CA8]/14">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-300">
+                <div className="w-10 h-10 rounded-2xl bg-[#EBF3FC] flex items-center justify-center text-[#2B5C8F] shrink-0">
                   <Boxes className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-extrabold text-white flex items-center gap-2">
-                    <span>Fleet Inventory Breakdown</span>
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
-                      {inventory.length} Stock Types
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">
+                      Fleet Inventory Breakdown
+                    </h3>
+                    <span className="text-xs font-semibold text-[#4E458E] tabular-nums">
+                      · {inventory.length} Stock Types
                     </span>
-                  </h3>
-                  <p className="text-xs text-slate-300">
-                    Real-time available stock vs active field deployment across Masaka & Kampala depots
+                  </div>
+                  <p className="text-xs text-[#566085]">
+                    Real-time available stock vs active field deployment across Masaka &amp; Kampala depots
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
+                  type="button"
                   onClick={() => setInventoryViewMode(inventoryViewMode === 'chart' ? 'list' : 'chart')}
-                  className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors"
+                  className="btn-effect-glass-3d px-4 py-1.5 text-xs cursor-pointer whitespace-nowrap shrink-0"
                 >
                   {inventoryViewMode === 'chart' ? 'View List' : 'View Chart'}
                 </button>
                 {onNavigateToTab && (
                   <button
+                    type="button"
                     onClick={() => onNavigateToTab('inventory')}
-                    className="text-xs font-bold text-blue-300 hover:text-white flex items-center gap-1"
+                    className="btn-effect-magnetic-outline px-3.5 py-1.5 text-xs font-semibold text-[#4E458E] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   >
                     <span>Manage Fleet</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -291,49 +257,51 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
               </div>
             </div>
 
-            {/* Inventory Chart / Visual Breakdown */}
             {inventoryViewMode === 'chart' ? (
               <div className="space-y-4">
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={inventoryCategoryData} margin={{ top: 10, right: 10, left: -20, bottom: 20 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#ffffff15" vertical={false} />
-                      <XAxis 
-                        dataKey="name" 
-                        stroke="#94a3b8" 
-                        fontSize={11} 
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(92,108,168,0.14)" vertical={false} />
+                      <XAxis
+                        dataKey="name"
+                        stroke="#566085"
+                        fontSize={11}
                         tickLine={false}
                         angle={-15}
                         textAnchor="end"
                       />
-                      <YAxis stroke="#94a3b8" fontSize={11} tickLine={false} />
-                      <Tooltip 
-                        contentStyle={{ 
-                          backgroundColor: '#0E1D35', 
-                          borderColor: '#ffffff30', 
-                          borderRadius: '12px',
-                          color: '#ffffff',
-                          fontSize: '12px'
+                      <YAxis stroke="#566085" fontSize={11} tickLine={false} />
+                      <Tooltip
+                        contentStyle={{
+                          backgroundColor: '#FFFFFF',
+                          borderColor: 'rgba(92,108,168,0.24)',
+                          borderRadius: '14px',
+                          color: '#18203B',
+                          fontSize: '12px',
+                          boxShadow: '0 12px 30px -10px rgba(56,72,128,0.2)',
                         }}
                       />
-                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px' }} />
-                      <Bar dataKey="available" name="Available in Depot" fill="#38bdf8" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="deployed" name="Deployed on Site" fill="#fbbf24" radius={[4, 4, 0, 0]} />
+                      <Legend wrapperStyle={{ fontSize: '11px', paddingTop: '10px', color: '#18203B' }} />
+                      <Bar dataKey="available" name="Available in Depot" fill="#7BAEE2" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="deployed" name="Deployed on Site" fill="#C3B4EE" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
 
-                {/* Quick inventory summary chips */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
+                {/* 2-at-a-time category grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                   {inventoryCategoryData.map((cat, idx) => (
-                    <div key={`${cat.name}-${idx}`} className="p-3 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-white truncate">{cat.name}</span>
-                        <span className="font-mono text-blue-300 font-bold">{cat.available}/{cat.total}</span>
+                    <div key={`${cat.name}-${idx}`} className="p-3.5 rounded-2xl bg-[#F4F8FE] space-y-2">
+                      <div className="flex items-center justify-between text-xs gap-2">
+                        <span className="font-semibold text-[#18203B] truncate">{cat.name}</span>
+                        <span className="font-mono tabular-nums text-[#4E458E] font-bold shrink-0">
+                          {cat.available}/{cat.total}
+                        </span>
                       </div>
-                      <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                      <div className="w-full bg-white rounded-full h-1.5 overflow-hidden">
                         <div
-                          className="bg-blue-400 h-1.5 rounded-full"
+                          className="bg-gradient-to-r from-[#7BAEE2] to-[#9E8CE0] h-1.5 rounded-full"
                           style={{ width: `${(cat.available / (cat.total || 1)) * 100}%` }}
                         />
                       </div>
@@ -346,23 +314,29 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
                 {inventory.map((item) => (
                   <div
                     key={item.id}
-                    className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 flex items-center justify-between gap-3 text-xs"
+                    className="p-3.5 rounded-2xl bg-[#F4F8FE] flex items-center justify-between gap-3 text-xs"
                   >
-                    <div className="space-y-0.5">
-                      <span className="font-bold text-white block">{item.name}</span>
-                      <span className="text-[11px] text-slate-300 capitalize">{item.category} • Depot: Masaka / Kampala</span>
+                    <div className="space-y-0.5 min-w-0">
+                      <span className="font-semibold text-[#18203B] block truncate">{item.name}</span>
+                      <span className="text-[11px] text-[#566085] capitalize">
+                        {item.category} · Masaka &amp; Kampala
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                      <div className="text-right">
-                        <span className="font-mono font-extrabold text-blue-300 text-sm">
+                    <div className="flex items-center gap-3 shrink-0">
+                      <div className="text-right tabular-nums">
+                        <span className="font-mono font-bold text-[#4E458E] text-sm">
                           {item.availableQuantity}
                         </span>
-                        <span className="text-[10px] text-slate-400 block">of {item.totalQuantity} Units</span>
+                        <span className="text-[10px] text-[#566085] block">of {item.totalQuantity} Units</span>
                       </div>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
-                        item.availableQuantity > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
-                      }`}>
+                      <span
+                        className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                          item.availableQuantity > 0
+                            ? 'bg-[#EBF3FC] text-[#2B5C8F]'
+                            : 'bg-[#FCE4D8] text-[#B55432]'
+                        }`}
+                      >
                         {item.availableQuantity > 0 ? 'Ready' : 'Out'}
                       </span>
                     </div>
@@ -373,61 +347,62 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
           </div>
         </div>
 
-        {/* RIGHT COLUMN: LIVE REVIEWS FEED FROM USERS (5 cols) */}
+        {/* RIGHT COLUMN: LIVE REVIEWS FEED */}
         <div className="lg:col-span-5 space-y-6">
-          <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white space-y-4 shadow-xl">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
+          <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_18px_42px_-26px_rgba(56,72,128,0.24)]">
+            <div className="flex items-center justify-between pb-3 border-b border-[#5C6CA8]/14">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300">
+                <div className="w-10 h-10 rounded-2xl bg-[#EFEAF9] flex items-center justify-center text-[#4E458E] shrink-0">
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-extrabold text-white">
+                  <h3 className="text-base font-bold text-[#18203B] font-['Syne']">
                     Live Client Reviews
                   </h3>
-                  <p className="text-xs text-slate-300">
-                    Real-time customer feedback & testimonials
+                  <p className="text-xs text-[#566085]">
+                    Real-time customer feedback &amp; testimonials
                   </p>
                 </div>
               </div>
 
               {onNavigateToTab && (
                 <button
+                  type="button"
                   onClick={() => onNavigateToTab('testimonials')}
-                  className="text-xs font-bold text-emerald-300 hover:text-white flex items-center gap-1"
+                  className="btn-effect-magnetic-outline px-3 py-1.5 text-xs font-semibold text-[#4E458E] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                 >
-                  <span>All ({testimonials.length})</span>
+                  <span className="tabular-nums">All ({testimonials.length})</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
 
-            {/* Rating Stars Summary Box */}
-            <div className="p-4 rounded-2xl bg-[#0E1D35] border border-white/10 flex items-center justify-between gap-4">
+            {/* Rating Stars Summary */}
+            <div className="p-4 rounded-2xl bg-[#F4F8FE] flex items-center justify-between gap-4">
               <div>
-                <div className="text-3xl font-extrabold text-emerald-400 font-mono">
+                <div className="text-3xl font-bold text-[#18203B] font-mono tabular-nums">
                   {averageRating}
                 </div>
-                <div className="flex items-center gap-1 text-amber-300 mt-0.5">
+                <div className="flex items-center gap-1 mt-0.5">
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Star
                       key={star}
                       className={`w-3.5 h-3.5 ${
-                        star <= Math.round(averageRating) ? 'fill-amber-300 text-amber-300' : 'text-slate-600'
+                        star <= Math.round(averageRating) ? 'fill-[#DF8762] text-[#DF8762]' : 'text-[#5C6CA8]/25'
                       }`}
                     />
                   ))}
                 </div>
-                <span className="text-[10px] text-slate-400 block mt-1">
+                <span className="text-[11px] text-[#566085] block mt-1 tabular-nums">
                   Based on {testimonials.length} reviews
                 </span>
               </div>
 
-              <div className="space-y-1 text-[10px] text-slate-300 flex-1 max-w-[160px]">
+              <div className="space-y-1.5 text-[11px] text-[#566085] flex-1 max-w-[170px]">
                 {ratingDistribution.slice(0, 3).map((r) => (
                   <div key={r.stars} className="flex items-center gap-2">
-                    <span className="w-12 text-slate-400">{r.stars}</span>
-                    <div className="flex-1 bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                    <span className="w-12 text-[#566085]">{r.stars}</span>
+                    <div className="flex-1 bg-white rounded-full h-1.5 overflow-hidden">
                       <div
                         className="h-1.5 rounded-full"
                         style={{
@@ -436,7 +411,7 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
                         }}
                       />
                     </div>
-                    <span className="font-mono text-white">{r.count}</span>
+                    <span className="font-mono tabular-nums text-[#18203B] font-bold">{r.count}</span>
                   </div>
                 ))}
               </div>
@@ -445,53 +420,55 @@ export const AdminDashboardAnalytics: React.FC<AdminDashboardAnalyticsProps> = (
             {/* Live Reviews Feed List */}
             <div className="space-y-3 max-h-80 overflow-y-auto pr-1">
               {testimonials.length === 0 ? (
-                <div className="py-8 text-center text-slate-400 text-xs">
+                <div className="py-8 text-center text-[#566085] text-xs">
                   No client reviews submitted yet.
                 </div>
               ) : (
                 testimonials.slice(0, 5).map((review) => (
                   <div
                     key={review.id}
-                    className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-2 text-xs"
+                    className="p-3.5 rounded-2xl bg-[#F4F8FE] space-y-2 text-xs"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="font-bold text-white block">{review.author}</span>
-                        <div className="flex items-center gap-1.5 text-[10px] text-slate-300">
+                        <span className="font-semibold text-[#18203B] block">{review.author}</span>
+                        <div className="flex items-center gap-1.5 text-[11px] text-[#566085] flex-wrap">
                           <span className="capitalize">{review.eventType}</span>
                           {review.companyOrEvent && (
                             <>
-                              <span>•</span>
-                              <span className="text-slate-400">{review.companyOrEvent}</span>
+                              <span>·</span>
+                              <span>{review.companyOrEvent}</span>
                             </>
                           )}
-                          <span>•</span>
-                          <span>{review.date}</span>
+                          <span>·</span>
+                          <span className="tabular-nums">{review.date}</span>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-0.5 text-amber-300">
+                      <div className="flex items-center gap-0.5 shrink-0">
                         {[...Array(review.rating)].map((_, i) => (
-                          <Star key={i} className="w-3 h-3 fill-amber-300 text-amber-300" />
+                          <Star key={i} className="w-3 h-3 fill-[#DF8762] text-[#DF8762]" />
                         ))}
                       </div>
                     </div>
 
-                    <p className="text-slate-200 text-xs italic leading-relaxed line-clamp-2">
+                    <p className="text-[#566085] text-xs italic leading-relaxed line-clamp-2">
                       "{review.content}"
                     </p>
 
-                    <div className="flex items-center justify-between pt-1 border-t border-white/5 text-[10px]">
-                      <span className="text-slate-400">
-                        Status: <strong className={review.approved ? 'text-emerald-300' : 'text-amber-300'}>
+                    <div className="flex items-center justify-between pt-2 border-t border-[#5C6CA8]/14 text-[11px]">
+                      <span className="text-[#566085]">
+                        Status:{' '}
+                        <strong className={review.approved ? 'text-[#2B5C8F]' : 'text-[#B55432]'}>
                           {review.approved ? 'Live Approved' : 'Pending Review'}
                         </strong>
                       </span>
 
                       {!review.approved && (
                         <button
+                          type="button"
                           onClick={() => approveTestimonial(review.id)}
-                          className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 font-bold transition-colors"
+                          className="btn-effect-peach px-3 py-1 text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0"
                         >
                           Approve Review
                         </button>

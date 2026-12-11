@@ -1,26 +1,23 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  X, 
-  Mail, 
-  CheckCircle2, 
-  Copy, 
-  CheckCheck, 
-  Calendar, 
-  MapPin, 
-  Users, 
-  Clock, 
-  Phone, 
-  ShieldCheck, 
-  Printer, 
-  RotateCw, 
-  ExternalLink,
-  Crown,
-  Sparkles,
+import {
+  X,
+  Mail,
+  Copy,
+  CheckCheck,
+  Calendar,
+  MapPin,
+  Users,
+  Clock,
+  Phone,
+  ShieldCheck,
+  Printer,
+  RotateCw,
   Layers,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
 import { COMPANY_CONTACT_INFO, sblBusinessCardImg } from '../data/mockData';
+import { Summary3DPreview } from './Summary3DPreview';
 
 export interface EmailConfirmationData {
   referenceNumber: string;
@@ -53,17 +50,22 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendSuccess, setResendSuccess] = useState(false);
-  const [customEmail, setCustomEmail] = useState('');
+  const [customEmail] = useState('');
 
   if (!isOpen || !bookingData) return null;
 
-  const targetEmail = customEmail || bookingData.email || `${bookingData.clientName.toLowerCase().replace(/\s+/g, '')}@client.com`;
-  const formattedDate = bookingData.createdAt || new Date().toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  });
+  const targetEmail =
+    customEmail ||
+    bookingData.email ||
+    `${bookingData.clientName.toLowerCase().replace(/\s+/g, '')}@client.com`;
+  const formattedDate =
+    bookingData.createdAt ||
+    new Date().toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
 
   const handleCopyRef = () => {
     if (navigator?.clipboard?.writeText) {
@@ -76,13 +78,10 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
   const handleResend = () => {
     setIsResending(true);
     setResendSuccess(false);
-
     setTimeout(() => {
       setIsResending(false);
       setResendSuccess(true);
-      if (onResendEmail) {
-        onResendEmail(targetEmail);
-      }
+      if (onResendEmail) onResendEmail(targetEmail);
       setTimeout(() => setResendSuccess(false), 3500);
     }, 900);
   };
@@ -93,9 +92,9 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div 
+      <div
         id="mock-email-confirmation-overlay"
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto"
+        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
@@ -105,35 +104,34 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.94, y: 15 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative max-w-2xl w-full rounded-3xl overflow-hidden border border-white/20 bg-[#0C1A30] text-slate-100 shadow-2xl my-6 flex flex-col max-h-[90vh]"
+          className="relative max-w-2xl w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/22 bg-[#F9FBFF] text-[#18203B] shadow-[0_32px_90px_rgba(36,52,102,0.28)] my-6 flex flex-col max-h-[90vh]"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Email Header Bar */}
-          <div className="p-4 sm:p-5 bg-[#081324] border-b border-white/10 flex items-center justify-between gap-4">
+          <div className="p-4 sm:p-5 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8]/60 border-b border-[#5C6CA8]/15 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white transition-colors border border-white/15 flex items-center gap-1 text-xs font-bold shrink-0 cursor-pointer"
+                className="btn-effect-magnetic-outline px-3 py-1.5 flex items-center gap-1 text-xs font-medium shrink-0 cursor-pointer"
                 title="Back"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
               </button>
-              <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#273668] to-[#4E458E] flex items-center justify-center text-white shrink-0">
                 <Mail className="w-5 h-5" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-sm sm:text-base text-white truncate font-['Outfit']">
+                  <h3 className="font-bold text-sm sm:text-base text-[#18203B] truncate font-['Syne'] tracking-[-0.02em]">
                     Booking Confirmation Email
                   </h3>
-                  <span className="bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0">
+                  <span className="bg-[#E5F6EE] text-[#176443] border border-[#8CD3B0] text-[10px] font-semibold px-2 py-0.5 rounded-md shrink-0">
                     Dispatched
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 truncate">
-                  Sent to <span className="text-pink-300 font-semibold">{targetEmail}</span>
+                <p className="text-xs text-[#566085] truncate">
+                  Sent to <span className="text-[#4E458E] font-medium">{targetEmail}</span>
                 </p>
               </div>
             </div>
@@ -141,15 +139,15 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 onClick={handlePrint}
-                className="p-2 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors border border-white/10 hidden sm:flex items-center gap-1 text-xs"
+                className="btn-effect-glass-3d px-3 py-2 hidden sm:flex items-center gap-1 text-xs cursor-pointer"
                 title="Print Confirmation Receipt"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 text-[#4E458E]" />
                 <span>Print</span>
               </button>
               <button
                 onClick={onClose}
-                className="p-2 rounded-xl bg-white/10 hover:bg-white/25 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                className="btn-effect-magnetic-outline p-2 text-[#566085] hover:text-[#18203B] cursor-pointer"
                 title="Close"
               >
                 <X className="w-5 h-5" />
@@ -157,128 +155,141 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
             </div>
           </div>
 
-          {/* Email Body Scroll Area */}
-          <div className="p-4 sm:p-6 overflow-y-auto space-y-6 text-xs sm:text-sm">
-            {/* Simulated Email Envelope Header */}
-            <div className="p-4 rounded-2xl bg-[#112442] border border-white/15 space-y-2 text-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-slate-300">
-                <div><strong className="text-white">From:</strong> SBL Events Dispatch Operations &lt;najibshafiq@sblevents.com&gt;</div>
-                <div className="text-slate-400 text-[11px]">{formattedDate}</div>
+          <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs sm:text-sm bg-[#EBF3FC]/55">
+            <div className="p-4 rounded-2xl bg-white border border-[#5C6CA8]/18 space-y-1.5 text-xs text-[#566085]">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                <div>
+                  <strong className="text-[#18203B]">From:</strong> SBL Events Dispatch Operations &lt;{COMPANY_CONTACT_INFO.email}&gt;
+                </div>
+                <div className="text-[11px]">{formattedDate}</div>
               </div>
-              <div className="text-slate-300">
-                <strong className="text-white">To:</strong> {bookingData.clientName} &lt;{targetEmail}&gt;
+              <div>
+                <strong className="text-[#18203B]">To:</strong> {bookingData.clientName} &lt;{targetEmail}&gt;
               </div>
-              <div className="text-slate-200">
-                <strong className="text-white">Subject:</strong> 🌟 Booking Confirmation: Reference #{bookingData.referenceNumber} - SBL Events Uganda
+              <div>
+                <strong className="text-[#18203B]">Subject:</strong> Booking Confirmation: Reference #{bookingData.referenceNumber} - SBL Events Uganda
               </div>
             </div>
 
-            {/* Email Body Card */}
-            <div className="p-5 sm:p-6 rounded-3xl bg-[#0F223D] border border-white/20 space-y-6 shadow-inner">
-              {/* Brand Banner */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-white/10 text-center sm:text-left">
+            <div className="p-5 sm:p-6 rounded-3xl bg-white border border-[#5C6CA8]/18 space-y-6">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-5 border-b border-[#5C6CA8]/12 text-center sm:text-left">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-white p-0.5 flex items-center justify-center shadow-md overflow-hidden shrink-0 border border-white/20">
-                    <img 
-                      src={sblBusinessCardImg} 
-                      alt="SBL Events Uganda" 
+                  <div className="w-12 h-12 rounded-2xl bg-[#EBF3FC] p-0.5 flex items-center justify-center overflow-hidden shrink-0 border border-[#5C6CA8]/20">
+                    <img
+                      src={sblBusinessCardImg}
+                      alt="SBL Events Uganda"
                       className="w-full h-full object-cover rounded-xl"
                       referrerPolicy="no-referrer"
                     />
                   </div>
                   <div>
-                    <h4 className="font-extrabold text-base sm:text-lg text-white font-['Outfit'] tracking-tight">
+                    <h4 className="font-bold text-base sm:text-lg text-[#18203B] font-['Syne'] tracking-[-0.02em]">
                       SBL EVENTS UGANDA
                     </h4>
-                    <p className="text-[11px] text-amber-300 font-semibold">
+                    <p className="text-[11px] text-[#4E458E] font-medium">
                       Lwengo &middot; Masaka &middot; Kampala &middot; Western &middot; Countrywide
                     </p>
                   </div>
                 </div>
 
                 <div className="text-center sm:text-right">
-                  <span className="text-[10px] text-slate-400 uppercase tracking-widest block font-bold">
+                  <span className="text-[10px] text-[#566085] uppercase tracking-[0.14em] block font-semibold">
                     Official Reference Code
                   </span>
-                  <div className="inline-flex items-center gap-2 mt-0.5">
-                    <span className="text-base sm:text-lg font-mono font-black text-amber-300 bg-amber-400/10 px-3 py-1 rounded-xl border border-amber-400/30">
+                  <div className="inline-flex items-center gap-2 mt-1">
+                    <span className="text-base font-mono font-bold text-[#4E458E] bg-[#EFEAF9] px-3 py-1 rounded-xl border border-[#C3B4EE]">
                       {bookingData.referenceNumber}
                     </span>
                     <button
                       onClick={handleCopyRef}
-                      className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                      className="p-1.5 rounded-lg bg-[#EBF3FC] hover:bg-[#EFEAF9] text-[#4E458E] border border-[#5C6CA8]/20 transition-colors cursor-pointer"
                       title="Copy Reference"
                     >
-                      {copied ? <CheckCheck className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4 text-slate-300" />}
+                      {copied ? <CheckCheck className="w-4 h-4" /> : <Copy className="w-4 h-4 text-[#566085]" />}
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* Greeting */}
               <div className="space-y-2">
-                <h4 className="text-lg font-bold text-white font-['Outfit']">
+                <h4 className="text-lg font-bold text-[#18203B] font-['Syne']">
                   Dear {bookingData.clientName},
                 </h4>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Thank you for choosing <strong>SBL Events Uganda</strong> to design and power your dream celebration. We have received your booking request and assigned reference number <strong className="text-amber-300 font-mono">#{bookingData.referenceNumber}</strong>.
+                <p className="text-xs sm:text-sm text-[#566085] leading-relaxed">
+                  Thank you for choosing <strong className="text-[#18203B]">SBL Events Uganda</strong>. We have received your booking request and assigned reference number{' '}
+                  <strong className="text-[#4E458E] font-mono">#{bookingData.referenceNumber}</strong>.
                 </p>
               </div>
 
-              {/* Key Reservation Specifications */}
+              {/* 3D Setup Preview inside Email Receipt Summary */}
+              <Summary3DPreview
+                mode={bookingData.eventType}
+                scaleFactor={0.85 + (bookingData.guestCount || 300) / 4000}
+                heightClass="h-32"
+                label="Reservation 3D Summary"
+                sublabel={bookingData.referenceNumber}
+              />
+
               <div className="space-y-3">
-                <h5 className="text-xs font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4" />
-                  <span>Reservation & Event Specifications</span>
+                <h5 className="text-[11px] font-semibold text-[#4E458E] uppercase tracking-[0.14em] flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Reservation &amp; Event Specifications</span>
                 </h5>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <div className="p-3 rounded-2xl bg-[#091526] border border-white/10 flex items-start gap-2.5">
-                    <Calendar className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                  <div className="p-3 rounded-2xl bg-[#EBF3FC]/65 border border-[#5C6CA8]/15 flex items-start gap-2.5">
+                    <Calendar className="w-4 h-4 text-[#2B5C8F] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase block font-semibold">Event Date</span>
-                      <span className="text-xs font-bold text-white">{bookingData.eventDate} ({bookingData.durationDays || 1} day duration)</span>
+                      <span className="text-[10px] text-[#566085] uppercase block">Event Date</span>
+                      <span className="text-xs font-semibold text-[#18203B]">
+                        {bookingData.eventDate} ({bookingData.durationDays || 1} day duration)
+                      </span>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#091526] border border-white/10 flex items-start gap-2.5">
-                    <Layers className="w-4 h-4 text-pink-400 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-2xl bg-[#EFEAF9]/65 border border-[#5C6CA8]/15 flex items-start gap-2.5">
+                    <Layers className="w-4 h-4 text-[#4E458E] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase block font-semibold">Event Type</span>
-                      <span className="text-xs font-bold text-white capitalize">{bookingData.eventType.replace(/_/g, ' ')}</span>
+                      <span className="text-[10px] text-[#566085] uppercase block">Event Type</span>
+                      <span className="text-xs font-semibold text-[#18203B] capitalize">
+                        {bookingData.eventType.replace(/_/g, ' ')}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#091526] border border-white/10 flex items-start gap-2.5">
-                    <MapPin className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-2xl bg-[#FCE4D8]/55 border border-[#F7B89B]/60 flex items-start gap-2.5">
+                    <MapPin className="w-4 h-4 text-[#B55432] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase block font-semibold">Venue Location</span>
-                      <span className="text-xs font-bold text-white truncate max-w-[180px]">{bookingData.location}</span>
+                      <span className="text-[10px] text-[#566085] uppercase block">Venue Location</span>
+                      <span className="text-xs font-semibold text-[#18203B] truncate max-w-[180px] block">
+                        {bookingData.location}
+                      </span>
                     </div>
                   </div>
 
-                  <div className="p-3 rounded-2xl bg-[#091526] border border-white/10 flex items-start gap-2.5">
-                    <Users className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="p-3 rounded-2xl bg-[#EBF3FC]/65 border border-[#5C6CA8]/15 flex items-start gap-2.5">
+                    <Users className="w-4 h-4 text-[#2B5C8F] shrink-0 mt-0.5" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase block font-semibold">Expected Attendance</span>
-                      <span className="text-xs font-bold text-white">{bookingData.guestCount || 300} Guests</span>
+                      <span className="text-[10px] text-[#566085] uppercase block">Attendance</span>
+                      <span className="text-xs font-semibold text-[#18203B]">
+                        {bookingData.guestCount || 300} Guests
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Selected Services breakdown */}
               {bookingData.selectedServices && bookingData.selectedServices.length > 0 && (
                 <div className="space-y-2.5">
-                  <h5 className="text-xs font-extrabold text-blue-300 uppercase tracking-wider flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4" />
-                    <span>Requested Equipment & Production Fleet</span>
+                  <h5 className="text-[11px] font-semibold text-[#4E458E] uppercase tracking-[0.14em] flex items-center gap-1.5">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Requested Equipment &amp; Production Fleet</span>
                   </h5>
                   <div className="flex flex-wrap gap-1.5">
                     {bookingData.selectedServices.map((srv, idx) => (
                       <span
                         key={idx}
-                        className="px-3 py-1.5 rounded-xl bg-[#081324] border border-white/15 text-xs text-slate-200 font-medium capitalize"
+                        className="px-3 py-1 rounded-lg bg-[#EBF3FC] border border-[#9CC8EC] text-xs text-[#18203B] font-medium capitalize"
                       >
                         ✓ {srv.replace(/-/g, ' ')}
                       </span>
@@ -287,72 +298,64 @@ export const EmailConfirmationModal: React.FC<EmailConfirmationModalProps> = ({
                 </div>
               )}
 
-              {/* Next Operational Steps */}
-              <div className="p-4 rounded-2xl bg-[#0A182E] border border-emerald-500/20 space-y-3">
-                <h5 className="text-xs font-extrabold text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-4 h-4" />
-                  <span>Next Steps & Dispatch Guarantee</span>
+              <div className="p-4 rounded-2xl bg-[#EFEAF9]/65 border border-[#C3B4EE]/60 space-y-2.5">
+                <h5 className="text-[11px] font-semibold text-[#4E458E] uppercase tracking-[0.14em] flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Next Steps &amp; Dispatch Guarantee</span>
                 </h5>
-                <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-300 leading-relaxed">
-                  <li><strong>Date Lock:</strong> Our Lwengo production manager verifies equipment route logistics and locks the date with 2-day buffer rigging time.</li>
-                  <li><strong>Custom Quote:</strong> We generate your transparent formal quotation tailored to your guest size and power requirements.</li>
-                  <li><strong>Site Visit / Rigging Team:</strong> For large clear-span marquees and heavy line arrays, an SBL technician contacts you to coordinate site ground anchors.</li>
+                <ol className="list-decimal list-inside space-y-1.5 text-xs text-[#566085] leading-relaxed">
+                  <li><strong className="text-[#18203B]">Date Lock:</strong> Our Lwengo production manager verifies logistics and locks 2-day rigging buffers.</li>
+                  <li><strong className="text-[#18203B]">Custom Quote:</strong> Formal quotation tailored to your guest count and power requirements.</li>
+                  <li><strong className="text-[#18203B]">Site Visit:</strong> An SBL technician coordinates ground anchors and stage geometry.</li>
                 </ol>
               </div>
 
-              {/* Hotline Contact Footer */}
-              <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-300">
+              <div className="pt-4 border-t border-[#5C6CA8]/12 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#566085]">
                 <div>
-                  <p className="font-semibold text-white">SBL Events Uganda Operations</p>
-                  <p className="text-[11px] text-slate-400">Headquarters: Masaka - Mbarara Highway, Lwengo Town</p>
+                  <p className="font-semibold text-[#18203B]">SBL Events Uganda Operations</p>
+                  <p className="text-[11px]">Headquarters: Masaka - Mbarara Highway, Lwengo Town</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <a
-                    href={`tel:${COMPANY_CONTACT_INFO.phone}`}
-                    className="text-blue-300 hover:text-white font-bold flex items-center gap-1"
-                  >
-                    <Phone className="w-3.5 h-3.5" />
-                    <span>{COMPANY_CONTACT_INFO.phone}</span>
-                  </a>
-                </div>
+                <a
+                  href={`tel:${COMPANY_CONTACT_INFO.phone}`}
+                  className="text-[#4E458E] hover:text-[#18203B] font-semibold flex items-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>{COMPANY_CONTACT_INFO.phone}</span>
+                </a>
               </div>
             </div>
 
-            {/* Resend Action Bar */}
-            <div className="p-4 rounded-2xl bg-[#081324] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs text-slate-300">
-                <Mail className="w-4 h-4 text-pink-300 shrink-0" />
-                <span>Didn&apos;t receive this in your inbox? Check spam folder or resend:</span>
+            <div className="p-4 rounded-2xl bg-white border border-[#5C6CA8]/18 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-[#566085]">
+                <Mail className="w-4 h-4 text-[#4E458E] shrink-0" />
+                <span>Didn&apos;t receive this in your inbox? Check spam or resend:</span>
               </div>
 
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <button
-                  id="mock-email-resend-btn"
-                  onClick={handleResend}
-                  disabled={isResending}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-500 disabled:opacity-50 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md cursor-pointer"
-                >
-                  <RotateCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
-                  <span>{isResending ? 'Sending...' : resendSuccess ? 'Email Resent!' : 'Resend Email Confirmation'}</span>
-                </button>
-              </div>
+              <button
+                id="mock-email-resend-btn"
+                onClick={handleResend}
+                disabled={isResending}
+                className="btn-effect-shimmer w-full sm:w-auto px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+              >
+                <RotateCw className={`w-3.5 h-3.5 ${isResending ? 'animate-spin' : ''}`} />
+                <span>{isResending ? 'Sending...' : resendSuccess ? 'Email Resent!' : 'Resend Confirmation'}</span>
+              </button>
             </div>
           </div>
 
-          {/* Footer Actions */}
-          <div className="p-4 bg-[#081324] border-t border-white/10 flex items-center justify-between gap-2">
+          <div className="p-4 bg-white border-t border-[#5C6CA8]/15 flex items-center justify-between gap-2">
             <button
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white font-bold text-xs transition-colors cursor-pointer border border-white/15 flex items-center gap-1.5"
+              className="btn-effect-magnetic-outline px-4 py-2 font-medium text-xs cursor-pointer flex items-center gap-1.5"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
               <span>Back</span>
             </button>
             <button
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl bg-white text-[#0F1F38] hover:bg-slate-100 font-bold text-xs transition-colors cursor-pointer"
+              className="tactile-pill-btn px-5 py-2 text-xs cursor-pointer"
             >
-              Done & Close Preview
+              Done &amp; Close
             </button>
           </div>
         </motion.div>

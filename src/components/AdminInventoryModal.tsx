@@ -1,17 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { InventoryItem } from '../types';
-import { 
-  X, 
-  ArrowLeft, 
-  Save, 
-  Package, 
-  Tag, 
-  DollarSign, 
-  Layers, 
-  Image as ImageIcon, 
-  ShieldCheck, 
-  AlertCircle 
+import {
+  X,
+  ArrowLeft,
+  Save,
+  Package,
+  Tag,
+  DollarSign,
+  Image as ImageIcon,
+  ShieldCheck,
 } from 'lucide-react';
 
 interface AdminInventoryModalProps {
@@ -32,7 +30,7 @@ const DEFAULT_CATEGORIES = [
   'Luxury Mobile Restrooms',
   'Banquet Furniture & Decor',
   'Crowd Control & Security',
-  'Other Event Equipment'
+  'Other Event Equipment',
 ];
 
 export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
@@ -73,7 +71,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
       setUnit('Unit');
       setDailyRate(200000);
       setSpecs('');
-      setImage('https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&q=80');
+      setImage('');
       setB2bEligible(true);
     }
   }, [item, isOpen]);
@@ -92,7 +90,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
       unit: unit.trim() || 'Unit',
       dailyRate: Math.max(0, Number(dailyRate) || 0),
       specs: specs.trim(),
-      image: image.trim() || 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&q=80',
+      image: image.trim(),
       b2bEligible,
     };
 
@@ -104,30 +102,30 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 overflow-y-auto bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-[#18203B]/45 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
         <motion.div
           initial={{ opacity: 0, scale: 0.96, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 12 }}
-          className="relative w-full max-w-2xl bg-[#0F1F38] border border-white/20 rounded-3xl shadow-2xl text-white overflow-hidden my-auto flex flex-col max-h-[92vh]"
+          className="relative w-full max-w-2xl bg-[#F9FBFF] border border-[#5C6CA8]/25 rounded-3xl shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] text-[#18203B] overflow-hidden my-auto flex flex-col max-h-[92vh]"
         >
-          {/* Sticky Header */}
-          <div className="p-4 sm:p-5 border-b border-white/10 bg-[#132644] flex items-center justify-between gap-3 shrink-0">
+          {/* Header */}
+          <div className="p-4 sm:p-5 border-b border-[#5C6CA8]/14 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8] flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs sm:text-sm font-semibold border border-white/15 transition-colors cursor-pointer group"
+                className="btn-effect-magnetic-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer group whitespace-nowrap shrink-0"
                 title="Back without saving"
               >
-                <ArrowLeft className="w-4 h-4 text-amber-400 group-hover:-translate-x-1 transition-transform" />
+                <ArrowLeft className="w-4 h-4 text-[#4E458E] group-hover:-translate-x-1 transition-transform" />
                 <span>Back</span>
               </button>
               <div>
-                <h3 className="font-extrabold text-base sm:text-lg text-white">
+                <h3 className="font-['Syne'] font-bold tracking-[-0.02em] text-base sm:text-lg text-[#18203B]">
                   {isEditing ? 'Edit Equipment Specs' : 'Add New Fleet Equipment'}
                 </h3>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#566085]">
                   {isEditing ? `Modifying "${item?.name}"` : 'Expand warehouse inventory & B2B sub-rental catalogue'}
                 </p>
               </div>
@@ -136,7 +134,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
+              className="p-2 rounded-xl bg-white/80 hover:bg-white border border-[#5C6CA8]/20 text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer"
               title="Close"
             >
               <X className="w-5 h-5" />
@@ -146,33 +144,33 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* Form Body */}
           <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 text-sm">
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                 Equipment Name *
               </label>
               <div className="relative">
-                <Package className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                <Package className="absolute left-3 top-3 w-4 h-4 text-[#4E458E]" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                   placeholder="e.g. Heavy-Duty Clear-Span Tent 20x40m (800 Pax)"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                   Category *
                 </label>
                 <div className="relative">
-                  <Tag className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                  <Tag className="absolute left-3 top-3 w-4 h-4 text-[#4E458E]" />
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                   >
                     {DEFAULT_CATEGORIES.map((cat) => (
                       <option key={cat} value={cat}>{cat}</option>
@@ -182,7 +180,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                   Rental Unit (e.g. Unit, Set, Day, Tent) *
                 </label>
                 <input
@@ -190,15 +188,16 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   required
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                   placeholder="e.g. Tent / Set / Day"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {/* 2-at-a-time quantity and rate grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                   Total Fleet Units *
                 </label>
                 <input
@@ -211,12 +210,12 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     setTotalQuantity(val);
                     if (availableQuantity > val) setAvailableQuantity(val);
                   }}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white font-mono font-bold focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] font-mono tabular-nums font-bold focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+                <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                   Available in Warehouse *
                 </label>
                 <input
@@ -226,16 +225,16 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   required
                   value={availableQuantity}
                   onChange={(e) => setAvailableQuantity(Number(e.target.value))}
-                  className="w-full px-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white font-mono font-bold focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                  className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] font-mono tabular-nums font-bold focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-[#566085] mb-1.5">
                   Day Rate (UGX) *
                 </label>
                 <div className="relative">
-                  <DollarSign className="absolute left-3 top-3 w-4 h-4 text-amber-400" />
+                  <DollarSign className="absolute left-3 top-3 w-4 h-4 text-[#B55432]" />
                   <input
                     type="number"
                     min={0}
@@ -243,67 +242,67 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     required
                     value={dailyRate}
                     onChange={(e) => setDailyRate(Number(e.target.value))}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white font-mono font-bold focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] font-mono tabular-nums font-bold focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
                   />
                 </div>
-                <span className="text-[10px] text-amber-300/80 mt-1 block truncate">
+                <span className="text-xs text-[#4E458E] font-semibold mt-1 block truncate tabular-nums">
                   {formatUGX(dailyRate)} / {unit}
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                Technical Specifications & Rigging Dimensions
+              <label className="block text-xs font-semibold text-[#566085] mb-1.5">
+                Technical Specifications &amp; Rigging Dimensions
               </label>
               <textarea
                 rows={3}
                 value={specs}
                 onChange={(e) => setSpecs(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white focus:outline-hidden focus:border-amber-400 transition-colors text-sm leading-relaxed"
+                className="w-full px-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 focus:outline-none focus:border-[#4E458E] transition-colors text-sm leading-relaxed"
                 placeholder="e.g. 6061-T6 Aluminum Truss, 290x290mm box, includes conical couplers and safety pins."
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                Equipment Photo URL
+              <label className="block text-xs font-semibold text-[#566085] mb-1.5">
+                Equipment Photo URL (Optional)
               </label>
               <div className="relative">
-                <ImageIcon className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
+                <ImageIcon className="absolute left-3 top-3 w-4 h-4 text-[#4E458E]" />
                 <input
                   type="url"
                   value={image}
                   onChange={(e) => setImage(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#091222] border border-white/20 text-white focus:outline-hidden focus:border-amber-400 transition-colors text-sm"
-                  placeholder="https://images.unsplash.com/..."
+                  className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 focus:outline-none focus:border-[#4E458E] transition-colors text-sm"
+                  placeholder="https://example.com/equipment-photo.jpg"
                 />
               </div>
               {image && (
-                <div className="mt-2 flex items-center gap-3 p-2 rounded-xl bg-black/30 border border-white/10">
+                <div className="mt-2 flex items-center gap-3 p-2.5 rounded-xl bg-[#F4F8FE]">
                   <img
                     src={image}
-                    alt="Preview"
+                    alt="Equipment preview"
                     referrerPolicy="no-referrer"
-                    className="w-14 h-14 rounded-lg object-cover border border-white/20"
+                    className="w-14 h-14 rounded-lg object-cover border border-[#5C6CA8]/20"
                     onError={(e) => {
                       (e.currentTarget as HTMLElement).style.display = 'none';
                     }}
                   />
-                  <div className="text-xs text-slate-300">
-                    <p className="font-semibold text-white">Image Preview</p>
-                    <p className="text-[11px] text-slate-400">Loads on equipment catalogue and quotation PDF.</p>
+                  <div className="text-xs text-[#566085]">
+                    <p className="font-semibold text-[#18203B]">Image Preview</p>
+                    <p className="text-[11px] text-[#566085]">Loads on equipment catalogue and quotation PDF.</p>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-[#0B1528] border border-white/15 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-[#F4F8FE] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <ShieldCheck className="w-5 h-5 text-blue-400 shrink-0" />
+                <ShieldCheck className="w-5 h-5 text-[#2B5C8F] shrink-0" />
                 <div>
-                  <h5 className="font-bold text-xs text-white">B2B Wholesale Dry-Hire Eligible</h5>
-                  <p className="text-[11px] text-slate-300">Allow peer event companies & agencies to lease this equipment wholesale.</p>
+                  <h5 className="font-bold text-xs text-[#18203B]">B2B Wholesale Dry-Hire Eligible</h5>
+                  <p className="text-[11px] text-[#566085]">Allow peer event companies &amp; agencies to lease this equipment wholesale.</p>
                 </div>
               </div>
               <input
@@ -311,23 +310,23 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                 id="b2b-eligible-toggle"
                 checked={b2bEligible}
                 onChange={(e) => setB2bEligible(e.target.checked)}
-                className="w-5 h-5 rounded-md accent-amber-500 cursor-pointer"
+                className="w-5 h-5 rounded-md accent-[#4E458E] cursor-pointer"
               />
             </div>
 
-            {/* Sticky Action Footer */}
-            <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-3 sticky bottom-0 bg-[#0F1F38]/95 backdrop-blur-xs">
+            {/* Action Footer */}
+            <div className="pt-4 border-t border-[#5C6CA8]/14 flex items-center justify-between gap-3 sticky bottom-0 bg-[#F9FBFF]/95 backdrop-blur-xs">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                className="btn-effect-magnetic-outline px-4 py-2.5 font-semibold text-xs sm:text-sm cursor-pointer whitespace-nowrap"
               >
-                Cancel & Back
+                Cancel &amp; Back
               </button>
 
               <button
                 type="submit"
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 active:bg-amber-600 text-[#0E1D35] font-extrabold text-xs sm:text-sm shadow-lg transition-all cursor-pointer"
+                className="btn-effect-bloom inline-flex items-center gap-2 px-6 py-2.5 text-xs sm:text-sm cursor-pointer whitespace-nowrap"
               >
                 <Save className="w-4 h-4" />
                 <span>{isEditing ? 'Update Equipment' : 'Add to Inventory'}</span>

@@ -76,6 +76,7 @@ export interface AdminContentSyncContextType {
   // Maintenance & Portability Handlers
   forceRefreshFromCloud: () => Promise<void>;
   retryPendingSync: () => Promise<void>;
+  clearAllContentState: () => void;
 }
 
 const LOCAL_STORAGE_SERVICES_KEY = 'sbl_services_catalog_v2';
@@ -95,13 +96,13 @@ interface PendingSyncAction {
 const AdminContentSyncContext = createContext<AdminContentSyncContextType | null>(null);
 
 export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // 1. Initial State: Load from localStorage or defaults for instant rendering
+  // 1. Initial State: Load from localStorage (empty arrays if clean slate)
   const [services, setServices] = useState<Service[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_SERVICES_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {
       // ignore
@@ -114,7 +115,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       const saved = localStorage.getItem(LOCAL_STORAGE_GALLERY_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {
       // ignore
@@ -127,7 +128,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       const saved = localStorage.getItem(LOCAL_STORAGE_REELS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       }
     } catch {
       // ignore
@@ -155,8 +156,38 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
   const [isCloudConnected, setIsCloudConnected] = useState<boolean>(navigator.onLine && isFirebaseConfigured());
   const [pendingSyncCount, setPendingSyncCount] = useState<number>(0);
 
-  // Queue ref for offline resilience
+  // Queue & live state refs for atomic, concurrent-safe mutations
   const pendingQueueRef = useRef<PendingSyncAction[]>([]);
+  const servicesRef = useRef<Service[]>(services);
+  const galleryRef = useRef<GalleryItem[]>(galleryItems);
+  const reelsRef = useRef<VideoReel[]>(videoReels);
+  const tiktokConfigRef = useRef<TikTokSectionConfig>(tiktokConfig);
+  const lastLocalWriteAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    servicesRef.current = services;
+  }, [services]);
+
+  useEffect(() => {
+    galleryRef.current = galleryItems;
+  }, [galleryItems]);
+
+  useEffect(() => {
+    reelsRef.current = videoReels;
+  }, [videoReels]);
+
+  useEffect(() => {
+    tiktokConfigRef.current = tiktokConfig;
+  }, [tiktokConfig]);
+
+  const emitRemoteContentUpdate = (section: 'services' | 'gallery' | 'reels' | 'tiktok', summary: string) => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent('sbl:remote-content-updated', {
+        detail: { section, summary, timestamp: Date.now() },
+      })
+    );
+  };
 
   // Load offline queue on mount
   useEffect(() => {
@@ -199,6 +230,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     if (!navigator.onLine || pendingQueueRef.current.length === 0) return;
 
     setSyncStatus('syncing');
+    lastLocalWriteAtRef.current = Date.now();
     const queue = [...pendingQueueRef.current];
     const remaining: PendingSyncAction[] = [];
 
@@ -254,95 +286,150 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     };
   }, [retryPendingSync]);
 
-  // 3. Real-Time Cloud Listeners with Automatic Seeding & Portability
+  // 3. Real-Time Cloud Listeners (Always accept empty [] so admin clears propagate live to all visitors)
   useEffect(() => {
     let isSubscribed = true;
+    let initialServicesLoaded = false;
+    let initialGalleryLoaded = false;
+    let initialReelsLoaded = false;
+    let initialTikTokLoaded = false;
+    let prevServicesHash = '';
+    let prevGalleryHash = '';
+    let prevReelsHash = '';
+    let prevTikTokHash = '';
 
     // A. Subscribe to Services in Cloud Firestore
-    const unsubServices = subscribeToServices((cloudServices) => {
-      if (!isSubscribed) return;
-      if (cloudServices && cloudServices.length > 0) {
-        setServices(cloudServices);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(cloudServices));
-          setLocalItem(STORAGE_KEYS.SERVICES, cloudServices);
-        } catch {
-          // ignore
-        }
-        setSyncStatus('synced');
-        setLastSyncedAt(new Date());
-        setIsCloudConnected(true);
-      } else if (cloudServices && cloudServices.length === 0) {
-        // Fresh database detected (e.g. hosted somewhere else) -> Auto bootstrap default services
-        console.log('[ContentSync] Fresh Firestore detected. Bootstrapping default services...');
-        INITIAL_SERVICES.forEach((srv) => {
-          saveServiceToFirestore(srv).catch((err) => console.warn('[ContentSync] Auto-seed service error:', err));
-        });
+    const unsubServices = subscribeToServices((cloudServices, meta) => {
+      if (!isSubscribed || !Array.isArray(cloudServices)) return;
+      const nextHash = JSON.stringify(cloudServices);
+      const isRemoteUpdate =
+        initialServicesLoaded &&
+        !meta?.hasPendingWrites &&
+        nextHash !== prevServicesHash &&
+        Date.now() - lastLocalWriteAtRef.current > 2500;
+
+      prevServicesHash = nextHash;
+      initialServicesLoaded = true;
+
+      servicesRef.current = cloudServices;
+      setServices(cloudServices);
+      try {
+        localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, nextHash);
+        setLocalItem(STORAGE_KEYS.SERVICES, cloudServices);
+      } catch {
+        // ignore
+      }
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date());
+      setIsCloudConnected(true);
+
+      if (isRemoteUpdate) {
+        emitRemoteContentUpdate(
+          'services',
+          cloudServices.length > 0
+            ? `Service catalog updated (${cloudServices.length} live package${cloudServices.length === 1 ? '' : 's'}).`
+            : 'Service catalog updated by SBL Events Admin.'
+        );
       }
     });
 
     // B. Subscribe to Gallery Items in Cloud Firestore
-    const unsubGallery = subscribeToGallery((cloudGallery) => {
-      if (!isSubscribed) return;
-      if (cloudGallery && cloudGallery.length > 0) {
-        setGalleryItems(cloudGallery);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(cloudGallery));
-          setLocalItem(STORAGE_KEYS.GALLERY, cloudGallery);
-        } catch {
-          // ignore
-        }
-        setSyncStatus('synced');
-        setLastSyncedAt(new Date());
-        setIsCloudConnected(true);
-      } else if (cloudGallery && cloudGallery.length === 0) {
-        // Fresh database detected -> Auto bootstrap default gallery showcases
-        console.log('[ContentSync] Fresh Firestore detected. Bootstrapping default gallery...');
-        GALLERY_ITEMS.forEach((item) => {
-          saveGalleryItemToFirestore(item).catch((err) => console.warn('[ContentSync] Auto-seed gallery error:', err));
-        });
+    const unsubGallery = subscribeToGallery((cloudGallery, meta) => {
+      if (!isSubscribed || !Array.isArray(cloudGallery)) return;
+      const nextHash = JSON.stringify(cloudGallery);
+      const isRemoteUpdate =
+        initialGalleryLoaded &&
+        !meta?.hasPendingWrites &&
+        nextHash !== prevGalleryHash &&
+        Date.now() - lastLocalWriteAtRef.current > 2500;
+
+      prevGalleryHash = nextHash;
+      initialGalleryLoaded = true;
+
+      galleryRef.current = cloudGallery;
+      setGalleryItems(cloudGallery);
+      try {
+        localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, nextHash);
+        setLocalItem(STORAGE_KEYS.GALLERY, cloudGallery);
+      } catch {
+        // ignore
+      }
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date());
+      setIsCloudConnected(true);
+
+      if (isRemoteUpdate) {
+        emitRemoteContentUpdate(
+          'gallery',
+          cloudGallery.length > 0
+            ? `Events portfolio updated (${cloudGallery.length} showcase${cloudGallery.length === 1 ? '' : 's'} live).`
+            : 'Events portfolio updated by SBL Events Admin.'
+        );
       }
     });
 
     // C. Subscribe to Video Reels in Cloud Firestore
-    const unsubReels = subscribeToVideoReels((cloudReels) => {
-      if (!isSubscribed) return;
-      if (cloudReels && cloudReels.length > 0) {
-        setVideoReels(cloudReels);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify(cloudReels));
-          setLocalItem(STORAGE_KEYS.VIDEO_REELS, cloudReels);
-        } catch {
-          // ignore
-        }
-        setSyncStatus('synced');
-        setLastSyncedAt(new Date());
-        setIsCloudConnected(true);
-      } else if (cloudReels && cloudReels.length === 0) {
-        console.log('[ContentSync] Fresh Firestore detected. Bootstrapping default video reels...');
-        VIDEO_REELS.forEach((reel) => {
-          saveVideoReelToFirestore(reel).catch((err) => console.warn('[ContentSync] Auto-seed reel error:', err));
-        });
+    const unsubReels = subscribeToVideoReels((cloudReels, meta) => {
+      if (!isSubscribed || !Array.isArray(cloudReels)) return;
+      const nextHash = JSON.stringify(cloudReels);
+      const isRemoteUpdate =
+        initialReelsLoaded &&
+        !meta?.hasPendingWrites &&
+        nextHash !== prevReelsHash &&
+        Date.now() - lastLocalWriteAtRef.current > 2500;
+
+      prevReelsHash = nextHash;
+      initialReelsLoaded = true;
+
+      reelsRef.current = cloudReels;
+      setVideoReels(cloudReels);
+      try {
+        localStorage.setItem(LOCAL_STORAGE_REELS_KEY, nextHash);
+        setLocalItem(STORAGE_KEYS.VIDEO_REELS, cloudReels);
+      } catch {
+        // ignore
+      }
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date());
+      setIsCloudConnected(true);
+
+      if (isRemoteUpdate) {
+        emitRemoteContentUpdate(
+          'reels',
+          'Live TikTok setup reels were just updated.'
+        );
       }
     });
 
     // D. Subscribe to TikTok Section Config
-    const unsubTikTokConfig = subscribeToTikTokConfig((cloudConfig) => {
-      if (!isSubscribed) return;
-      if (cloudConfig && cloudConfig.title) {
-        setTiktokConfig(cloudConfig);
-        try {
-          localStorage.setItem(LOCAL_STORAGE_TIKTOK_CONFIG_KEY, JSON.stringify(cloudConfig));
-          setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, cloudConfig);
-        } catch {
-          // ignore
-        }
-        setSyncStatus('synced');
-        setLastSyncedAt(new Date());
-        setIsCloudConnected(true);
-      } else {
-        saveTikTokConfigToFirestore(DEFAULT_TIKTOK_SECTION_CONFIG).catch((err) =>
-          console.warn('[ContentSync] Auto-seed tiktok config error:', err)
+    const unsubTikTokConfig = subscribeToTikTokConfig((cloudConfig, meta) => {
+      if (!isSubscribed || !cloudConfig || !cloudConfig.title) return;
+      const nextHash = JSON.stringify(cloudConfig);
+      const isRemoteUpdate =
+        initialTikTokLoaded &&
+        !meta?.hasPendingWrites &&
+        nextHash !== prevTikTokHash &&
+        Date.now() - lastLocalWriteAtRef.current > 2500;
+
+      prevTikTokHash = nextHash;
+      initialTikTokLoaded = true;
+
+      tiktokConfigRef.current = cloudConfig;
+      setTiktokConfig(cloudConfig);
+      try {
+        localStorage.setItem(LOCAL_STORAGE_TIKTOK_CONFIG_KEY, nextHash);
+        setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, cloudConfig);
+      } catch {
+        // ignore
+      }
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date());
+      setIsCloudConnected(true);
+
+      if (isRemoteUpdate) {
+        emitRemoteContentUpdate(
+          'tiktok',
+          `Live showcase hub settings updated (${cloudConfig.tiktokHandle}).`
         );
       }
     });
@@ -380,19 +467,18 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       id: serviceData.id || `srv-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     };
 
-    // 1. Optimistic React State update (Immediate reflection across all client-side views)
-    setServices((prev) => [...prev, newService]);
+    lastLocalWriteAtRef.current = Date.now();
+    const nextList = [...servicesRef.current, newService];
+    servicesRef.current = nextList;
+    setServices(nextList);
 
-    // 2. Concurrently save to local storage
     try {
       saveServiceToStore(newService).catch(console.error);
-      const current = [...services, newService];
-      localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(current));
+      localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(nextList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
     }
 
-    // 3. Immediately persist to Cloud Firestore
     setSyncStatus('syncing');
     try {
       await saveServiceToFirestore(newService);
@@ -407,34 +493,25 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     return newService;
-  }, [services]);
+  }, []);
 
   const updateService = useCallback(async (id: string, updates: Partial<Service>): Promise<boolean> => {
-    let updatedTarget: Service | null = null;
+    const currentItem = servicesRef.current.find((srv) => srv.id === id);
+    if (!currentItem) return false;
 
-    // 1. Optimistic React State update
-    setServices((prev) =>
-      prev.map((srv) => {
-        if (srv.id === id) {
-          updatedTarget = { ...srv, ...updates };
-          return updatedTarget;
-        }
-        return srv;
-      })
-    );
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedTarget: Service = { ...currentItem, ...updates };
+    const updatedList = servicesRef.current.map((srv) => (srv.id === id ? updatedTarget : srv));
+    servicesRef.current = updatedList;
+    setServices(updatedList);
 
-    if (!updatedTarget) return false;
-
-    // 2. Local persistence
     try {
       saveServiceToStore(updatedTarget).catch(console.error);
-      const updatedList = services.map((s) => (s.id === id ? updatedTarget! : s));
       localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
     }
 
-    // 3. Immediate Cloud Firestore persistence
     setSyncStatus('syncing');
     try {
       await saveServiceToFirestore(updatedTarget);
@@ -449,22 +526,21 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Updated locally, queued for cloud sync');
       return true;
     }
-  }, [services]);
+  }, []);
 
   const deleteService = useCallback(async (id: string): Promise<boolean> => {
-    // 1. Optimistic React State update
-    setServices((prev) => prev.filter((srv) => srv.id !== id));
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedList = servicesRef.current.filter((srv) => srv.id !== id);
+    servicesRef.current = updatedList;
+    setServices(updatedList);
 
-    // 2. Local persistence
     try {
       deleteServiceFromStore(id).catch(console.error);
-      const updatedList = services.filter((s) => s.id !== id);
       localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage delete warning:', e);
     }
 
-    // 3. Immediate Cloud Firestore delete
     setSyncStatus('syncing');
     try {
       await deleteServiceFromFirestore(id);
@@ -479,26 +555,26 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Deleted locally, queued for cloud sync');
       return true;
     }
-  }, [services]);
+  }, []);
 
   const addServiceImage = useCallback(async (serviceId: string, imageUrl: string): Promise<boolean> => {
     if (!imageUrl.trim()) return false;
-    const target = services.find((s) => s.id === serviceId);
+    const target = servicesRef.current.find((s) => s.id === serviceId);
     if (!target) return false;
 
     const currentGallery = target.galleryImages || [];
     const updatedGallery = [...currentGallery, imageUrl.trim()];
     return updateService(serviceId, { galleryImages: updatedGallery });
-  }, [services, updateService]);
+  }, [updateService]);
 
   const removeServiceImage = useCallback(async (serviceId: string, imageIndex: number): Promise<boolean> => {
-    const target = services.find((s) => s.id === serviceId);
+    const target = servicesRef.current.find((s) => s.id === serviceId);
     if (!target || !target.galleryImages) return false;
 
     const updatedGallery = [...target.galleryImages];
     updatedGallery.splice(imageIndex, 1);
     return updateService(serviceId, { galleryImages: updatedGallery });
-  }, [services, updateService]);
+  }, [updateService]);
 
   const setServiceCoverImage = useCallback(async (serviceId: string, imageUrl: string): Promise<boolean> => {
     if (!imageUrl.trim()) return false;
@@ -510,7 +586,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     video: { title: string; url: string; platform?: 'tiktok' | 'youtube' | 'mp4' | 'other' }
   ): Promise<boolean> => {
     if (!video.url.trim()) return false;
-    const target = services.find((s) => s.id === serviceId);
+    const target = servicesRef.current.find((s) => s.id === serviceId);
     if (!target) return false;
 
     const newVideo = {
@@ -522,40 +598,39 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
 
     const currentVideos = target.videos || [];
     return updateService(serviceId, { videos: [...currentVideos, newVideo] });
-  }, [services, updateService]);
+  }, [updateService]);
 
   const removeServiceVideo = useCallback(async (serviceId: string, videoId: string): Promise<boolean> => {
-    const target = services.find((s) => s.id === serviceId);
+    const target = servicesRef.current.find((s) => s.id === serviceId);
     if (!target || !target.videos) return false;
 
     const updatedVideos = target.videos.filter((v) => v.id !== videoId);
     return updateService(serviceId, { videos: updatedVideos });
-  }, [services, updateService]);
+  }, [updateService]);
 
   const resetServicesToDefault = useCallback(async (): Promise<boolean> => {
-    // 1. Optimistic React state reset
-    setServices(INITIAL_SERVICES);
+    lastLocalWriteAtRef.current = Date.now();
+    const idsToDelete = servicesRef.current.map((s) => s.id);
+    servicesRef.current = [];
+    setServices([]);
 
-    // 2. Local storage reset
     try {
-      localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify(INITIAL_SERVICES));
-      INITIAL_SERVICES.forEach((srv) => saveServiceToStore(srv).catch(console.error));
+      localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, JSON.stringify([]));
+      setLocalItem(STORAGE_KEYS.SERVICES, []);
     } catch (e) {
-      console.warn('[ContentSync] Local storage reset warning:', e);
+      console.warn('[ContentSync] Local storage clear warning:', e);
     }
 
-    // 3. Cloud Firestore persistence for all defaults
     setSyncStatus('syncing');
     try {
-      await Promise.all(INITIAL_SERVICES.map((srv) => saveServiceToFirestore(srv)));
+      await Promise.all(idsToDelete.map((id) => deleteServiceFromFirestore(id)));
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
       return true;
     } catch (err: any) {
-      console.error('[ContentSync] Cloud reset services error:', err);
+      console.error('[ContentSync] Cloud clear services error:', err);
       setSyncStatus('offline');
-      setSyncError('Default services restored locally; waiting for cloud sync.');
       return true;
     }
   }, []);
@@ -571,19 +646,18 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       createdAt: itemData.createdAt || new Date().toISOString(),
     };
 
-    // 1. Optimistic React State update (Immediate reflection across Gallery & Home views)
-    setGalleryItems((prev) => [newItem, ...prev]);
+    lastLocalWriteAtRef.current = Date.now();
+    const nextList = [newItem, ...galleryRef.current];
+    galleryRef.current = nextList;
+    setGalleryItems(nextList);
 
-    // 2. Concurrently save to local storage
     try {
       saveGalleryItemToStore(newItem).catch(console.error);
-      const current = [newItem, ...galleryItems];
-      localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(current));
+      localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(nextList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
     }
 
-    // 3. Immediately persist to Cloud Firestore
     setSyncStatus('syncing');
     try {
       await saveGalleryItemToFirestore(newItem);
@@ -598,34 +672,25 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     return newItem;
-  }, [galleryItems]);
+  }, []);
 
   const updateGalleryItem = useCallback(async (id: string, updates: Partial<GalleryItem>): Promise<boolean> => {
-    let updatedTarget: GalleryItem | null = null;
+    const currentItem = galleryRef.current.find((item) => item.id === id);
+    if (!currentItem) return false;
 
-    // 1. Optimistic React State update
-    setGalleryItems((prev) =>
-      prev.map((item) => {
-        if (item.id === id) {
-          updatedTarget = { ...item, ...updates };
-          return updatedTarget;
-        }
-        return item;
-      })
-    );
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedTarget: GalleryItem = { ...currentItem, ...updates };
+    const updatedList = galleryRef.current.map((item) => (item.id === id ? updatedTarget : item));
+    galleryRef.current = updatedList;
+    setGalleryItems(updatedList);
 
-    if (!updatedTarget) return false;
-
-    // 2. Local persistence
     try {
       saveGalleryItemToStore(updatedTarget).catch(console.error);
-      const updatedList = galleryItems.map((g) => (g.id === id ? updatedTarget! : g));
       localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
     }
 
-    // 3. Immediate Cloud Firestore persistence
     setSyncStatus('syncing');
     try {
       await saveGalleryItemToFirestore(updatedTarget);
@@ -640,22 +705,21 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Updated locally, queued for cloud sync');
       return true;
     }
-  }, [galleryItems]);
+  }, []);
 
   const deleteGalleryItem = useCallback(async (id: string): Promise<boolean> => {
-    // 1. Optimistic React State update
-    setGalleryItems((prev) => prev.filter((item) => item.id !== id));
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedList = galleryRef.current.filter((item) => item.id !== id);
+    galleryRef.current = updatedList;
+    setGalleryItems(updatedList);
 
-    // 2. Local persistence
     try {
       deleteGalleryItemFromStore(id).catch(console.error);
-      const updatedList = galleryItems.filter((g) => g.id !== id);
       localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage delete warning:', e);
     }
 
-    // 3. Immediate Cloud Firestore delete
     setSyncStatus('syncing');
     try {
       await deleteGalleryItemFromFirestore(id);
@@ -670,32 +734,31 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Deleted locally, queued for cloud sync');
       return true;
     }
-  }, [galleryItems]);
+  }, []);
 
   const resetGalleryToDefault = useCallback(async (): Promise<boolean> => {
-    // 1. Optimistic React State reset
-    setGalleryItems(GALLERY_ITEMS);
+    lastLocalWriteAtRef.current = Date.now();
+    const idsToDelete = galleryRef.current.map((g) => g.id);
+    galleryRef.current = [];
+    setGalleryItems([]);
 
-    // 2. Local storage reset
     try {
-      localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify(GALLERY_ITEMS));
-      GALLERY_ITEMS.forEach((item) => saveGalleryItemToStore(item).catch(console.error));
+      localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, JSON.stringify([]));
+      setLocalItem(STORAGE_KEYS.GALLERY, []);
     } catch (e) {
-      console.warn('[ContentSync] Local storage reset warning:', e);
+      console.warn('[ContentSync] Local storage clear warning:', e);
     }
 
-    // 3. Cloud Firestore persistence for all defaults
     setSyncStatus('syncing');
     try {
-      await Promise.all(GALLERY_ITEMS.map((item) => saveGalleryItemToFirestore(item)));
+      await Promise.all(idsToDelete.map((id) => deleteGalleryItemFromFirestore(id)));
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
       return true;
     } catch (err: any) {
-      console.error('[ContentSync] Cloud reset gallery error:', err);
+      console.error('[ContentSync] Cloud clear gallery error:', err);
       setSyncStatus('offline');
-      setSyncError('Default portfolio restored locally; waiting for cloud sync.');
       return true;
     }
   }, []);
@@ -711,19 +774,18 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       id: newId,
     };
 
-    // 1. Optimistic React State update
-    setVideoReels((prev) => [newReel, ...prev]);
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedList = [newReel, ...reelsRef.current];
+    reelsRef.current = updatedList;
+    setVideoReels(updatedList);
 
-    // 2. Local persistence
     try {
       saveVideoReelToStore(newReel).catch(console.error);
-      const updatedList = [newReel, ...videoReels];
       localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
     }
 
-    // 3. Cloud Firestore persistence
     setSyncStatus('syncing');
     try {
       await saveVideoReelToFirestore(newReel);
@@ -738,26 +800,20 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     return newReel;
-  }, [videoReels]);
+  }, []);
 
   const updateVideoReel = useCallback(async (id: string, updates: Partial<VideoReel>): Promise<boolean> => {
-    let updatedTarget: VideoReel | null = null;
+    const currentReel = reelsRef.current.find((r) => r.id === id);
+    if (!currentReel) return false;
 
-    setVideoReels((prev) =>
-      prev.map((reel) => {
-        if (reel.id === id) {
-          updatedTarget = { ...reel, ...updates };
-          return updatedTarget;
-        }
-        return reel;
-      })
-    );
-
-    if (!updatedTarget) return false;
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedTarget: VideoReel = { ...currentReel, ...updates };
+    const updatedList = reelsRef.current.map((reel) => (reel.id === id ? updatedTarget : reel));
+    reelsRef.current = updatedList;
+    setVideoReels(updatedList);
 
     try {
       saveVideoReelToStore(updatedTarget).catch(console.error);
-      const updatedList = videoReels.map((r) => (r.id === id ? updatedTarget! : r));
       localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage write warning:', e);
@@ -777,14 +833,16 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Updated locally, queued for cloud sync');
       return true;
     }
-  }, [videoReels]);
+  }, []);
 
   const deleteVideoReel = useCallback(async (id: string): Promise<boolean> => {
-    setVideoReels((prev) => prev.filter((reel) => reel.id !== id));
+    lastLocalWriteAtRef.current = Date.now();
+    const updatedList = reelsRef.current.filter((reel) => reel.id !== id);
+    reelsRef.current = updatedList;
+    setVideoReels(updatedList);
 
     try {
       deleteVideoReelFromStore(id).catch(console.error);
-      const updatedList = videoReels.filter((r) => r.id !== id);
       localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify(updatedList));
     } catch (e) {
       console.warn('[ContentSync] Local storage delete warning:', e);
@@ -804,35 +862,39 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Deleted locally, queued for cloud sync');
       return true;
     }
-  }, [videoReels]);
+  }, []);
 
   const resetVideoReelsToDefault = useCallback(async (): Promise<boolean> => {
-    setVideoReels(VIDEO_REELS);
+    lastLocalWriteAtRef.current = Date.now();
+    const idsToDelete = reelsRef.current.map((r) => r.id);
+    reelsRef.current = [];
+    setVideoReels([]);
 
     try {
-      localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify(VIDEO_REELS));
-      VIDEO_REELS.forEach((reel) => saveVideoReelToStore(reel).catch(console.error));
+      localStorage.setItem(LOCAL_STORAGE_REELS_KEY, JSON.stringify([]));
+      setLocalItem(STORAGE_KEYS.VIDEO_REELS, []);
     } catch (e) {
-      console.warn('[ContentSync] Local storage reset warning:', e);
+      console.warn('[ContentSync] Local storage clear warning:', e);
     }
 
     setSyncStatus('syncing');
     try {
-      await Promise.all(VIDEO_REELS.map((reel) => saveVideoReelToFirestore(reel)));
+      await Promise.all(idsToDelete.map((id) => deleteVideoReelFromFirestore(id)));
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
       return true;
     } catch (err: any) {
-      console.error('[ContentSync] Cloud reset reels error:', err);
+      console.error('[ContentSync] Cloud clear reels error:', err);
       setSyncStatus('offline');
-      setSyncError('Default reels restored locally; waiting for cloud sync.');
       return true;
     }
   }, []);
 
   const updateTikTokConfig = useCallback(async (updates: Partial<TikTokSectionConfig>): Promise<boolean> => {
-    const updated = { ...tiktokConfig, ...updates };
+    lastLocalWriteAtRef.current = Date.now();
+    const updated = { ...tiktokConfigRef.current, ...updates };
+    tiktokConfigRef.current = updated;
     setTiktokConfig(updated);
 
     try {
@@ -856,9 +918,11 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       setSyncError(err?.message || 'Config updated locally, queued for cloud sync');
       return true;
     }
-  }, [tiktokConfig]);
+  }, []);
 
   const resetTikTokConfigToDefault = useCallback(async (): Promise<boolean> => {
+    lastLocalWriteAtRef.current = Date.now();
+    tiktokConfigRef.current = DEFAULT_TIKTOK_SECTION_CONFIG;
     setTiktokConfig(DEFAULT_TIKTOK_SECTION_CONFIG);
 
     try {
@@ -879,6 +943,23 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       console.error('[ContentSync] Cloud reset tiktok config error:', err);
       setSyncStatus('offline');
       return true;
+    }
+  }, []);
+
+  const clearAllContentState = useCallback(() => {
+    lastLocalWriteAtRef.current = Date.now();
+    servicesRef.current = [];
+    galleryRef.current = [];
+    reelsRef.current = [];
+    setServices([]);
+    setGalleryItems([]);
+    setVideoReels([]);
+    try {
+      localStorage.removeItem(LOCAL_STORAGE_SERVICES_KEY);
+      localStorage.removeItem(LOCAL_STORAGE_GALLERY_KEY);
+      localStorage.removeItem(LOCAL_STORAGE_REELS_KEY);
+    } catch {
+      // ignore
     }
   }, []);
 
@@ -916,6 +997,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
         resetTikTokConfigToDefault,
         forceRefreshFromCloud,
         retryPendingSync,
+        clearAllContentState,
       }}
     >
       {children}

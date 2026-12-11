@@ -1,31 +1,22 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
-import { CallbackRequest } from '../types';
-import { 
-  PhoneCall, 
-  CheckCircle2, 
-  Clock, 
-  Trash2, 
-  Search, 
-  Phone, 
-  MessageCircle, 
-  Calendar,
-  AlertCircle,
-  XCircle,
-  ExternalLink,
-  Sparkles,
-  ArrowRight
+import {
+  PhoneCall,
+  Clock,
+  Search,
+  Phone,
+  MessageCircle,
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const AdminCallbacksSection: React.FC = () => {
-  const { callbackRequests, updateCallbackStatus, deleteCallbackRequest, showToast } = useApp();
+  const { callbackRequests, updateCallbackStatus, deleteCallbackRequest } = useApp();
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const filteredCallbacks = callbackRequests.filter((cb) => {
     const matchesStatus = filterStatus === 'all' || cb.status === filterStatus;
-    const matchesSearch = 
+    const matchesSearch =
       cb.clientName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       cb.phone.includes(searchQuery) ||
       (cb.eventInterest && cb.eventInterest.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -33,9 +24,9 @@ export const AdminCallbacksSection: React.FC = () => {
     return matchesStatus && matchesSearch;
   });
 
-  const pendingCount = callbackRequests.filter(cb => cb.status === 'pending').length;
-  const calledCount = callbackRequests.filter(cb => cb.status === 'called').length;
-  const convertedCount = callbackRequests.filter(cb => cb.status === 'converted').length;
+  const pendingCount = callbackRequests.filter((cb) => cb.status === 'pending').length;
+  const calledCount = callbackRequests.filter((cb) => cb.status === 'called').length;
+  const convertedCount = callbackRequests.filter((cb) => cb.status === 'converted').length;
 
   const getWhatsAppLink = (phone: string, clientName: string) => {
     const cleanPhone = phone.replace(/[^0-9]/g, '');
@@ -54,50 +45,50 @@ export const AdminCallbacksSection: React.FC = () => {
   return (
     <div id="admin-callbacks-section" className="space-y-6">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_18px_40px_-24px_rgba(56,72,128,0.24)]">
         <div className="space-y-1.5">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
-            <PhoneCall className="w-3.5 h-3.5" />
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4E458E]">
+            <PhoneCall className="w-4 h-4" />
             <span>Live Dispatch Callback Queue</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#18203B] font-['Syne'] tracking-[-0.03em]">
             Client Callback Requests
           </h2>
-          <p className="text-xs text-slate-300 max-w-2xl">
-            Inquiries and callback requests submitted from the website are instantly queued here for immediate dispatch and WhatsApp outreach from Lwengo headquarters.
+          <p className="text-xs text-[#566085] max-w-2xl">
+            Inquiries and callback requests submitted from the website are queued here for immediate dispatch and WhatsApp outreach from Lwengo headquarters.
           </p>
         </div>
 
-        {/* Quick Summary Pill */}
-        <div className="flex items-center gap-3 bg-[#0E1D35] px-4 py-3 rounded-2xl border border-white/10 shrink-0">
+        {/* Summary Counters */}
+        <div className="flex items-center gap-4 bg-[#F4F8FE] text-[#18203B] px-5 py-3 rounded-2xl shrink-0 tabular-nums">
           <div className="text-center">
-            <span className="text-[10px] text-slate-400 font-semibold block uppercase">Pending</span>
-            <span className="text-lg font-black text-amber-300">{pendingCount}</span>
+            <span className="text-[11px] text-[#566085] font-semibold block">Pending</span>
+            <span className="text-lg font-bold text-[#B55432] font-mono">{pendingCount}</span>
           </div>
-          <div className="w-px h-8 bg-white/10" />
+          <div className="w-px h-8 bg-[#5C6CA8]/18" />
           <div className="text-center">
-            <span className="text-[10px] text-slate-400 font-semibold block uppercase">Called</span>
-            <span className="text-lg font-black text-blue-300">{calledCount}</span>
+            <span className="text-[11px] text-[#566085] font-semibold block">Called</span>
+            <span className="text-lg font-bold text-[#4E458E] font-mono">{calledCount}</span>
           </div>
-          <div className="w-px h-8 bg-white/10" />
+          <div className="w-px h-8 bg-[#5C6CA8]/18" />
           <div className="text-center">
-            <span className="text-[10px] text-slate-400 font-semibold block uppercase">Converted</span>
-            <span className="text-lg font-black text-emerald-300">{convertedCount}</span>
+            <span className="text-[11px] text-[#566085] font-semibold block">Converted</span>
+            <span className="text-lg font-bold text-[#2B5C8F] font-mono">{convertedCount}</span>
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#132644] p-4 rounded-2xl border border-white/15 shadow-md">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#F9FBFF] p-4 rounded-2xl border border-[#5C6CA8]/20">
         <div className="relative w-full sm:w-80">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#4E458E] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             id="admin-callback-search"
             type="text"
             placeholder="Search by client, phone, notes..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-[#0E1D35] border border-white/20 rounded-xl text-xs text-white placeholder-slate-400 focus:outline-hidden focus:border-white"
+            className="w-full pl-9 pr-4 py-2 bg-white border border-[#5C6CA8]/22 rounded-xl text-xs text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
           />
         </div>
 
@@ -111,11 +102,12 @@ export const AdminCallbacksSection: React.FC = () => {
           ].map((f) => (
             <button
               key={f.id}
+              type="button"
               onClick={() => setFilterStatus(f.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap shrink-0 transition-all border cursor-pointer tabular-nums ${
                 filterStatus === f.id
-                  ? 'bg-white text-[#0F1F38] border-white font-bold shadow-xs'
-                  : 'bg-[#0E1D35] text-slate-300 border-white/10 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#273668] text-white border-[#273668]'
+                  : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
               }`}
             >
               {f.label}
@@ -124,17 +116,17 @@ export const AdminCallbacksSection: React.FC = () => {
         </div>
       </div>
 
-      {/* Callbacks List */}
+      {/* Callbacks List (Strict 2-at-a-time Grid) */}
       {filteredCallbacks.length === 0 ? (
-        <div className="text-center p-12 rounded-3xl bg-[#132644] border border-white/15 text-slate-300 space-y-3">
-          <PhoneCall className="w-12 h-12 text-slate-500 mx-auto" />
-          <h3 className="text-base font-bold text-white">No Callback Requests Found</h3>
-          <p className="text-xs text-slate-400">
+        <div className="text-center p-12 rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/20 text-[#566085] space-y-3">
+          <PhoneCall className="w-12 h-12 text-[#4E458E] mx-auto opacity-80" />
+          <h3 className="text-base font-bold text-[#18203B]">No Callback Requests Found</h3>
+          <p className="text-xs text-[#566085]">
             {searchQuery ? 'No requests match your search criteria.' : 'The dispatch queue is currently clear.'}
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredCallbacks.map((cb) => {
             const isPending = cb.status === 'pending';
             const isConverted = cb.status === 'converted';
@@ -143,31 +135,31 @@ export const AdminCallbacksSection: React.FC = () => {
             return (
               <div
                 key={cb.id}
-                className={`rounded-2xl p-5 border flex flex-col justify-between space-y-4 shadow-lg transition-all ${
+                className={`rounded-3xl p-5 border flex flex-col justify-between space-y-4 transition-all ${
                   isPending
-                    ? 'bg-[#183359] border-amber-400/40 ring-1 ring-amber-400/20'
+                    ? 'bg-[#F9FBFF] border-[#F5A989]/70 shadow-[0_14px_32px_-22px_rgba(181,84,50,0.22)]'
                     : isConverted
-                    ? 'bg-[#132644] border-emerald-400/30'
-                    : 'bg-[#132644] border-white/15'
+                    ? 'bg-[#F9FBFF] border-[#7BAEE2]/60 shadow-[0_14px_32px_-22px_rgba(43,92,143,0.22)]'
+                    : 'bg-[#F9FBFF] border-[#5C6CA8]/20'
                 }`}
               >
                 <div className="space-y-3">
-                  {/* Top Status & Timestamp */}
-                  <div className="flex items-center justify-between">
+                  {/* Status & Timestamp */}
+                  <div className="flex items-center justify-between text-xs gap-2">
                     <span
-                      className={`text-[10px] font-extrabold uppercase px-2.5 py-0.5 rounded-full border ${
+                      className={`font-bold uppercase tracking-wider text-[11px] ${
                         isPending
-                          ? 'bg-amber-500/20 text-amber-300 border-amber-400/40'
+                          ? 'text-[#B55432]'
                           : isConverted
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/40'
+                          ? 'text-[#2B5C8F]'
                           : isCalled
-                          ? 'bg-blue-500/20 text-blue-300 border-blue-400/40'
-                          : 'bg-slate-500/20 text-slate-300 border-slate-400/40'
+                          ? 'text-[#4E458E]'
+                          : 'text-[#566085]'
                       }`}
                     >
                       {cb.status}
                     </span>
-                    <span className="text-[11px] text-slate-400 flex items-center gap-1 font-mono">
+                    <span className="text-[11px] text-[#566085] flex items-center gap-1 font-mono tabular-nums">
                       <Clock className="w-3 h-3" />
                       {cb.createdAt}
                     </span>
@@ -175,83 +167,82 @@ export const AdminCallbacksSection: React.FC = () => {
 
                   {/* Client Info */}
                   <div>
-                    <h3 className="font-bold text-base text-white">{cb.clientName}</h3>
+                    <h3 className="font-bold text-base text-[#18203B]">{cb.clientName}</h3>
                     <div className="flex items-center gap-2 mt-1">
-                      <Phone className="w-3.5 h-3.5 text-emerald-400" />
+                      <Phone className="w-3.5 h-3.5 text-[#2B5C8F]" />
                       <a
                         href={`tel:${cb.phone}`}
-                        className="text-xs text-white font-mono font-bold hover:underline"
+                        className="text-xs text-[#2B5C8F] font-mono tabular-nums font-bold hover:underline"
                       >
                         {cb.phone}
                       </a>
                     </div>
                   </div>
 
-                  {/* Details */}
                   {cb.eventInterest && (
-                    <div className="text-xs bg-[#0E1D35] p-2.5 rounded-xl border border-white/10 text-slate-200">
-                      <span className="text-[10px] text-slate-400 block uppercase font-bold">Interest:</span>
+                    <div className="text-xs bg-[#F4F8FE] p-3 rounded-xl text-[#18203B]">
+                      <span className="text-[11px] text-[#566085] block font-semibold">Interest</span>
                       {cb.eventInterest}
                     </div>
                   )}
 
                   {cb.preferredTime && (
-                    <p className="text-[11px] text-slate-300">
-                      <strong className="text-slate-400">Preferred Time:</strong> {cb.preferredTime}
+                    <p className="text-xs text-[#566085]">
+                      <strong className="text-[#18203B]">Preferred Time:</strong> {cb.preferredTime}
                     </p>
                   )}
 
                   {cb.notes && (
-                    <p className="text-xs text-slate-300 italic bg-white/5 p-2.5 rounded-xl border border-white/5">
+                    <p className="text-xs text-[#566085] italic bg-[#EFEAF9]/60 p-3 rounded-xl">
                       "{cb.notes}"
                     </p>
                   )}
                 </div>
 
                 {/* Action Buttons */}
-                <div className="pt-3 border-t border-white/10 space-y-2">
-                  {/* WhatsApp Direct Action Button */}
+                <div className="pt-3 border-t border-[#5C6CA8]/14 space-y-2.5">
                   <a
                     href={getWhatsAppLink(cb.phone, cb.clientName)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-all flex items-center justify-center gap-1.5"
+                    className="w-full py-2.5 px-4 btn-effect-bloom text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                     title="Open WhatsApp chat with client"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
-                    <span>Open WhatsApp (Instant Chat)</span>
+                    <span>Open WhatsApp Chat</span>
                   </a>
 
-                  {/* Status Toggle Buttons */}
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <div className="flex items-center gap-2">
                     <button
+                      type="button"
                       onClick={() => updateCallbackStatus(cb.id, 'called')}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all ${
+                      className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                         cb.status === 'called'
-                          ? 'bg-blue-500/30 text-blue-200 border-blue-400'
-                          : 'bg-[#0E1D35] text-slate-300 border-white/10 hover:text-white'
+                          ? 'bg-[#4E458E] text-white border-[#4E458E]'
+                          : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
                       }`}
                     >
                       Called
                     </button>
                     <button
+                      type="button"
                       onClick={() => updateCallbackStatus(cb.id, 'converted')}
-                      className={`py-1.5 px-2 rounded-lg text-[11px] font-semibold border transition-all ${
+                      className={`flex-1 py-1.5 px-3 rounded-full text-xs font-semibold border transition-all cursor-pointer whitespace-nowrap ${
                         cb.status === 'converted'
-                          ? 'bg-emerald-500/30 text-emerald-200 border-emerald-400'
-                          : 'bg-[#0E1D35] text-slate-300 border-white/10 hover:text-white'
+                          ? 'bg-[#2B5C8F] text-white border-[#2B5C8F]'
+                          : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
                       }`}
                     >
                       Booked
                     </button>
-                    <button
-                      onClick={() => deleteCallbackRequest(cb.id)}
-                      className="py-1.5 px-2 rounded-lg text-[11px] font-semibold bg-red-500/10 text-red-300 border border-red-500/20 hover:bg-red-500/20 transition-all flex items-center justify-center gap-1"
-                      title="Delete callback request"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                      <span>Delete</span>
-                    </button>
+                    <HoldToDeleteButton
+                      onConfirmDelete={() => deleteCallbackRequest(cb.id)}
+                      compact
+                      variant="danger"
+                      idleLabel="Hold"
+                      holdingLabel="Del"
+                      title="Press and hold to delete callback request"
+                    />
                   </div>
                 </div>
               </div>

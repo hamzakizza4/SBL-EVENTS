@@ -9,7 +9,6 @@ import { AdminContentSyncProvider } from './context/AdminContentSyncContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/ToastContainer';
-import { QuickBookingModal } from './components/QuickBookingModal';
 import { HomeView } from './components/HomeView';
 import { ServicesView } from './components/ServicesView';
 import { GalleryView } from './components/GalleryView';
@@ -26,36 +25,43 @@ import { EmailConfirmationModal } from './components/EmailConfirmationModal';
 import { GlobalSearchModal } from './components/GlobalSearchModal';
 import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { AdminCardEditModal } from './components/AdminCardEditModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { SiteAnnouncementBar } from './components/SiteAnnouncementBar';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { AnimatePresence, motion } from 'motion/react';
-import { getThemeClasses } from './utils/themeStyles';
+import { useSmoothInertiaScroll } from './hooks/useSmoothInertiaScroll';
 import { Lock, Crown, ShieldCheck } from 'lucide-react';
+import { registerSW } from 'virtual:pwa-register';
 
 const AppContent: React.FC = () => {
-  const { 
-    currentPage, 
+  const {
+    currentPage,
     setCurrentPage,
     isAdminLoggedIn,
     currentAdminUser,
-    theme, 
-    isEmailModalOpen, 
-    closeEmailModal, 
-    activeEmailConfirmation, 
+    isEmailModalOpen,
+    closeEmailModal,
+    activeEmailConfirmation,
     triggerMockEmailConfirmation,
     openSearch,
     toggleSearch,
     openShortcuts,
-    openBookingModal
+    openBookingModal,
   } = useApp();
-  const t = getThemeClasses(theme);
 
-  // Global Hotkeys for instant access
+  // Enable silky smooth inertia wheel scrolling across views
+  useSmoothInertiaScroll(true);
+
+  useEffect(() => {
+    registerSW({ immediate: true });
+  }, []);
+
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger single-letter shortcuts when focused in inputs or textareas
       const target = e.target as HTMLElement | null;
-      const isInput = target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
+      const isInput =
+        target && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable);
 
-      // Cmd/Ctrl + K -> Toggle Global Search
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         toggleSearch();
@@ -64,25 +70,21 @@ const AppContent: React.FC = () => {
 
       if (isInput) return;
 
-      // '/' to quick-search
       if (e.key === '/') {
         e.preventDefault();
         openSearch();
         return;
       }
 
-      // '?' to open shortcuts
       if (e.key === '?') {
         e.preventDefault();
         openShortcuts();
         return;
       }
 
-      // 'b' or 'B' to open booking modal
       if (e.key.toLowerCase() === 'b') {
         e.preventDefault();
         openBookingModal();
-        return;
       }
     };
 
@@ -104,8 +106,10 @@ const AppContent: React.FC = () => {
         return <AboutView key="about" />;
       case 'testimonials':
         return <TestimonialsView key="testimonials" />;
+      case 'booking':
+        return <ContactBookingView key="booking" defaultTab="booking" />;
       case 'contact':
-        return <ContactBookingView key="contact" />;
+        return <ContactBookingView key="contact" defaultTab="inquiry" />;
       case 'stage-planner':
         return <StagePlannerView key="stage-planner" />;
       case 'admin':
@@ -116,24 +120,27 @@ const AppContent: React.FC = () => {
   };
 
   return (
-    <div className={`min-h-screen ${t.canvasBg} ${t.canvasText} flex flex-col selection:bg-amber-500 selection:text-slate-950 transition-colors duration-300 font-['Plus_Jakarta_Sans',sans-serif]`}>
+    <div className="min-h-screen w-full max-w-full overflow-x-clip pastel-atmosphere-canvas bg-[#EBF3FC] text-[#18203B] flex flex-col selection:bg-[#C6B7EE] selection:text-[#18203B] font-body">
       <Navbar />
+      <OfflineIndicator />
+      <SiteAnnouncementBar />
 
-      <main className="flex-grow pb-36 sm:pb-32 lg:pb-0">
+      <main className="flex-grow min-w-0 w-full pb-28 lg:pb-0">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentPage}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.25, ease: 'easeOut' }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: 'easeOut' }}
+            className="w-full min-w-0"
           >
             {renderCurrentView()}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      {/* Persistent Desktop Admin Quick-Access Pill (Guarantees Admin is 100% visible and accessible on desktop) */}
+      {/* Persistent Desktop Admin Quick-Access Button */}
       <div className="hidden lg:flex fixed bottom-6 left-6 z-30">
         <button
           id="desktop-floating-admin-quick-btn"
@@ -141,39 +148,39 @@ const AppContent: React.FC = () => {
             setCurrentPage('admin');
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className={`px-3.5 py-2 rounded-full text-xs font-black backdrop-blur-xl border shadow-xl flex items-center gap-2 transition-all duration-200 cursor-pointer group hover:scale-105 active:scale-95 ${
+          className={`btn-effect-glass-3d px-4 py-2 text-xs font-medium flex items-center gap-2 cursor-pointer ${
             currentPage === 'admin'
-              ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-amber-400/40 ring-2 ring-amber-400/30'
+              ? '!bg-gradient-to-r !from-[#273668] !to-[#4E458E] !text-white !border-[#4E458E]'
               : isAdminLoggedIn
-              ? 'bg-[#0B1322]/90 text-amber-300 border-amber-500/50 hover:bg-amber-400 hover:text-slate-950 shadow-black/60'
-              : 'bg-[#0B1322]/90 text-slate-200 border-white/20 hover:border-amber-400/70 hover:text-amber-200 shadow-black/60'
+              ? '!text-[#4E458E] !border-[#8D7AD8]/45'
+              : '!text-[#566085] hover:!text-[#18203B]'
           }`}
-          title={isAdminLoggedIn ? `Logged in: ${currentAdminUser?.name} (${currentAdminUser?.userId})` : 'Open SBL Staff & Admin Console'}
+          title={
+            isAdminLoggedIn
+              ? `Logged in: ${currentAdminUser?.name} (${currentAdminUser?.userId})`
+              : 'Open SBL Staff & Admin Console'
+          }
         >
           {isAdminLoggedIn ? (
             currentAdminUser?.isMajorAdmin ? (
-              <Crown className="w-3.5 h-3.5 text-amber-400 group-hover:text-slate-950" />
+              <Crown className="w-3.5 h-3.5 text-[#D97757]" />
             ) : (
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 group-hover:text-slate-950" />
+              <ShieldCheck className="w-3.5 h-3.5 text-[#4E458E]" />
             )
           ) : (
-            <Lock className="w-3.5 h-3.5 text-amber-400 group-hover:text-amber-300" />
+            <Lock className="w-3.5 h-3.5" />
           )}
           <span>
-            {isAdminLoggedIn 
-              ? `${currentAdminUser?.isMajorAdmin ? 'Major Admin' : 'Admin'}: ${currentAdminUser?.name.split(' ')[0]}`
+            {isAdminLoggedIn
+              ? `${currentAdminUser?.isMajorAdmin ? 'Major Admin' : 'Admin'} · ${currentAdminUser?.name.split(' ')[0]}`
               : 'Admin Portal'}
           </span>
-          {isAdminLoggedIn && (
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          )}
         </button>
       </div>
 
       <FloatingWhatsAppButton />
       <MobileBottomNav />
       <Footer />
-      <QuickBookingModal />
       <GlobalSearchModal />
       <KeyboardShortcutsModal />
       <ToastContainer />
@@ -195,11 +202,12 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <AdminContentSyncProvider>
-      <AppProvider>
-        <AppContent />
-      </AppProvider>
-    </AdminContentSyncProvider>
+    <ErrorBoundary>
+      <AdminContentSyncProvider>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </AdminContentSyncProvider>
+    </ErrorBoundary>
   );
 }
-

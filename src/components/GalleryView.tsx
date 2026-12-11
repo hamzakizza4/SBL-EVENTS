@@ -1,51 +1,40 @@
 import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAdminContentSync } from '../context/AdminContentSyncContext';
-import { 
-  VIDEO_REELS, 
-  COMPANY_CONTACT_INFO, 
+import {
+  COMPANY_CONTACT_INFO,
   galleryShowcaseBannerBgImg,
   sblStageBlueTrussImg,
   sblLedScreenImg,
-  kwanjulaRoyalStageImg,
-  sblMegaTentImg
 } from '../data/mockData';
 import { GalleryItem, VideoReel } from '../types';
-import { getThemeClasses } from '../utils/themeStyles';
 import { GeometricHeroBanner } from './GeometricHeroBanner';
 import { ScrollReveal, StaggerContainer, StaggerItem } from './ScrollReveal';
-import { 
-  MapPin, 
-  Calendar, 
-  Users, 
-  CheckCircle2, 
-  X, 
-  ArrowRight, 
+import { ParallaxTiltCard } from './DepthParallaxLayers';
+import {
+  MapPin,
+  Calendar,
+  Users,
+  X,
+  ArrowRight,
   Camera,
-  Crown,
   Play,
   Film,
   Phone,
   MessageCircle,
-  Volume2,
-  Tv,
-  Tent,
-  Sparkles,
   ExternalLink,
-  Zap,
   Flame,
-  UserCheck,
   Search,
   ChevronLeft,
-  Pencil
+  Pencil,
+  Volume2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 export const GalleryView: React.FC = () => {
-  const { galleryItems, openBookingModal, theme, isAdminLoggedIn, openCardEditor } = useApp();
+  const { galleryItems, openBookingModal, isAdminLoggedIn, openCardEditor } = useApp();
   const { videoReels } = useAdminContentSync();
-  const allReels = (videoReels && videoReels.length > 0) ? videoReels : VIDEO_REELS;
-  const t = getThemeClasses(theme);
+  const allReels = videoReels || [];
 
   const [mainViewMode, setMainViewMode] = useState<'photos' | 'videos'>('photos');
   const [activeFilter, setActiveFilter] = useState<string>('all');
@@ -62,21 +51,18 @@ export const GalleryView: React.FC = () => {
   ];
 
   const filteredItems = galleryItems.filter((item) => {
-    // 1. Category check
     if (activeFilter !== 'all' && item.category !== activeFilter) return false;
-
-    // 2. Search query check
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase().trim();
-    const matchTitle = item.title.toLowerCase().includes(q);
-    const matchDesc = item.description.toLowerCase().includes(q);
-    const matchLoc = item.location.toLowerCase().includes(q);
-    const matchCat = item.category.toLowerCase().includes(q);
-    const matchBadge = item.badge?.toLowerCase().includes(q);
-    const matchClient = item.clientName?.toLowerCase().includes(q);
-    const matchAttendees = item.attendees?.toLowerCase().includes(q);
-
-    return matchTitle || matchDesc || matchLoc || matchCat || matchBadge || matchClient || matchAttendees;
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q) ||
+      item.location.toLowerCase().includes(q) ||
+      item.category.toLowerCase().includes(q) ||
+      item.badge?.toLowerCase().includes(q) ||
+      item.clientName?.toLowerCase().includes(q) ||
+      item.attendees?.toLowerCase().includes(q)
+    );
   });
 
   const filteredVideos = allReels.filter((reel) => {
@@ -91,12 +77,11 @@ export const GalleryView: React.FC = () => {
   });
 
   return (
-    <div id="gallery-view" className="w-full pb-20 space-y-10">
-      
-      {/* 1. CINEMATIC GEOMETRIC HERO BANNER (Full-Bleed, Border-to-Border, High Visibility) */}
+    <div id="gallery-view" className="w-full overflow-x-clip pb-28 space-y-16 sm:space-y-20 text-[#18203B]">
+      {/* 1. HERO BANNER */}
       <GeometricHeroBanner
         badgeText="Real Production Portfolio & Live Video Reels"
-        badgeIcon={<Camera className="w-4 h-4 text-amber-300" />}
+        badgeIcon={<Camera className="w-4 h-4 text-[#4E458E]" />}
         accentHeading="EVENTS DONE &amp; DISPATCH"
         primaryHeading="PRODUCTION SHOWCASE"
         description="Explore verified structural mega marquees, royal Kwanjula & wedding staging, curved P2.6 LED video screens, concert lighting trusses, and mobile disco setups engineered across Masaka, Lwengo, and nationwide."
@@ -104,30 +89,28 @@ export const GalleryView: React.FC = () => {
         secondaryImage={sblStageBlueTrussImg}
         tertiaryImage={sblLedScreenImg}
         bgPatternImage={galleryShowcaseBannerBgImg}
-        themeVariant="amber"
         primaryCta={{
-          label: "Book Equipment / Get Quote",
+          label: 'Book Equipment / Get Quote',
           onClick: () => openBookingModal(),
-          icon: <Calendar className="w-4 h-4" />
+          icon: <Calendar className="w-4 h-4" />,
         }}
         secondaryCta={{
-          label: "Watch TikTok Reels",
-          href: "https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/",
+          label: 'Watch TikTok Reels',
+          href: 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/',
           isExternal: true,
-          variant: "tiktok",
-          icon: <Film className="w-4 h-4" />
+          variant: 'tiktok',
+          icon: <Film className="w-4 h-4" />,
         }}
         customSlot={
           <div className="pt-2">
-            {/* View Mode Toggle */}
-            <div className="inline-flex p-1.5 rounded-full bg-[#050811]/90 backdrop-blur-md border border-amber-500/30 shadow-xl">
+            <div className="inline-flex p-1.5 rounded-2xl bg-white/90 backdrop-blur-md border border-[#5C6CA8]/20 shadow-lg">
               <button
                 id="gallery-photos-tab"
                 onClick={() => setMainViewMode('photos')}
-                className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-black transition-all cursor-pointer ${
+                className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                   mainViewMode === 'photos'
-                    ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md'
-                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    ? 'bg-gradient-to-r from-[#273668] to-[#4E458E] text-white shadow-md'
+                    : 'text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC]'
                 }`}
               >
                 <Camera className="w-3.5 h-3.5" />
@@ -137,15 +120,15 @@ export const GalleryView: React.FC = () => {
               <button
                 id="gallery-videos-tab"
                 onClick={() => setMainViewMode('videos')}
-                className={`flex items-center gap-2 px-5 py-2 rounded-full text-xs font-black transition-all relative cursor-pointer ${
+                className={`flex items-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold transition-all relative cursor-pointer ${
                   mainViewMode === 'videos'
-                    ? 'bg-rose-500 text-white shadow-md'
-                    : 'text-slate-200 hover:text-white hover:bg-white/10'
+                    ? 'bg-gradient-to-r from-[#273668] to-[#4E458E] text-white shadow-md'
+                    : 'text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC]'
                 }`}
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>TikTok Reels</span>
-                <span className="bg-white text-rose-600 text-[9px] font-black px-1.5 py-0.2 rounded-full">
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#FCE4D8] text-[#B55432]">
                   HOT
                 </span>
               </button>
@@ -153,420 +136,432 @@ export const GalleryView: React.FC = () => {
           </div>
         }
         stats={[
-          { value: `${galleryItems.length}+`, label: "Portfolio Stills" },
-          { value: `${VIDEO_REELS.length}+`, label: "TikTok Video Reels" },
-          { value: "100%", label: "Verified Real Gear" }
+          { value: `${galleryItems.length}`, label: 'Portfolio Stills' },
+          { value: `${allReels.length}`, label: 'TikTok Video Reels' },
+          { value: '100%', label: 'Verified Real Gear' },
         ]}
       />
 
-      {/* Main Container for Gallery Content */}
-      <ScrollReveal className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10" yOffset={35}>
+      {/* Main Container */}
+      <ScrollReveal className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-10" yOffset={35}>
+        {/* PHOTOS VIEW */}
+        {mainViewMode === 'photos' && (
+          <div className="space-y-8">
+            {/* Search & Filter Controls */}
+            <div className="p-5 sm:p-6 rounded-3xl bg-white/90 border border-[#5C6CA8]/18 shadow-[0_18px_45px_-22px_rgba(56,72,128,0.2)] space-y-4">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4E458E] pointer-events-none" />
+                  <input
+                    id="gallery-search-input"
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search showcase by event type, venue, city (Masaka, Kampala, Mbarara), tents, LED screens..."
+                    className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#EBF3FC]/70 border border-[#5C6CA8]/20 text-[#18203B] placeholder-[#566085]/70 text-xs sm:text-sm focus:outline-none focus:border-[#4E458E] transition-all"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      title="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#566085] hover:text-[#18203B] p-1 rounded-full hover:bg-[#EFEAF9] transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
 
-      {/* PHOTOS VIEW */}
-      {mainViewMode === 'photos' && (
-        <div className="space-y-8">
-          {/* Search Bar & Filter Controls */}
-          <div className="p-4 sm:p-5 rounded-3xl bg-[#0B1322] border border-amber-500/20 shadow-xl space-y-3.5">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              {/* Search Input */}
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-amber-300 pointer-events-none" />
-                <input
-                  id="gallery-search-input"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search showcase by event type, venue, city (e.g. Masaka, Kampala, Mbarara), tents, LED screens..."
-                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#060B14] border border-white/15 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-hidden focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-all shadow-inner"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    title="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
+                <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-[#566085]">
+                  <span className="bg-[#EFEAF9] px-3.5 py-2.5 rounded-xl border border-[#C3B4EE]/50 font-semibold text-[#4E458E]">
+                    {filteredItems.length} {filteredItems.length === 1 ? 'event photo' : 'event photos'}
+                  </span>
+                  {(searchQuery || activeFilter !== 'all') && (
+                    <button
+                      onClick={() => {
+                        setSearchQuery('');
+                        setActiveFilter('all');
+                      }}
+                      className="text-xs text-[#C45E37] hover:text-[#18203B] underline font-semibold px-2 py-1 cursor-pointer"
+                    >
+                      Reset all
+                    </button>
+                  )}
+                </div>
               </div>
 
-              {/* Counter Badge */}
-              <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-300">
-                <span className="bg-[#060B14] px-3.5 py-2 rounded-xl border border-amber-400/30 font-semibold text-amber-300">
-                  {filteredItems.length} {filteredItems.length === 1 ? 'event photo' : 'event photos'}
+              <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-[#5C6CA8]/14">
+                <span className="text-[11px] font-semibold text-[#566085] uppercase tracking-[0.14em] mr-2">
+                  Categories:
                 </span>
-                {(searchQuery || activeFilter !== 'all') && (
+                {photoFilters.map((f) => (
                   <button
-                    onClick={() => {
-                      setSearchQuery('');
-                      setActiveFilter('all');
-                    }}
-                    className="text-xs text-amber-300 hover:text-white underline font-semibold px-2 py-1 cursor-pointer"
+                    key={f.id}
+                    onClick={() => setActiveFilter(f.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer border ${
+                      activeFilter === f.id
+                        ? 'btn-effect-shimmer'
+                        : 'bg-[#EBF3FC]/65 text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B] hover:bg-[#EFEAF9]'
+                    }`}
                   >
-                    Reset all
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-white/10">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Categories:</span>
-              {photoFilters.map((f) => (
-                <button
-                  key={f.id}
-                  onClick={() => setActiveFilter(f.id)}
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                    activeFilter === f.id
-                      ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-black shadow-md shadow-amber-500/20'
-                      : 'bg-[#060B14] text-slate-200 border border-white/15 hover:bg-amber-400/20 hover:text-amber-200'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-
-              {/* Suggested Search Terms */}
-              <div className="hidden lg:flex items-center gap-1.5 ml-auto text-[11px] text-slate-400">
-                <span className="font-semibold text-slate-400">Quick tags:</span>
-                {['Kwanjula', 'Mega Marquee', 'Masaka', 'Concert', 'AC Tent'].map((kw) => (
-                  <button
-                    key={kw}
-                    onClick={() => setSearchQuery(kw)}
-                    className="px-2 py-0.5 rounded-md bg-white/5 hover:bg-amber-400/20 text-slate-300 hover:text-amber-200 border border-white/10 text-[10px] font-medium transition-colors cursor-pointer"
-                  >
-                    {kw}
+                    {f.label}
                   </button>
                 ))}
-              </div>
-            </div>
-          </div>
 
-          {/* Gallery Grid or Empty State - Jumia 2-column compact layout on mobile */}
-          {filteredItems.length > 0 ? (
-            <StaggerContainer className="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-6" staggerDelay={0.06}>
-              {filteredItems.map((item) => (
-                <StaggerItem key={item.id}>
-                  <div
-                    onClick={() => setSelectedGalleryItem(item)}
-                    className="group relative border border-amber-500/20 hover:border-amber-400/60 rounded-xl sm:rounded-3xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-1.5 h-full bg-[#0B1322] shadow-lg sm:shadow-xl"
-                  >
-                    {/* Image */}
-                    <div className="relative h-40 sm:h-80 overflow-hidden">
-                      <img
-                        src={item.image}
-                        alt={item.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-black/30 to-transparent" />
-                      
-                      {/* Top Badges */}
-                      <div className="absolute top-1.5 left-1.5 sm:top-3 sm:left-3 flex flex-wrap gap-1 sm:gap-2">
-                        <span className="bg-[#050811]/90 backdrop-blur-md px-2 py-0.5 sm:px-3 sm:py-1 rounded-full text-[8px] sm:text-[11px] font-bold text-amber-300 border border-amber-400/30 shadow-sm">
-                          {item.category.toUpperCase()}
-                        </span>
-                        {item.badge && (
-                          <span className="hidden xs:inline-block bg-gradient-to-r from-amber-500 to-yellow-500 backdrop-blur-md px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[8px] sm:text-[10px] font-black text-slate-950 shadow-sm">
-                            {item.badge}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Top Right Admin Edit Button */}
-                      {isAdminLoggedIn && (
-                        <div className="absolute top-1.5 right-1.5 sm:top-3 sm:right-3 z-30">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openCardEditor('gallery', item);
-                            }}
-                            className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-gradient-to-r from-amber-400 to-yellow-400 hover:from-amber-300 hover:to-yellow-300 text-slate-950 text-[9px] sm:text-[11px] font-black shadow-lg flex items-center gap-1 transition-all cursor-pointer"
-                            title="Edit Gallery Item (Admin)"
-                          >
-                            <Pencil className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                            <span>Edit</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Bottom Card Overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-2 sm:p-5 space-y-1 sm:space-y-2 text-white">
-                        <div className="flex items-center gap-1.5 sm:gap-3 text-[9px] sm:text-[11px] text-slate-300">
-                          <span className="flex items-center gap-0.5 sm:gap-1 truncate">
-                            <MapPin className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
-                            <span className="truncate">{item.location}</span>
-                          </span>
-                          <span>•</span>
-                          <span className="flex items-center gap-0.5 sm:gap-1 shrink-0">
-                            <Users className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-amber-400 shrink-0" />
-                            <span>{item.attendees}</span>
-                          </span>
-                        </div>
-
-                        <h3 className="text-xs sm:text-lg font-bold tracking-tight text-white group-hover:text-amber-300 transition-colors line-clamp-1 sm:line-clamp-2 leading-snug">
-                          {item.title}
-                        </h3>
-
-                        <div className="flex items-center justify-between pt-0.5 sm:pt-1">
-                          <span className="text-[10px] sm:text-xs text-amber-300/80 group-hover:text-amber-300 flex items-center gap-1 font-semibold">
-                            <span>Details</span>
-                            <ArrowRight className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          ) : (
-            <div className="text-center py-16 px-4 rounded-3xl bg-[#0B1322] border border-white/15 space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-white/10 mx-auto flex items-center justify-center text-amber-300 shadow-md">
-                <Search className="w-7 h-7" />
-              </div>
-              <div className="space-y-1 max-w-md mx-auto">
-                <h3 className="text-lg font-bold text-white">No gallery events matching "{searchQuery}"</h3>
-                <p className="text-xs text-slate-300">
-                  Try searching for keywords like "wedding", "kwanjula", "marquee", "dome", "Masaka", or clear your filter.
-                </p>
-              </div>
-              <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setActiveFilter('all');
-                }}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black text-xs shadow-md cursor-pointer"
-              >
-                Clear Search &amp; View All Events
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* VIDEO REELS VIEW */}
-      {mainViewMode === 'videos' && (
-        <div className="space-y-8">
-          <div className="bg-gradient-to-r from-[#0B1322] via-[#0E182A] to-[#070D18] border border-amber-500/30 rounded-3xl p-6 sm:p-8 backdrop-blur-md text-white">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-              <div className="lg:col-span-8 space-y-2">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-bold">
-                  <Flame className="w-3.5 h-3.5 text-rose-400" />
-                  <span>SBL Events Official Live Reels</span>
+                <div className="hidden lg:flex items-center gap-1.5 ml-auto text-[11px] text-[#566085]">
+                  <span className="font-medium">Quick tags:</span>
+                  {['Kwanjula', 'Mega Marquee', 'Masaka', 'Concert', 'AC Tent'].map((kw) => (
+                    <button
+                      key={kw}
+                      onClick={() => setSearchQuery(kw)}
+                      className="px-2.5 py-1 rounded-lg bg-[#FCE4D8]/60 hover:bg-[#FCE4D8] text-[#B55432] border border-[#F7B89B]/45 text-[10px] font-semibold transition-colors cursor-pointer"
+                    >
+                      {kw}
+                    </button>
+                  ))}
                 </div>
-                <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight font-['Outfit']">
-                  Watch Live Rigging &amp; Venue Setups
-                </h2>
-                <p className="text-xs sm:text-sm text-slate-300">
-                  Hear our live commentary ("Empologoma ya Bannamasaka"), inspect our newly imported China Mega Tents, ducted AC cooling, and LED screen video walls in action.
-                </p>
-              </div>
-
-              <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-2 justify-center">
-                <a
-                  href={COMPANY_CONTACT_INFO.tiktokUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-5 py-3 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 text-white font-bold text-xs sm:text-sm text-center shadow-lg hover:brightness-110 transition-all flex items-center justify-center gap-2"
-                >
-                  <Film className="w-4 h-4" />
-                  <span>Open TikTok @sblofficial92</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-                <a
-                  href={COMPANY_CONTACT_INFO.whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm text-center transition-all flex items-center justify-center gap-2"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>WhatsApp Video Inquiry</span>
-                </a>
               </div>
             </div>
-          </div>
 
-          {/* Search Bar for Video Reels */}
-          <div className="p-4 sm:p-5 rounded-3xl bg-[#0B1322] border border-white/15 shadow-xl space-y-3.5">
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-pink-400 pointer-events-none" />
-                <input
-                  id="video-reels-search-input"
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search video reels by title, keyword, TikTok tag, sound or marquee setup..."
-                  className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#060B14] border border-white/15 text-white placeholder-slate-400 text-xs sm:text-sm focus:outline-hidden focus:border-pink-400 focus:ring-1 focus:ring-pink-400 transition-all shadow-inner"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    title="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 rounded-full hover:bg-white/10 transition-colors cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
+            {/* Gallery Grid (Compact 2-per-row Amazon/Jumia style) or Empty State */}
+            {filteredItems.length > 0 ? (
+              <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-2 gap-3 sm:gap-4" staggerDelay={0.05}>
+                {filteredItems.map((item) => (
+                  <StaggerItem key={item.id}>
+                    <ParallaxTiltCard
+                      onClick={() => setSelectedGalleryItem(item)}
+                      className="group relative rounded-2xl overflow-hidden cursor-pointer h-full bg-white/95 border border-[#5C6CA8]/18 hover:border-[#4E458E]/45 transition-all duration-300 shadow-[0_12px_30px_-18px_rgba(56,72,128,0.2)] flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="relative h-28 sm:h-36 overflow-hidden bg-[#EBF3FC]">
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/45 via-transparent to-transparent" />
 
-              <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-slate-300">
-                <span className="bg-[#060B14] px-3.5 py-2 rounded-xl border border-pink-500/30 font-semibold text-pink-200">
-                  {filteredVideos.length} {filteredVideos.length === 1 ? 'reel' : 'reels'}
-                </span>
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    className="text-xs text-pink-300 hover:text-white underline font-semibold px-2 py-1 cursor-pointer"
-                  >
-                    Reset
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+                          {item.badge && (
+                            <span className="absolute top-2 left-2 text-[9px] font-semibold px-2 py-0.5 rounded bg-[#FCE4D8]/95 text-[#B55432] shadow-sm">
+                              {item.badge}
+                            </span>
+                          )}
 
-          {/* Video Reels Grid or Empty State - Jumia 2-column layout on mobile */}
-          {filteredVideos.length > 0 ? (
-            <StaggerContainer className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-6" staggerDelay={0.06}>
-              {filteredVideos.map((reel) => (
-                <StaggerItem key={reel.id}>
-                  <div
-                    onClick={() => setSelectedVideoReel(reel)}
-                    className="group relative border border-white/15 rounded-xl sm:rounded-3xl overflow-hidden cursor-pointer bg-[#0B1322] hover:border-pink-400/60 shadow-lg sm:shadow-xl transition-all duration-300 hover:-translate-y-1.5 flex flex-col h-full"
-                  >
-                    {/* Reel Thumbnail with Play Button */}
-                    <div className="relative h-40 sm:h-80 overflow-hidden bg-black">
-                      <img
-                        src={reel.thumbnail}
-                        alt={reel.title}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-85"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#050811] via-black/20 to-transparent" />
-
-                      {/* Play Button Icon Overlay */}
-                      <div className="absolute inset-0 flex items-center justify-center">
-                        <div className="w-8 h-8 sm:w-14 sm:h-14 rounded-full bg-white/20 backdrop-blur-md border border-white/40 flex items-center justify-center group-hover:scale-110 group-hover:bg-white text-white group-hover:text-slate-950 transition-all shadow-xl">
-                          <Play className="w-4 h-4 sm:w-6 sm:h-6 ml-0.5 fill-current" />
-                        </div>
-                      </div>
-
-                      {/* Top Badges */}
-                      <div className="absolute top-1.5 left-1.5 right-1.5 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between">
-                        <span className="bg-rose-600/90 backdrop-blur-md px-1.5 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[8px] sm:text-[10px] font-extrabold text-white shadow-xs flex items-center gap-0.5 sm:gap-1">
-                          <Film className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
-                          <span>{reel.badge}</span>
-                        </span>
-
-                        <div className="flex items-center gap-1.5">
                           {isAdminLoggedIn && (
                             <button
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                openCardEditor('reel', reel);
+                                openCardEditor('gallery', item);
                               }}
-                              className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[9px] sm:text-[11px] font-black shadow-lg flex items-center gap-1 transition-all cursor-pointer"
-                              title="Edit Reel (Admin)"
+                              className="btn-effect-glass-3d absolute top-2 right-2 z-30 px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                              title="Edit Gallery Item (Admin)"
                             >
-                              <Pencil className="w-2.5 h-2.5 sm:w-3 sm:h-3" />
+                              <Pencil className="w-2.5 h-2.5" />
                               <span>Edit</span>
                             </button>
                           )}
-                          <span className="bg-black/70 backdrop-blur-md px-1.5 py-0.5 rounded text-[8px] sm:text-[10px] font-bold text-slate-200">
-                            {reel.duration}
-                          </span>
+                        </div>
+
+                        <div className="p-3 sm:p-3.5 space-y-1">
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[#4E458E] truncate">
+                            {item.category} · {item.attendees}
+                          </p>
+                          <h3 className="text-xs sm:text-sm font-bold tracking-[-0.01em] text-[#18203B] group-hover:text-[#4E458E] transition-colors line-clamp-2 leading-snug font-['Syne']">
+                            {item.title}
+                          </h3>
+                          <p className="text-[11px] text-[#566085] flex items-center gap-1 truncate">
+                            <MapPin className="w-3 h-3 text-[#B55432] shrink-0" />
+                            <span className="truncate">{item.location}</span>
+                          </p>
                         </div>
                       </div>
 
-                      {/* Bottom Stats */}
-                      <div className="absolute bottom-1.5 left-1.5 right-1.5 sm:bottom-3 sm:left-3 sm:right-3 flex items-center justify-between text-[9px] sm:text-[11px] text-slate-200">
-                        <span className="font-semibold">{reel.viewsCount}</span>
-                        <span className="text-pink-300 font-bold truncate max-w-[80px] sm:max-w-none">{reel.tiktokHandle}</span>
-                      </div>
-                    </div>
-
-                    {/* Content Details */}
-                    <div className="p-2 sm:p-5 flex-1 flex flex-col justify-between space-y-1.5 sm:space-y-3 text-white">
-                      <div className="space-y-0.5 sm:space-y-1.5">
-                        <h3 className="font-bold text-xs sm:text-base leading-snug group-hover:text-pink-200 transition-colors line-clamp-1 sm:line-clamp-2">
-                          {reel.title}
-                        </h3>
-                        <p className="hidden sm:block text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                          {reel.description}
-                        </p>
-                      </div>
-
-                      <div className="pt-1 sm:pt-2 border-t border-white/10 flex items-center justify-between text-[10px] sm:text-xs">
-                        <span className="text-amber-300 font-bold flex items-center gap-0.5 sm:gap-1">
-                          <Phone className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
-                          <span className="truncate text-[9px] sm:text-xs">{reel.hotline}</span>
+                      <div className="px-3 pb-3 sm:px-3.5 sm:pb-3.5 pt-2 border-t border-[#5C6CA8]/12 flex items-center justify-between text-[11px]">
+                        <span className="text-[#2B5C8F] group-hover:text-[#4E458E] inline-flex items-center gap-1 font-semibold transition-colors">
+                          <span>Inspect</span>
+                          <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                         </span>
-                        <span className="text-white/80 group-hover:text-white font-semibold flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-xs">
-                          <span>Play</span>
-                          <ArrowRight className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5" />
+                        <span className="text-[10px] text-[#566085] font-mono tabular-nums truncate">
+                          {item.date || 'Verified'}
                         </span>
                       </div>
-                    </div>
+                    </ParallaxTiltCard>
+                  </StaggerItem>
+                ))}
+              </StaggerContainer>
+            ) : (
+              <div className="text-center py-20 px-4 rounded-3xl bg-white/90 border border-[#5C6CA8]/18 space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-[#EBF3FC] border border-[#9CC8EC]/45 mx-auto flex items-center justify-center text-[#2B5C8F]">
+                  {galleryItems.length === 0 ? <Camera className="w-6 h-6" /> : <Search className="w-6 h-6" />}
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="text-xl font-bold text-[#18203B] font-['Syne'] tracking-[-0.02em]">
+                    {galleryItems.length === 0
+                      ? 'Event Showcase Portfolio Updating'
+                      : `No gallery events matching "${searchQuery || activeFilter}"`}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#566085]">
+                    {galleryItems.length === 0
+                      ? 'New photos of our completed events and stage productions will appear live here once uploaded.'
+                      : 'Try searching another keyword or reset your filters to view all showcase items.'}
+                  </p>
+                </div>
+                {(searchQuery || activeFilter !== 'all') ? (
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      setActiveFilter('all');
+                    }}
+                    className="tactile-pill-btn px-6 py-2.5 text-xs cursor-pointer"
+                  >
+                    Clear Search &amp; View All Events
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => openBookingModal()}
+                    className="tactile-pill-btn px-6 py-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>Book Your Event</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* VIDEO REELS VIEW */}
+        {mainViewMode === 'videos' && (
+          <div className="space-y-8">
+            <div className="bg-gradient-to-br from-[#F9FBFF] via-[#EFEAF9]/80 to-[#FCE4D8]/40 border border-[#5C6CA8]/20 rounded-3xl p-6 sm:p-10 text-[#18203B] shadow-[0_18px_48px_-22px_rgba(56,72,128,0.2)]">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div className="lg:col-span-8 space-y-3">
+                  <div className="inline-flex items-center gap-2 text-[#B55432] text-xs font-semibold uppercase tracking-[0.16em]">
+                    <Flame className="w-3.5 h-3.5 text-[#C45E37]" />
+                    <span>SBL Events Official Live Reels</span>
                   </div>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          ) : (
-            <div className="text-center py-16 px-4 rounded-3xl bg-[#0B1322] border border-white/15 space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-white/10 mx-auto flex items-center justify-center text-rose-400 shadow-md">
-                <Film className="w-7 h-7" />
-              </div>
-              <div className="space-y-1 max-w-md mx-auto">
-                <h3 className="text-lg font-bold text-white">No video reels matching "{searchQuery}"</h3>
-                <p className="text-xs text-slate-300">
-                  Try searching for keywords like "wedding", "kwanjula", "rigging", "sound", or reset search.
-                </p>
-              </div>
-              <button
-                onClick={() => setSearchQuery('')}
-                className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black text-xs shadow-md cursor-pointer"
-              >
-                Clear Search &amp; View All Reels
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+                  <h2 className="text-2xl sm:text-4xl font-bold tracking-[-0.03em] font-['Syne'] text-[#18203B]">
+                    Watch Live Rigging &amp; Venue Setups
+                  </h2>
+                  <p className="text-xs sm:text-sm text-[#566085] max-w-2xl leading-relaxed">
+                    Hear our live commentary (&ldquo;Empologoma ya Bannamasaka&rdquo;), inspect our newly imported China Mega Tents, ducted AC cooling, and LED screen video walls in action.
+                  </p>
+                </div>
 
+                <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3 justify-center">
+                  <a
+                    href={COMPANY_CONTACT_INFO.tiktokUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="tactile-pill-btn px-5 py-3 text-xs sm:text-sm justify-center inline-flex items-center gap-2"
+                  >
+                    <Film className="w-4 h-4" />
+                    <span>Open TikTok @sblofficial92</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                  <a
+                    href={COMPANY_CONTACT_INFO.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-effect-peach px-5 py-3 text-xs sm:text-sm text-center flex items-center justify-center gap-2"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>WhatsApp Video Inquiry</span>
+                  </a>
+                </div>
+              </div>
+            </div>
+
+            <div className="p-5 rounded-3xl bg-white/90 border border-[#5C6CA8]/18 space-y-3.5">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4E458E] pointer-events-none" />
+                  <input
+                    id="video-reels-search-input"
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search video reels by title, keyword, TikTok tag, sound or marquee setup..."
+                    className="w-full pl-10 pr-10 py-3 rounded-xl bg-[#EBF3FC]/70 border border-[#5C6CA8]/20 text-[#18203B] placeholder-[#566085]/70 text-xs sm:text-sm focus:outline-none focus:border-[#4E458E] transition-all"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      title="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#566085] hover:text-[#18203B] p-1 rounded-full hover:bg-[#EFEAF9] transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs text-[#566085]">
+                  <span className="bg-[#EFEAF9] px-3.5 py-2.5 rounded-xl border border-[#C3B4EE]/50 font-semibold text-[#4E458E]">
+                    {filteredVideos.length} {filteredVideos.length === 1 ? 'reel' : 'reels'}
+                  </span>
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="text-xs text-[#C45E37] hover:text-[#18203B] underline font-semibold px-2 py-1 cursor-pointer"
+                    >
+                      Reset
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {filteredVideos.length > 0 ? (
+              <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-2 gap-3 sm:gap-4" staggerDelay={0.05}>
+                {filteredVideos.map((reel) => (
+                  <StaggerItem key={reel.id}>
+                    <ParallaxTiltCard
+                      onClick={() => setSelectedVideoReel(reel)}
+                      className="group relative border border-[#5C6CA8]/18 hover:border-[#4E458E]/45 rounded-2xl overflow-hidden cursor-pointer bg-white/95 transition-all duration-300 flex flex-col justify-between h-full shadow-[0_12px_30px_-18px_rgba(56,72,128,0.2)]"
+                    >
+                      <div className="relative h-28 sm:h-36 overflow-hidden bg-[#EBF3FC]">
+                        <img
+                          src={reel.thumbnail}
+                          alt={reel.title}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/60 via-transparent to-transparent" />
+
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/90 backdrop-blur-md border border-[#C3B4EE] flex items-center justify-center group-hover:scale-110 group-hover:bg-[#4E458E] text-[#4E458E] group-hover:text-white transition-all shadow-md">
+                            <Play className="w-4 h-4 ml-0.5 fill-current" />
+                          </div>
+                        </div>
+
+                        <div className="absolute top-2 left-2 right-2 flex items-center justify-between gap-1">
+                          <span className="bg-white/90 px-2 py-0.5 rounded text-[9px] font-semibold text-[#4E458E] truncate">
+                            {reel.badge}
+                          </span>
+
+                          <div className="flex items-center gap-1 shrink-0">
+                            {isAdminLoggedIn && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openCardEditor('reel', reel);
+                                }}
+                                className="btn-effect-glass-3d px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                                title="Edit Reel (Admin)"
+                              >
+                                <Pencil className="w-2.5 h-2.5" />
+                                <span>Edit</span>
+                              </button>
+                            )}
+                            <span className="bg-[#18203B]/80 px-1.5 py-0.5 rounded text-[9px] font-mono tabular-nums text-white">
+                              {reel.duration}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="absolute bottom-1.5 left-2.5 right-2.5 flex items-center justify-between text-[10px] text-white">
+                          <span className="font-medium truncate">{reel.viewsCount}</span>
+                        </div>
+                      </div>
+
+                      <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2">
+                        <div className="space-y-1">
+                          <h3 className="font-bold text-xs sm:text-sm leading-snug text-[#18203B] group-hover:text-[#4E458E] transition-colors line-clamp-2 font-['Syne'] tracking-[-0.01em]">
+                            {reel.title}
+                          </h3>
+                          <p className="text-[11px] text-[#566085] line-clamp-1 leading-snug">
+                            {reel.description}
+                          </p>
+                        </div>
+
+                        <div className="pt-2 border-t border-[#5C6CA8]/12 flex items-center justify-between text-[11px]">
+                          <span className="text-[#2B5C8F] font-semibold truncate">{reel.tiktokHandle}</span>
+                          <span className="text-[#B55432] group-hover:text-[#4E458E] font-semibold flex items-center gap-1 shrink-0">
+                            <span>Play</span>
+                            <ArrowRight className="w-3 h-3" />
+                          </span>
+                        </div>
+                      </div>
+                    </ParallaxTiltCard>
+                  </StaggerItem>
+                ))}
+              </StaggerContainer>
+            ) : (
+              <div className="text-center py-20 px-4 rounded-3xl bg-white/90 border border-[#5C6CA8]/18 space-y-4">
+                <div className="w-14 h-14 rounded-2xl bg-[#EFEAF9] border border-[#C3B4EE]/45 mx-auto flex items-center justify-center text-[#4E458E]">
+                  <Film className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5 max-w-md mx-auto">
+                  <h3 className="text-xl font-bold text-[#18203B] font-['Syne']">
+                    {allReels.length === 0
+                      ? 'Video Reels Coming Soon'
+                      : `No video reels matching "${searchQuery}"`}
+                  </h3>
+                  <p className="text-xs text-[#566085]">
+                    {allReels.length === 0
+                      ? 'Video reels uploaded by our team will appear live here, or watch us directly on TikTok.'
+                      : 'Try searching another keyword or reset your search.'}
+                  </p>
+                </div>
+                {searchQuery ? (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="btn-effect-shimmer px-6 py-2.5 text-xs cursor-pointer"
+                  >
+                    Clear Search &amp; View All Reels
+                  </button>
+                ) : (
+                  <a
+                    href={COMPANY_CONTACT_INFO.tiktokUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-effect-shimmer px-6 py-2.5 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Film className="w-3.5 h-3.5" />
+                    <span>Open @sblofficial92</span>
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </ScrollReveal>
 
       {/* MODAL: PHOTO GALLERY ITEM DETAILS */}
       <AnimatePresence>
         {selectedGalleryItem && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto"
+            onClick={() => setSelectedGalleryItem(null)}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-3xl w-full rounded-3xl overflow-hidden border border-amber-500/30 bg-[#0B1322] text-white shadow-2xl space-y-0 my-8"
+              exit={{ opacity: 0, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-3xl w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl my-8"
             >
-              <div className="relative h-80 sm:h-96 w-full">
+              <div className="relative h-72 sm:h-96 w-full bg-[#EBF3FC]">
                 <img
                   src={selectedGalleryItem.image}
                   alt={selectedGalleryItem.title}
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/65 via-transparent to-[#18203B]/20" />
                 <button
                   type="button"
                   onClick={() => setSelectedGalleryItem(null)}
-                  className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#050811]/90 text-white hover:bg-black transition-colors border border-white/20 flex items-center gap-1.5 text-xs font-bold shadow-lg cursor-pointer backdrop-blur-sm"
+                  className="btn-effect-magnetic-outline absolute top-4 left-4 px-3.5 py-1.5 flex items-center gap-1.5 text-xs font-semibold shadow-lg cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Back</span>
                 </button>
                 <button
                   onClick={() => setSelectedGalleryItem(null)}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-[#050811]/80 text-white hover:bg-amber-500 hover:text-slate-950 transition-colors border border-white/20 cursor-pointer"
+                  className="absolute top-4 right-4 p-2 rounded-full bg-white/90 text-[#18203B] hover:bg-[#FCE4D8] hover:text-[#B55432] transition-colors border border-[#5C6CA8]/20 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -574,68 +569,68 @@ export const GalleryView: React.FC = () => {
 
               <div className="p-6 sm:p-8 space-y-6">
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-amber-300 font-bold uppercase mb-1">
+                  <div className="flex items-center gap-2 text-[11px] text-[#4E458E] font-semibold uppercase tracking-[0.14em] mb-1.5">
                     <span>{selectedGalleryItem.category}</span>
-                    <span>•</span>
-                    <span>{selectedGalleryItem.date}</span>
+                    <span className="text-[#566085]">•</span>
+                    <span className="text-[#566085]">{selectedGalleryItem.date}</span>
                     {selectedGalleryItem.badge && (
                       <>
-                        <span>•</span>
-                        <span className="text-amber-400 font-extrabold">{selectedGalleryItem.badge}</span>
+                        <span className="text-[#566085]">•</span>
+                        <span className="text-[#B55432]">{selectedGalleryItem.badge}</span>
                       </>
                     )}
                   </div>
-                  <h2 className="text-2xl font-bold text-white">{selectedGalleryItem.title}</h2>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 mt-1">
-                    <span className="flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-amber-400" />
+                  <h2 className="text-2xl sm:text-3xl font-bold text-[#18203B] font-['Syne'] tracking-[-0.03em]">
+                    {selectedGalleryItem.title}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-4 text-xs text-[#566085] mt-2">
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-3.5 h-3.5 text-[#2B5C8F]" />
                       {selectedGalleryItem.location} ({selectedGalleryItem.attendees})
                     </span>
                     {selectedGalleryItem.clientName && (
-                      <span className="flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-amber-300" />
-                        Client: <strong className="text-white">{selectedGalleryItem.clientName}</strong>
+                      <span className="flex items-center gap-1.5">
+                        <Users className="w-3.5 h-3.5 text-[#4E458E]" />
+                        Client: <strong className="text-[#18203B]">{selectedGalleryItem.clientName}</strong>
                       </span>
                     )}
                     {selectedGalleryItem.postedBy && (
-                      <span className="text-slate-400 text-[11px]">
+                      <span className="text-[#566085] text-[11px]">
                         Posted by Admin: {selectedGalleryItem.postedBy}
                       </span>
                     )}
                   </div>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#566085] leading-relaxed">
                   {selectedGalleryItem.description}
                 </p>
 
-                {/* Video Link if attached */}
                 {selectedGalleryItem.videoUrl && (
-                  <div className="p-3.5 rounded-2xl bg-rose-950/40 border border-rose-500/30 flex items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-2 text-rose-200">
-                      <Play className="w-4 h-4 text-rose-400 fill-rose-400" />
-                      <span className="font-semibold">Event Video &amp; Reel Clip available for this setup</span>
+                  <div className="p-4 rounded-2xl bg-[#EFEAF9]/70 border border-[#C3B4EE]/45 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2.5 text-[#18203B]">
+                      <Play className="w-4 h-4 text-[#4E458E] fill-[#4E458E]" />
+                      <span className="font-medium">Event Video &amp; Reel Clip available for this setup</span>
                     </div>
                     <a
                       href={selectedGalleryItem.videoUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold flex items-center gap-1 text-[11px] shadow-sm whitespace-nowrap"
+                      className="btn-effect-shimmer px-4 py-1.5 text-[11px] whitespace-nowrap inline-flex items-center gap-1.5"
                     >
-                      <Film className="w-3 h-3" />
+                      <Film className="w-3.5 h-3.5" />
                       <span>Watch Video</span>
                     </a>
                   </div>
                 )}
 
-                {/* Additional Event Photos if available */}
                 {selectedGalleryItem.photos && selectedGalleryItem.photos.length > 0 && (
-                  <div className="space-y-2 pt-2 border-t border-white/15">
-                    <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
+                  <div className="space-y-2.5 pt-3 border-t border-[#5C6CA8]/14">
+                    <span className="text-[11px] font-semibold text-[#4E458E] uppercase tracking-[0.14em] block">
                       Event Photo Gallery ({selectedGalleryItem.photos.length + 1} Shots):
                     </span>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                      <div className="h-20 rounded-xl overflow-hidden border border-white/30">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="h-28 rounded-xl overflow-hidden border border-[#5C6CA8]/20">
                         <img
                           src={selectedGalleryItem.image}
                           alt="Cover"
@@ -644,7 +639,7 @@ export const GalleryView: React.FC = () => {
                         />
                       </div>
                       {selectedGalleryItem.photos.map((photo, pIdx) => (
-                        <div key={pIdx} className="h-20 rounded-xl overflow-hidden border border-white/20">
+                        <div key={pIdx} className="h-28 rounded-xl overflow-hidden border border-[#5C6CA8]/18">
                           <img
                             src={photo}
                             alt={`Shot ${pIdx + 1}`}
@@ -657,24 +652,27 @@ export const GalleryView: React.FC = () => {
                   </div>
                 )}
 
-                <div className="space-y-2 pt-2 border-t border-white/15">
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
+                <div className="space-y-2.5 pt-3 border-t border-[#5C6CA8]/14">
+                  <span className="text-[11px] font-semibold text-[#2B5C8F] uppercase tracking-[0.14em] block">
                     Equipment &amp; Production Deployed:
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {selectedGalleryItem.servicesProvided.map((srv, idx) => (
-                      <span key={idx} className="px-3 py-1 rounded-xl bg-white/10 text-white text-xs border border-white/20 font-medium">
+                      <span
+                        key={idx}
+                        className="px-3 py-1 rounded-lg bg-[#EBF3FC] text-[#18203B] text-xs border border-[#9CC8EC]/50 font-medium"
+                      >
                         {srv}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row items-center gap-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedGalleryItem(null)}
-                    className="w-full sm:w-auto px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="btn-effect-magnetic-outline w-full sm:w-auto px-5 py-3 text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -686,19 +684,19 @@ export const GalleryView: React.FC = () => {
                       setSelectedGalleryItem(null);
                       openBookingModal({ packageType: itemTitle });
                     }}
-                    className="w-full sm:flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25 transition-all text-center cursor-pointer"
+                    className="tactile-pill-btn w-full sm:flex-1 py-3 px-6 text-sm inline-flex items-center justify-center cursor-pointer"
                   >
-                    Request Similar Setup for Your Event
+                    Request Similar Setup
                   </button>
 
                   <a
                     href={`https://wa.me/256752420911?text=Hello%20SBL%20Events,%20I%20saw%20the%20${encodeURIComponent(selectedGalleryItem.title)}%20in%20your%20portfolio%20and%20would%20like%20a%20quotation.`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="btn-effect-peach w-full sm:w-auto px-5 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <MessageCircle className="w-4 h-4" />
-                    <span>WhatsApp Us</span>
+                    <span>WhatsApp</span>
                   </a>
                 </div>
               </div>
@@ -710,111 +708,112 @@ export const GalleryView: React.FC = () => {
       {/* MODAL: VIDEO REEL PLAYER & SPECS */}
       <AnimatePresence>
         {selectedVideoReel && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto"
+            onClick={() => setSelectedVideoReel(null)}
+          >
             <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
+              initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-2xl w-full rounded-3xl overflow-hidden border border-amber-500/30 bg-[#0B1322] text-white shadow-2xl space-y-0 my-8"
+              exit={{ opacity: 0, scale: 0.96 }}
+              onClick={(e) => e.stopPropagation()}
+              className="max-w-2xl w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl my-8"
             >
-              {/* Media Header Banner */}
-              <div className="relative h-72 sm:h-80 w-full bg-black">
+              <div className="relative h-72 sm:h-80 w-full bg-[#EBF3FC]">
                 <img
                   src={selectedVideoReel.thumbnail}
                   alt={selectedVideoReel.title}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover opacity-80"
+                  className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#0B1322] via-transparent to-black/60" />
-                
-                {/* Back Button Overlay */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/75 via-[#18203B]/20 to-[#18203B]/35" />
+
                 <button
                   type="button"
                   onClick={() => setSelectedVideoReel(null)}
-                  className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-[#050811]/90 text-white hover:bg-black transition-colors border border-white/20 flex items-center gap-1.5 text-xs font-bold shadow-lg cursor-pointer backdrop-blur-sm"
+                  className="btn-effect-magnetic-outline absolute top-4 left-4 px-3.5 py-1.5 flex items-center gap-1.5 text-xs font-semibold shadow-lg cursor-pointer"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   <span>Back</span>
                 </button>
 
-                {/* Close Button */}
                 <button
                   onClick={() => setSelectedVideoReel(null)}
-                  className="absolute top-4 right-4 p-2 rounded-full bg-[#050811]/90 text-white hover:bg-amber-500 hover:text-slate-950 transition-colors border border-white/20 cursor-pointer"
+                  className="absolute top-4 right-4 p-2 rounded-full bg-white/90 text-[#18203B] hover:bg-[#FCE4D8] hover:text-[#B55432] transition-colors border border-[#5C6CA8]/20 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
 
-                {/* Center Video Play Simulation */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-4">
                   <a
                     href={selectedVideoReel.tiktokUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-16 h-16 rounded-full bg-rose-600 hover:bg-rose-500 text-white flex items-center justify-center shadow-2xl transition-all hover:scale-110 mb-3 cursor-pointer"
+                    className="w-16 h-16 rounded-full bg-[#FCE4D8] hover:bg-white text-[#18203B] flex items-center justify-center shadow-2xl transition-all hover:scale-110 mb-3 cursor-pointer border border-[#F7B89B]"
                   >
-                    <Play className="w-8 h-8 ml-1 fill-current" />
+                    <Play className="w-7 h-7 ml-1 fill-current" />
                   </a>
-                  <span className="bg-black/70 backdrop-blur-md px-3 py-1 rounded-full text-xs font-bold text-pink-300 border border-pink-500/30">
+                  <span className="bg-white/90 backdrop-blur-md px-3.5 py-1.5 rounded-lg text-xs font-semibold text-[#18203B] border border-[#C3B4EE]/50 shadow-sm">
                     Watch Full HD Clip on TikTok {selectedVideoReel.tiktokHandle}
                   </span>
                 </div>
               </div>
 
-              {/* Reel Info Content */}
               <div className="p-6 sm:p-8 space-y-5">
                 <div>
-                  <div className="flex items-center gap-2 text-xs text-rose-300 font-bold uppercase mb-1">
+                  <div className="flex items-center gap-2 text-[11px] text-[#4E458E] font-semibold uppercase tracking-[0.14em] mb-1.5">
                     <span>{selectedVideoReel.badge}</span>
-                    <span>•</span>
-                    <span>{selectedVideoReel.location}</span>
-                    <span>•</span>
-                    <span>{selectedVideoReel.viewsCount}</span>
+                    <span className="text-[#566085]">•</span>
+                    <span className="text-[#566085]">{selectedVideoReel.location}</span>
+                    <span className="text-[#566085]">•</span>
+                    <span className="text-[#566085]">{selectedVideoReel.viewsCount}</span>
                   </div>
-                  <h2 className="text-2xl font-extrabold text-white">{selectedVideoReel.title}</h2>
-                  <p className="text-xs text-slate-300 flex items-center gap-2 mt-1">
-                    <Phone className="w-3.5 h-3.5 text-amber-400" />
+                  <h2 className="text-2xl font-bold text-[#18203B] font-['Syne'] tracking-[-0.03em]">
+                    {selectedVideoReel.title}
+                  </h2>
+                  <p className="text-xs text-[#566085] flex items-center gap-2 mt-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#2B5C8F]" />
                     <span>Booking Hotline: {selectedVideoReel.hotline}</span>
                   </p>
                 </div>
 
-                <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#566085] leading-relaxed">
                   {selectedVideoReel.description}
                 </p>
 
-                {/* Audio Voiceover Highlights */}
                 {selectedVideoReel.audioTranscriptNotes && (
-                  <div className="p-3.5 rounded-2xl bg-[#060B14] border border-white/10 space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
+                  <div className="p-4 rounded-2xl bg-[#EFEAF9]/75 border border-[#C3B4EE]/45 space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#4E458E]">
                       <Volume2 className="w-3.5 h-3.5" />
                       <span>Original Audio / Setup Commentary:</span>
                     </div>
-                    <p className="text-xs text-slate-300 italic">
+                    <p className="text-xs text-[#566085] italic">
                       {selectedVideoReel.audioTranscriptNotes}
                     </p>
                   </div>
                 )}
 
-                {/* Equipment Highlights */}
-                <div className="space-y-2 pt-2 border-t border-white/15">
-                  <span className="text-xs font-bold text-amber-300 uppercase tracking-wider block">
+                <div className="space-y-2.5 pt-2 border-t border-[#5C6CA8]/14">
+                  <span className="text-[11px] font-semibold text-[#2B5C8F] uppercase tracking-[0.14em] block">
                     Featured Rigging &amp; Equipment:
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {selectedVideoReel.equipmentHighlights.map((eq, idx) => (
-                      <span key={idx} className="px-3 py-1 rounded-xl bg-white/10 text-white text-xs border border-white/20 font-medium">
+                      <span
+                        key={idx}
+                        className="px-3 py-1 rounded-lg bg-[#EBF3FC] text-[#18203B] text-xs border border-[#9CC8EC]/50 font-medium"
+                      >
                         {eq}
                       </span>
                     ))}
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row items-center gap-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedVideoReel(null)}
-                    className="w-full sm:w-auto px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/15 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="btn-effect-magnetic-outline w-full sm:w-auto px-5 py-3 text-sm font-medium flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back</span>
@@ -826,19 +825,19 @@ export const GalleryView: React.FC = () => {
                       setSelectedVideoReel(null);
                       openBookingModal({ packageType: reelTitle });
                     }}
-                    className="w-full sm:flex-1 py-3 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25 transition-all text-center cursor-pointer"
+                    className="tactile-pill-btn w-full sm:flex-1 py-3 px-6 text-sm inline-flex items-center justify-center cursor-pointer"
                   >
-                    Book This Setup ({selectedVideoReel.title})
+                    Book This Setup
                   </button>
 
                   <a
                     href={selectedVideoReel.tiktokUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full sm:w-auto px-5 py-3 rounded-xl bg-gradient-to-r from-pink-600 to-rose-600 hover:brightness-110 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                    className="btn-effect-shimmer w-full sm:w-auto px-5 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <Film className="w-4 h-4" />
-                    <span>View TikTok</span>
+                    <span>TikTok</span>
                   </a>
                 </div>
               </div>
@@ -846,7 +845,6 @@ export const GalleryView: React.FC = () => {
           </div>
         )}
       </AnimatePresence>
-
     </div>
   );
 };

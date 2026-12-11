@@ -1,33 +1,29 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Bell, 
-  X, 
-  CheckCircle2, 
-  Calendar, 
-  MapPin, 
-  Phone, 
-  Clock, 
-  Zap, 
-  ArrowRight, 
-  ExternalLink,
-  DollarSign,
+import {
+  X,
+  CheckCircle2,
+  Calendar,
+  MapPin,
+  Phone,
+  Clock,
+  Zap,
+  ArrowRight,
   Users,
   Sparkles,
-  ShieldAlert,
   Star,
   MessageSquare,
   Sliders,
   UserCheck,
-  History
+  History,
 } from 'lucide-react';
-import { AdminLiveAlert, Booking, CallbackRequest, Testimonial } from '../types';
+import { AdminLiveAlert, Booking } from '../types';
 import { formatUGX } from '../utils/currencyUtils';
 
 interface AdminToastNotificationProps {
   alerts: AdminLiveAlert[];
   onDismiss: (id: string) => void;
-  onClearAll: () => void;
+  onClearAll?: () => void;
   onReviewBooking?: (booking: Booking) => void;
   onQuickConfirm?: (bookingId: string) => void;
   onCallClient?: (phone: string, callbackId?: string) => void;
@@ -40,14 +36,13 @@ interface AdminToastNotificationProps {
 export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps> = ({
   alerts,
   onDismiss,
-  onClearAll,
   onReviewBooking,
   onQuickConfirm,
   onCallClient,
   onApproveReview,
   onViewCallbacks,
   onViewActivityLogs,
-  onNavigateTab
+  onNavigateTab,
 }) => {
   if (alerts.length === 0) return null;
 
@@ -70,34 +65,32 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -25, scale: 0.95, transition: { duration: 0.2 } }}
               transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-              className="pointer-events-auto w-full rounded-[26px] bg-[#111b21]/95 text-white backdrop-blur-2xl border border-white/12 shadow-[0_20px_45px_rgba(0,0,0,0.65),0_1px_1px_rgba(255,255,255,0.15)_inset] p-3.5 sm:p-4 select-none relative overflow-hidden"
+              className="pointer-events-auto w-full rounded-[26px] bg-[#F9FBFF]/95 text-[#18203B] backdrop-blur-2xl border border-[#C3B4EE] shadow-[0_24px_60px_rgba(36,52,102,0.26)] p-3.5 sm:p-4 select-none relative overflow-hidden"
             >
-              {/* iOS Grabber Pill */}
-              <div className="w-10 h-1 rounded-full bg-white/25 mx-auto -mt-1 mb-2.5" />
+              <div className="w-10 h-1 rounded-full bg-[#5C6CA8]/20 mx-auto -mt-1 mb-2.5" />
 
-              {/* WhatsApp App Header Bar */}
-              <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-white/10">
+              <div className="flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-[#5C6CA8]/15">
                 <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-[6px] bg-[#25D366] flex items-center justify-center shadow-md shadow-[#25D366]/30 shrink-0">
+                  <div className="w-5 h-5 rounded-[6px] bg-gradient-to-br from-[#273668] to-[#4E458E] flex items-center justify-center shadow-sm shrink-0">
                     <MessageSquare className="w-3 h-3 text-white fill-white" />
                   </div>
-                  <span className="text-[11px] font-black tracking-wider text-[#25D366] uppercase">
-                    WHATSAPP
+                  <span className="text-[11px] font-bold tracking-wider text-[#4E458E] uppercase">
+                    DISPATCH
                   </span>
-                  <span className="text-slate-500 text-[10px]">•</span>
-                  <span className="text-[11px] font-semibold text-slate-300">
+                  <span className="text-[#566085] text-[10px]">•</span>
+                  <span className="text-[11px] font-medium text-[#566085]">
                     Admin Dispatch
                   </span>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] text-slate-400 font-mono">
+                  <span className="text-[10px] text-[#566085] font-mono">
                     {alert.timestamp || 'now'}
                   </span>
                   <button
                     type="button"
                     onClick={() => onDismiss(alert.id)}
-                    className="p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                    className="p-1 rounded-full text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC] transition-colors cursor-pointer"
                     title="Dismiss alert"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -105,51 +98,45 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                 </div>
               </div>
 
-              {/* Header Badge */}
               <div className="flex items-center justify-between gap-2 mb-2.5">
                 <div className="flex items-center gap-2">
                   <span className="relative flex h-2.5 w-2.5">
-                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                      category === 'callback' ? 'bg-emerald-400' : category === 'review' ? 'bg-amber-400' : 'bg-amber-400'
-                    }`} />
-                    <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
-                      category === 'callback' ? 'bg-emerald-500' : category === 'review' ? 'bg-amber-500' : 'bg-amber-500'
-                    }`} />
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-[#F7B89B]" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#B55432]" />
                   </span>
 
-                  {/* Badge Label by Category */}
                   {category === 'callback' && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <Phone className="w-3 h-3 text-emerald-300" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#FCE4D8] text-[#B55432] border border-[#F7B89B] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <Phone className="w-3 h-3" />
                       <span>Urgent Callback Request</span>
                     </span>
                   )}
                   {category === 'review' && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <Star className="w-3 h-3 text-amber-300 fill-amber-300" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAF9] text-[#4E458E] border border-[#C3B4EE] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <Star className="w-3 h-3 text-[#B55432] fill-[#F7B89B]" />
                       <span>New Client Review</span>
                     </span>
                   )}
                   {category === 'booking' && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <Zap className="w-3 h-3 text-amber-300" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EBF3FC] text-[#2B5C8F] border border-[#9CC8EC] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <Zap className="w-3 h-3" />
                       <span>Booking Notification</span>
                     </span>
                   )}
                   {category === 'settings' && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <Sliders className="w-3 h-3 text-blue-300" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAF9] text-[#4E458E] border border-[#C3B4EE] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <Sliders className="w-3 h-3" />
                       <span>Settings Modified</span>
                     </span>
                   )}
                   {category === 'login' && (
-                    <span className="px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-black uppercase tracking-wider flex items-center gap-1">
-                      <UserCheck className="w-3 h-3 text-sky-300" />
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#E5F6EE] text-[#176443] border border-[#8CD3B0] text-[10px] font-bold uppercase tracking-wider flex items-center gap-1">
+                      <UserCheck className="w-3 h-3" />
                       <span>Staff Authenticated</span>
                     </span>
                   )}
 
-                  <span className="text-[10px] text-slate-400 flex items-center gap-1 font-mono">
+                  <span className="text-[10px] text-[#566085] flex items-center gap-1 font-mono">
                     <Clock className="w-3 h-3" />
                     <span>{alert.timestamp}</span>
                   </span>
@@ -158,32 +145,29 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                 <button
                   type="button"
                   onClick={() => onDismiss(alert.id)}
-                  className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                  className="p-1 rounded-lg text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC] transition-colors cursor-pointer"
                   title="Dismiss notification"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* CONTENT BY CATEGORY */}
-
-              {/* 1. BOOKING ALERT */}
               {category === 'booking' && b && (
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-extrabold text-sm sm:text-base text-white flex items-center gap-1.5">
+                      <h4 className="font-bold text-sm sm:text-base text-[#18203B] flex items-center gap-1.5">
                         <span>{b.clientName}</span>
                       </h4>
-                      <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-300">
-                        <span className="font-mono font-bold text-amber-300 bg-amber-400/10 px-1.5 py-0.5 rounded border border-amber-400/20 text-[11px]">
+                      <div className="flex items-center gap-2 mt-0.5 text-xs text-[#566085]">
+                        <span className="font-mono font-bold text-[#4E458E] bg-[#EFEAF9] px-1.5 py-0.5 rounded border border-[#C3B4EE] text-[11px]">
                           #{b.referenceNumber}
                         </span>
-                        <a 
+                        <a
                           href={`tel:${b.phone}`}
-                          className="text-slate-300 hover:text-white flex items-center gap-1 transition-colors"
+                          className="text-[#566085] hover:text-[#18203B] flex items-center gap-1 transition-colors"
                         >
-                          <Phone className="w-3 h-3 text-emerald-400" />
+                          <Phone className="w-3 h-3 text-[#2B5C8F]" />
                           <span>{b.phone}</span>
                         </a>
                       </div>
@@ -191,41 +175,39 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
 
                     {b.estimatedTotal && (
                       <div className="text-right shrink-0">
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">Estimated</span>
-                        <span className="font-mono font-black text-amber-300 text-xs sm:text-sm">
+                        <span className="text-[10px] text-[#566085] block uppercase font-medium">Estimated</span>
+                        <span className="font-mono font-bold text-[#4E458E] text-xs sm:text-sm">
                           {formatUGX(b.estimatedTotal)}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Event Highlights Pill Box */}
-                  <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="flex items-center gap-1.5 text-slate-200">
-                      <Calendar className="w-3.5 h-3.5 text-sky-400 shrink-0" />
-                      <span className="truncate">{b.eventDate} ({b.durationDays || 1}d)</span>
+                  <div className="p-2.5 rounded-xl bg-[#EBF3FC]/75 border border-[#9CC8EC] grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="flex items-center gap-1.5 text-[#566085]">
+                      <Calendar className="w-3.5 h-3.5 text-[#2B5C8F] shrink-0" />
+                      <span className="truncate text-[#18203B]">{b.eventDate} ({b.durationDays || 1}d)</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-200">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                      <span className="truncate">{b.location || 'Uganda Venue'}</span>
+                    <div className="flex items-center gap-1.5 text-[#566085]">
+                      <MapPin className="w-3.5 h-3.5 text-[#B55432] shrink-0" />
+                      <span className="truncate text-[#18203B]">{b.location || 'Uganda Venue'}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-200">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                      <span className="truncate capitalize">{b.eventType.replace('_', ' ')}</span>
+                    <div className="flex items-center gap-1.5 text-[#566085]">
+                      <Sparkles className="w-3.5 h-3.5 text-[#4E458E] shrink-0" />
+                      <span className="truncate capitalize text-[#18203B]">{b.eventType.replace('_', ' ')}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-200">
-                      <Users className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                      <span>{b.guestCount} Guests</span>
+                    <div className="flex items-center gap-1.5 text-[#566085]">
+                      <Users className="w-3.5 h-3.5 text-[#2B5C8F] shrink-0" />
+                      <span className="text-[#18203B]">{b.guestCount} Guests</span>
                     </div>
                   </div>
 
                   {b.customRequests && (
-                    <p className="text-[11px] text-slate-300 italic line-clamp-1 bg-white/5 px-2 py-1 rounded">
+                    <p className="text-[11px] text-[#566085] italic line-clamp-1 bg-white px-2.5 py-1.5 rounded-lg border border-[#5C6CA8]/15">
                       "{b.customRequests}"
                     </p>
                   )}
 
-                  {/* Action Buttons */}
                   <div className="pt-2 flex items-center gap-2">
                     {onReviewBooking && (
                       <button
@@ -234,7 +216,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           onReviewBooking(b);
                           onDismiss(alert.id);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-amber-500/20 transition-all cursor-pointer"
+                        className="tactile-pill-btn flex-1 py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <span>Review in Bookings</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -248,10 +230,10 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           onQuickConfirm(b.id);
                           onDismiss(alert.id);
                         }}
-                        className="py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/40 font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                        className="btn-effect-shimmer py-2 px-3 text-xs flex items-center justify-center gap-1 cursor-pointer"
                         title="Mark status as confirmed instantly"
                       >
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                        <CheckCircle2 className="w-3.5 h-3.5 text-[#2B5C8F]" />
                         <span>Confirm</span>
                       </button>
                     )}
@@ -259,7 +241,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                     <button
                       type="button"
                       onClick={() => onDismiss(alert.id)}
-                      className="py-2 px-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs transition-colors cursor-pointer"
+                      className="btn-effect-magnetic-outline py-2 px-2.5 text-[#566085] hover:text-[#18203B] text-xs cursor-pointer"
                       title="Dismiss"
                     >
                       Dismiss
@@ -268,27 +250,26 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                 </div>
               )}
 
-              {/* 2. CALLBACK ALERT */}
               {category === 'callback' && (
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-extrabold text-sm sm:text-base text-white flex items-center gap-1.5">
+                      <h4 className="font-bold text-sm sm:text-base text-[#18203B] flex items-center gap-1.5">
                         <span>{cb?.clientName || alert.title || 'Prospective Client'}</span>
                       </h4>
-                      <p className="text-xs text-slate-300 mt-0.5">
+                      <p className="text-xs text-[#566085] mt-0.5">
                         {alert.message || 'Client requested immediate phone callback regarding upcoming event.'}
                       </p>
                     </div>
                   </div>
 
                   {cb && (
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 space-y-1.5 text-[11px]">
+                    <div className="p-2.5 rounded-xl bg-[#FCE4D8]/55 border border-[#F7B89B] space-y-1.5 text-[11px]">
                       <div className="flex items-center justify-between">
-                        <span className="text-slate-400 font-medium">Direct Phone:</span>
-                        <a 
+                        <span className="text-[#566085] font-medium">Direct Phone:</span>
+                        <a
                           href={`tel:${cb.phone}`}
-                          className="font-bold text-emerald-400 hover:underline flex items-center gap-1"
+                          className="font-bold text-[#B55432] hover:underline flex items-center gap-1"
                         >
                           <Phone className="w-3 h-3" />
                           <span>{cb.phone}</span>
@@ -296,18 +277,18 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                       </div>
                       {cb.eventInterest && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400 font-medium">Interest:</span>
-                          <span className="text-slate-200 font-semibold">{cb.eventInterest}</span>
+                          <span className="text-[#566085] font-medium">Interest:</span>
+                          <span className="text-[#18203B] font-semibold">{cb.eventInterest}</span>
                         </div>
                       )}
                       {cb.preferredTime && (
                         <div className="flex items-center justify-between">
-                          <span className="text-slate-400 font-medium">Preferred Time:</span>
-                          <span className="text-slate-200 font-mono">{cb.preferredTime}</span>
+                          <span className="text-[#566085] font-medium">Preferred Time:</span>
+                          <span className="text-[#18203B] font-mono">{cb.preferredTime}</span>
                         </div>
                       )}
                       {cb.notes && (
-                        <p className="text-slate-300 italic pt-1 border-t border-white/5 line-clamp-2">
+                        <p className="text-[#566085] italic pt-1 border-t border-[#F7B89B]/60 line-clamp-2">
                           "{cb.notes}"
                         </p>
                       )}
@@ -321,7 +302,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                         onClick={() => {
                           if (onCallClient) onCallClient(cb.phone, cb.id);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md shadow-emerald-500/20 transition-all cursor-pointer"
+                        className="btn-effect-peach flex-1 py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <Phone className="w-3.5 h-3.5" />
                         <span>Call Client Now</span>
@@ -336,7 +317,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           else if (onNavigateTab) onNavigateTab('callbacks');
                           onDismiss(alert.id);
                         }}
-                        className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                        className="btn-effect-glass-3d py-2 px-3 text-xs flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <span>View Callbacks</span>
                       </button>
@@ -345,7 +326,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                     <button
                       type="button"
                       onClick={() => onDismiss(alert.id)}
-                      className="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white text-xs transition-colors cursor-pointer"
+                      className="btn-effect-magnetic-outline py-2 px-2.5 text-[#566085] text-xs cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -353,15 +334,14 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                 </div>
               )}
 
-              {/* 3. REVIEW / TESTIMONIAL ALERT */}
               {category === 'review' && (
                 <div className="space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <h4 className="font-extrabold text-sm sm:text-base text-white">
+                      <h4 className="font-bold text-sm sm:text-base text-[#18203B]">
                         {test?.author || alert.title || 'Client Review'}
                       </h4>
-                      <p className="text-xs text-slate-300 mt-0.5">
+                      <p className="text-xs text-[#566085] mt-0.5">
                         {test?.companyOrEvent || alert.message}
                       </p>
                     </div>
@@ -369,12 +349,12 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                     {test && (
                       <div className="flex items-center gap-0.5">
                         {[1, 2, 3, 4, 5].map((star) => (
-                          <Star 
+                          <Star
                             key={star}
                             className={`w-3.5 h-3.5 ${
-                              star <= test.rating 
-                                ? 'text-amber-400 fill-amber-400' 
-                                : 'text-slate-600'
+                              star <= test.rating
+                                ? 'text-[#E79E7F] fill-[#F7B89B]'
+                                : 'text-[#5C6CA8]/20'
                             }`}
                           />
                         ))}
@@ -383,7 +363,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                   </div>
 
                   {test && (
-                    <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-300 italic">
+                    <div className="p-2.5 rounded-xl bg-[#EFEAF9]/75 border border-[#C3B4EE] text-[11px] text-[#566085] italic">
                       "{test.content}"
                     </div>
                   )}
@@ -396,7 +376,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           onApproveReview(test.id);
                           onDismiss(alert.id);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
+                        className="tactile-pill-btn flex-1 py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         <span>Approve Review</span>
@@ -410,7 +390,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           onNavigateTab('testimonials');
                           onDismiss(alert.id);
                         }}
-                        className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                        className="btn-effect-glass-3d py-2 px-3 text-xs flex items-center justify-center gap-1 cursor-pointer"
                       >
                         <span>Reviews Tab</span>
                       </button>
@@ -419,7 +399,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                     <button
                       type="button"
                       onClick={() => onDismiss(alert.id)}
-                      className="py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white text-xs transition-colors cursor-pointer"
+                      className="btn-effect-magnetic-outline py-2 px-2.5 text-[#566085] text-xs cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -427,13 +407,12 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                 </div>
               )}
 
-              {/* 4. SETTINGS / LOGIN / GENERAL AUDIT ALERT */}
               {(category === 'settings' || category === 'login' || category === 'general') && (
                 <div className="space-y-2">
-                  <h4 className="font-extrabold text-sm sm:text-base text-white">
+                  <h4 className="font-bold text-sm sm:text-base text-[#18203B]">
                     {alert.title}
                   </h4>
-                  <p className="text-xs text-slate-300 leading-relaxed">
+                  <p className="text-xs text-[#566085] leading-relaxed">
                     {alert.message}
                   </p>
 
@@ -446,7 +425,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                           else if (onNavigateTab) onNavigateTab('activity_logs');
                           onDismiss(alert.id);
                         }}
-                        className="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs flex items-center justify-center gap-1.5 shadow-md transition-all cursor-pointer"
+                        className="tactile-pill-btn flex-1 py-2 px-3 text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <History className="w-3.5 h-3.5" />
                         <span>Open Activity Logs</span>
@@ -456,7 +435,7 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
                     <button
                       type="button"
                       onClick={() => onDismiss(alert.id)}
-                      className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs transition-colors cursor-pointer"
+                      className="btn-effect-magnetic-outline py-2 px-3 text-[#566085] text-xs cursor-pointer"
                     >
                       Dismiss
                     </button>
@@ -470,4 +449,3 @@ export const AdminToastNotificationSystem: React.FC<AdminToastNotificationProps>
     </div>
   );
 };
-

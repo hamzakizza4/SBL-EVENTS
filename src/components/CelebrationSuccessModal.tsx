@@ -1,27 +1,25 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import confetti from 'canvas-confetti';
-import { 
-  Check, 
-  X, 
-  Sparkles, 
-  MessageCircle, 
-  Phone, 
-  Calendar, 
-  MapPin, 
-  Users, 
-  Copy, 
-  CheckCheck, 
-  Layers, 
-  Clock, 
+import {
+  X,
+  Sparkles,
+  MessageCircle,
+  Phone,
+  Calendar,
+  MapPin,
+  Users,
+  Copy,
+  CheckCheck,
+  Layers,
   ArrowRight,
   ShieldCheck,
   Mail,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
 import { COMPANY_CONTACT_INFO } from '../data/mockData';
-import { Booking } from '../types';
 import { useApp } from '../context/AppContext';
+import { Summary3DPreview } from './Summary3DPreview';
 
 interface CelebrationSuccessModalProps {
   isOpen: boolean;
@@ -49,13 +47,11 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
   const { triggerMockEmailConfirmation } = useApp();
   const [copied, setCopied] = useState(false);
 
-  // Trigger confetti bursts and handle ESC key
   useEffect(() => {
     if (!isOpen) return;
 
-    // Confetti cannon fire
     try {
-      const count = 200;
+      const count = 180;
       const defaults = {
         origin: { y: 0.7 },
         zIndex: 9999,
@@ -69,40 +65,16 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
         });
       };
 
-      fire(0.25, {
-        spread: 26,
-        startVelocity: 55,
-        colors: ['#3b82f6', '#10b981', '#f59e0b', '#ec4899', '#ffffff'],
-      });
-      fire(0.2, {
-        spread: 60,
-        colors: ['#60a5fa', '#34d399', '#fbbf24', '#f472b6', '#a78bfa'],
-      });
-      fire(0.35, {
-        spread: 100,
-        decay: 0.91,
-        scalar: 0.8,
-        colors: ['#2563eb', '#059669', '#d97706', '#db2777'],
-      });
-      fire(0.1, {
-        spread: 120,
-        startVelocity: 25,
-        decay: 0.92,
-        colors: ['#93c5fd', '#6ee7b7', '#fde68a'],
-      });
-      fire(0.1, {
-        spread: 120,
-        startVelocity: 45,
-      });
+      fire(0.25, { spread: 26, startVelocity: 55, colors: ['#9CC8EC', '#C3B4EE', '#F7B89B'] });
+      fire(0.2, { spread: 60, colors: ['#9CC8EC', '#4E458E', '#FFFFFF'] });
+      fire(0.35, { spread: 100, decay: 0.91, scalar: 0.8, colors: ['#C3B4EE', '#F7B89B', '#EBF3FC'] });
+      fire(0.2, { spread: 120, startVelocity: 35, colors: ['#F7B89B', '#9CC8EC'] });
     } catch {
       // ignore
     }
 
-    // ESC key listener to close
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
+      if (e.key === 'Escape') onClose();
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -126,31 +98,26 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
 
   return (
     <AnimatePresence>
-      <div 
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto animate-fade-in"
+      <div
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto"
         onClick={(e) => {
-          // Close when clicking outside modal box
-          if (e.target === e.currentTarget) {
-            onClose();
-          }
+          if (e.target === e.currentTarget) onClose();
         }}
       >
         <motion.div
-          initial={{ opacity: 0, scale: 0.85, y: 20 }}
+          initial={{ opacity: 0, scale: 0.9, y: 20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.85, y: 20 }}
+          exit={{ opacity: 0, scale: 0.9, y: 20 }}
           transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-          className="relative max-w-lg w-full rounded-3xl overflow-hidden border border-white/20 bg-[#132644] text-white shadow-2xl my-6 flex flex-col"
-          onClick={(e) => e.stopPropagation()} // Prevent clicking inside from closing
+          className="relative max-w-lg w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/22 bg-[#F9FBFF] text-[#18203B] shadow-[0_32px_90px_rgba(36,52,102,0.28)] my-6 flex flex-col max-h-[92vh]"
+          onClick={(e) => e.stopPropagation()}
         >
-          {/* Top Decorative Header Accent */}
-          <div className="h-2 w-full bg-gradient-to-r from-blue-500 via-emerald-400 to-amber-400 animate-pulse" />
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#9CC8EC] via-[#C3B4EE] to-[#F7B89B]" />
 
-          {/* Back Button Top Left */}
           <button
             type="button"
             onClick={onClose}
-            className="absolute top-4 left-4 px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/25 text-slate-200 hover:text-white transition-all cursor-pointer z-20 flex items-center gap-1 text-xs font-bold border border-white/15"
+            className="btn-effect-magnetic-outline absolute top-4 left-4 px-3 py-1.5 cursor-pointer z-20 flex items-center gap-1 text-xs font-medium"
             title="Back / Close dialog"
             aria-label="Back"
           >
@@ -158,56 +125,30 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
             <span>Back</span>
           </button>
 
-          {/* Close Button Top Right */}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/25 text-slate-300 hover:text-white transition-all cursor-pointer z-20"
-            title="Close dialog (or click outside)"
+            className="btn-effect-glass-3d absolute top-4 right-4 p-2 text-[#566085] hover:text-[#18203B] cursor-pointer z-20"
+            title="Close dialog"
             aria-label="Close"
           >
             <X className="w-5 h-5" />
           </button>
 
-          <div className="p-6 sm:p-8 space-y-6 text-center">
-            {/* Lottie-style celebratory animated badge */}
+          <div className="p-6 sm:p-8 space-y-5 text-center overflow-y-auto">
             <div className="relative flex items-center justify-center pt-2">
-              {/* Outer pulsing halo waves */}
               <motion.div
-                animate={{ scale: [1, 1.4, 1], opacity: [0.3, 0, 0.3] }}
+                animate={{ scale: [1, 1.35, 1], opacity: [0.35, 0, 0.35] }}
                 transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute w-28 h-28 rounded-full bg-emerald-400/20"
+                className="absolute w-28 h-28 rounded-full bg-[#C3B4EE]/45"
               />
               <motion.div
-                animate={{ scale: [1, 1.25, 1], opacity: [0.5, 0.1, 0.5] }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut', delay: 0.3 }}
-                className="absolute w-24 h-24 rounded-full bg-blue-400/25"
-              />
-
-              {/* Floating sparkles */}
-              <motion.div
-                animate={{ y: [-4, 4, -4], rotate: [0, 15, 0] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-                className="absolute -top-2 -right-2 text-amber-300"
-              >
-                <Sparkles className="w-6 h-6 drop-shadow-md" />
-              </motion.div>
-              <motion.div
-                animate={{ y: [4, -4, 4], rotate: [0, -15, 0] }}
-                transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-                className="absolute -bottom-1 -left-2 text-emerald-300"
-              >
-                <Sparkles className="w-5 h-5 drop-shadow-md" />
-              </motion.div>
-
-              {/* Center celebratory emblem */}
-              <motion.div
-                initial={{ scale: 0, rotate: -45 }}
+                initial={{ scale: 0, rotate: -35 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.1 }}
-                className="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-600 via-emerald-500 to-teal-400 border-4 border-white/40 shadow-xl flex items-center justify-center relative z-10"
+                className="w-20 h-20 rounded-full bg-gradient-to-br from-[#273668] via-[#4E458E] to-[#37669C] border-4 border-white shadow-xl flex items-center justify-center relative z-10 text-white"
               >
                 <motion.svg
-                  className="w-10 h-10 text-white"
+                  className="w-10 h-10"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
@@ -219,102 +160,109 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
                     d="M20 6L9 17l-5-5"
                     initial={{ pathLength: 0 }}
                     animate={{ pathLength: 1 }}
-                    transition={{ duration: 0.6, delay: 0.3, ease: 'easeOut' }}
+                    transition={{ duration: 0.6, delay: 0.25, ease: 'easeOut' }}
                   />
                 </motion.svg>
               </motion.div>
             </div>
 
-            {/* Title & Celebration Message */}
             <div className="space-y-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-extrabold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Inquiry Submitted Successfully!</span>
+              <span className="inline-flex items-center gap-1.5 text-[#4E458E] text-[11px] font-semibold uppercase tracking-[0.16em]">
+                <Sparkles className="w-3.5 h-3.5 text-[#B55432]" />
+                <span>Inquiry Submitted Successfully</span>
               </span>
-              <h2 className="text-2xl sm:text-3xl font-black font-['Outfit'] text-white tracking-tight">
+              <h2 className="text-2xl sm:text-3xl font-bold font-['Syne'] text-[#18203B] tracking-[-0.03em]">
                 You&apos;re All Set, {booking.clientName.split(' ')[0]}!
               </h2>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
-                Your event inquiry has been logged in our dispatch schedule. Our production coordinators are reviewing your date.
+              <p className="text-xs sm:text-sm text-[#566085] max-w-sm mx-auto leading-relaxed">
+                Your event inquiry has been logged in our dispatch schedule. Our coordinators are reviewing your date.
               </p>
             </div>
 
-            {/* Reference Badge with Copy Action */}
-            <div className="p-4 rounded-2xl bg-[#0E1D35] border border-white/15 flex items-center justify-between gap-3 text-left">
+            <Summary3DPreview
+              mode={booking.eventType}
+              scaleFactor={0.85 + (booking.guestCount || 300) / 4000}
+              heightClass="h-32"
+              label="Reserved Setup 3D Summary"
+              sublabel={booking.referenceNumber}
+            />
+
+            <div className="p-4 rounded-2xl bg-[#EBF3FC]/75 border border-[#9CC8EC] flex items-center justify-between gap-3 text-left">
               <div>
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                <span className="text-[10px] font-semibold text-[#566085] uppercase tracking-[0.14em] block">
                   Official Booking Reference
                 </span>
-                <span className="text-base sm:text-lg font-mono font-black text-amber-300">
+                <span className="text-base sm:text-lg font-mono font-bold text-[#4E458E]">
                   {booking.referenceNumber}
                 </span>
               </div>
               <button
                 onClick={handleCopyRef}
-                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-all flex items-center gap-1.5 border border-white/15"
+                className="btn-effect-glass-3d px-3.5 py-2 text-xs font-medium flex items-center gap-1.5 cursor-pointer"
                 title="Copy reference code"
               >
                 {copied ? (
                   <>
-                    <CheckCheck className="w-4 h-4 text-emerald-400" />
-                    <span className="text-emerald-300">Copied!</span>
+                    <CheckCheck className="w-4 h-4 text-[#2B5C8F]" />
+                    <span className="text-[#2B5C8F]">Copied!</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-4 h-4 text-slate-300" />
+                    <Copy className="w-4 h-4 text-[#566085]" />
                     <span>Copy</span>
                   </>
                 )}
               </button>
             </div>
 
-            {/* Key Event Details Summary Box */}
-            <div className="p-4 rounded-2xl bg-white/5 border border-white/10 text-xs text-left space-y-2.5">
-              <div className="grid grid-cols-2 gap-2 text-slate-200">
+            <div className="p-4 rounded-2xl bg-white border border-[#5C6CA8]/18 text-xs text-left space-y-2.5">
+              <div className="grid grid-cols-2 gap-2.5 text-[#566085]">
                 <div className="flex items-center gap-2">
-                  <Calendar className="w-3.5 h-3.5 text-blue-300 shrink-0" />
-                  <span className="truncate">{booking.eventDate} ({booking.durationDays || 1} day)</span>
+                  <Calendar className="w-3.5 h-3.5 text-[#2B5C8F] shrink-0" />
+                  <span className="truncate font-medium text-[#18203B]">
+                    {booking.eventDate} ({booking.durationDays || 1} day)
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Layers className="w-3.5 h-3.5 text-pink-300 shrink-0" />
-                  <span className="truncate capitalize">{booking.eventType.replace(/_/g, ' ')}</span>
+                  <Layers className="w-3.5 h-3.5 text-[#4E458E] shrink-0" />
+                  <span className="truncate capitalize font-medium text-[#18203B]">
+                    {booking.eventType.replace(/_/g, ' ')}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                  <MapPin className="w-3.5 h-3.5 text-[#B55432] shrink-0" />
                   <span className="truncate">{booking.location}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Users className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                  <Users className="w-3.5 h-3.5 text-[#2B5C8F] shrink-0" />
                   <span className="truncate">{booking.guestCount || 300} Guests</span>
                 </div>
               </div>
 
               {booking.selectedServices && booking.selectedServices.length > 0 && (
-                <div className="pt-2 border-t border-white/10 flex items-center gap-1.5 flex-wrap">
-                  <span className="text-[10px] text-slate-400 font-semibold">Services:</span>
+                <div className="pt-2.5 border-t border-[#5C6CA8]/12 flex items-center gap-1.5 flex-wrap">
+                  <span className="text-[10px] text-[#566085] font-medium">Services:</span>
                   {booking.selectedServices.slice(0, 3).map((srv, idx) => (
                     <span
                       key={idx}
-                      className="px-2 py-0.5 rounded-md bg-[#0E1D35] border border-white/10 text-[10px] text-slate-300 font-medium"
+                      className="px-2 py-0.5 rounded-md bg-[#EFEAF9] border border-[#C3B4EE] text-[10px] text-[#4E458E] font-medium"
                     >
                       {srv.replace(/-/g, ' ')}
                     </span>
                   ))}
                   {booking.selectedServices.length > 3 && (
-                    <span className="text-[10px] text-slate-400">+{booking.selectedServices.length - 3} more</span>
+                    <span className="text-[10px] text-[#566085]">+{booking.selectedServices.length - 3} more</span>
                   )}
                 </div>
               )}
             </div>
 
-            {/* Fast Response Guarantee */}
-            <div className="flex items-center justify-center gap-2 text-[11px] text-emerald-300 font-medium">
-              <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
-              <span>Fast Track: Coordinator will respond within 30 minutes</span>
+            <div className="flex items-center justify-center gap-2 text-[11px] text-[#4E458E] font-medium">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-[#B55432]" />
+              <span>Fast Track: Coordinator responds within 30 minutes</span>
             </div>
 
-            {/* Main Action Buttons */}
-            <div className="space-y-2.5 pt-1">
+            <div className="space-y-3 pt-1">
               <button
                 onClick={() => {
                   triggerMockEmailConfirmation({
@@ -329,18 +277,18 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
                     selectedServices: booking.selectedServices,
                   });
                 }}
-                className="w-full py-3 px-4 rounded-2xl bg-[#0E1D35] hover:bg-[#152a4a] border border-amber-400/30 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="btn-effect-shimmer w-full py-3 px-4 font-medium text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Mail className="w-4 h-4 text-amber-300" />
-                <span>View / Resend Booking Confirmation Email</span>
-                <ArrowRight className="w-3.5 h-3.5 text-amber-300/70" />
+                <Mail className="w-4 h-4 text-[#4E458E]" />
+                <span>View / Resend Confirmation Email</span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#566085]" />
               </button>
 
               <a
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                className="w-full py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-950/40 transition-all flex items-center justify-center gap-2"
+                className="tactile-pill-btn w-full py-3.5 px-5 text-xs sm:text-sm inline-flex items-center justify-center gap-2"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>Instant WhatsApp Confirmation</span>
@@ -350,9 +298,9 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
               <div className="grid grid-cols-2 gap-2.5">
                 <a
                   href={`tel:${COMPANY_CONTACT_INFO.phone}`}
-                  className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors"
+                  className="btn-effect-peach py-2.5 px-3 font-medium text-xs flex items-center justify-center gap-1.5"
                 >
-                  <Phone className="w-3.5 h-3.5 text-blue-300" />
+                  <Phone className="w-3.5 h-3.5" />
                   <span>Call Operations</span>
                 </a>
 
@@ -361,7 +309,7 @@ export const CelebrationSuccessModal: React.FC<CelebrationSuccessModalProps> = (
                     onClose();
                     if (onNavigateHome) onNavigateHome();
                   }}
-                  className="py-2.5 px-3 rounded-xl bg-white text-[#0F1F38] hover:bg-slate-100 font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  className="btn-effect-magnetic-outline py-2.5 px-3 font-medium text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                   <span>Back / Done</span>

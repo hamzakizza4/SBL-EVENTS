@@ -1,25 +1,29 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { 
-  initializeFirestore, 
-  getFirestore, 
-  Firestore, 
+import {
+  initializeFirestore,
+  getFirestore,
+  Firestore,
   FirestoreSettings,
   doc,
-  getDocFromServer
+  getDocFromServer,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+  memoryLocalCache,
 } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
-import fallbackConfig from '../../firebase-applet-config.json';
+import { FIREBASE_ENV } from '../config/env';
 
-// Support both standard Vite environment variables (for Vercel, Netlify, Cloudflare, etc.)
+// Support both standard Vite environment variables (for Vercel, Netlify, Hostinger, Cloudflare, Firebase Hosting)
 // and bundled firebase-applet-config.json (for out-of-the-box deployment anywhere)
 export const resolvedFirebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || fallbackConfig.apiKey,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || fallbackConfig.authDomain,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || fallbackConfig.projectId,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || fallbackConfig.storageBucket,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || fallbackConfig.messagingSenderId,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || fallbackConfig.appId,
-  firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || fallbackConfig.firestoreDatabaseId || '',
+  apiKey: FIREBASE_ENV.apiKey,
+  authDomain: FIREBASE_ENV.authDomain,
+  projectId: FIREBASE_ENV.projectId,
+  storageBucket: FIREBASE_ENV.storageBucket,
+  messagingSenderId: FIREBASE_ENV.messagingSenderId,
+  appId: FIREBASE_ENV.appId,
+  firestoreDatabaseId: FIREBASE_ENV.firestoreDatabaseId,
+  measurementId: FIREBASE_ENV.measurementId,
 };
 
 // Initialize Firebase App instance safely
@@ -30,35 +34,40 @@ if (!getApps().length) {
   app = getApp();
 }
 
-// Resilient Firestore instance initialization
-// CRITICAL: experimentalForceLongPolling: true prevents WebChannel streaming timeouts
-// ("Could not reach Cloud Firestore backend. Backend didn't respond within 10 seconds")
-// in proxied environments, Cloud Run containers, and browser sandboxed iframes.
-const firestoreSettings: FirestoreSettings = {
+// Resilient Firestore instance initialization:
+// Use experimentalForceLongPolling so reverse-proxied iframes, iOS Safari/WebKit, and mobile
+// networks connect immediately over standard HTTPS without stalling 10s on WebChannel streams.
+const buildFirestoreSettings = (usePersistentCache: boolean): FirestoreSettings => ({
   experimentalForceLongPolling: true,
-};
+  ignoreUndefinedProperties: true,
+  localCache: usePersistentCache
+    ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+    : memoryLocalCache(),
+});
 
 let db: Firestore;
 const dbId = resolvedFirebaseConfig.firestoreDatabaseId;
 const isCustomDb = Boolean(dbId && dbId !== '(default)' && dbId !== 'default');
 
 try {
-  if (isCustomDb) {
-    db = initializeFirestore(app, firestoreSettings, dbId);
-  } else {
-    db = initializeFirestore(app, firestoreSettings);
-  }
+  const settings = buildFirestoreSettings(true);
+  db = isCustomDb
+    ? initializeFirestore(app, settings, dbId)
+    : initializeFirestore(app, settings);
 } catch {
-  // If Firestore is already initialized (e.g. during module HMR or multiple instances), retrieve existing instance
+  // Fallback for already-initialized HMR instances or browsers blocking IndexedDB (e.g. Private Mode)
   try {
-    if (isCustomDb) {
-      db = getFirestore(app, dbId);
-    } else {
+    const fallbackSettings = buildFirestoreSettings(false);
+    db = isCustomDb
+      ? initializeFirestore(app, fallbackSettings, dbId)
+      : initializeFirestore(app, fallbackSettings);
+  } catch (err) {
+    try {
+      db = isCustomDb ? getFirestore(app, dbId) : getFirestore(app);
+    } catch {
+      console.warn('[Firebase] Fallback to default getFirestore:', err);
       db = getFirestore(app);
     }
-  } catch (err) {
-    console.warn('[Firebase] Fallback to default getFirestore:', err);
-    db = getFirestore(app);
   }
 }
 
@@ -72,6 +81,9 @@ try {
 
 // Validate Connection to Firestore on startup
 async function testConnection() {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
+    return;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
@@ -80,7 +92,7 @@ async function testConnection() {
     }
   }
 }
-testConnection();
+void testConnection();
 
 export const isFirebaseConfigured = (): boolean => {
   return Boolean(resolvedFirebaseConfig.apiKey && resolvedFirebaseConfig.projectId);

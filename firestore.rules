@@ -57,23 +57,29 @@ service cloud.firestore {
     // Client Inquiries & Bookings with Input Validation
     match /bookings/{bookingId} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasAll(['clientName', 'clientPhone', 'eventType'])
+      allow create: if request.resource.data.keys().hasAll(['clientName', 'phone', 'eventType'])
                     && isValidString(request.resource.data.clientName, 2, 120)
-                    && isValidString(request.resource.data.clientPhone, 5, 40);
+                    && isValidString(request.resource.data.phone, 5, 40);
       allow update, delete: if true;
     }
 
     match /callback_requests/{requestId} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasAll(['clientName', 'clientPhone'])
+      allow create: if request.resource.data.keys().hasAll(['clientName', 'phone'])
                     && isValidString(request.resource.data.clientName, 2, 120)
-                    && isValidString(request.resource.data.clientPhone, 5, 40);
+                    && isValidString(request.resource.data.phone, 5, 40);
       allow update, delete: if true;
     }
 
-    // Fallback: Deny any unspecified subpaths
+    // Startup connectivity check document
+    match /test/{docId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Fallback: Deny any unspecified collections or subpaths
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { Page, Service, GalleryItem, InventoryItem, Booking, CalendarEvent, CallbackRequest, Testimonial } from '../types';
 import { COMPANY_CONTACT_INFO, sblWeddingCoupleLogoImg } from '../data/mockData';
+import { copyTextSafely, openExternalLink } from '../utils/browserSafe';
 import { 
   Search, 
   X, 
@@ -18,26 +19,15 @@ import {
   ArrowUpRight, 
   Phone, 
   MessageCircle,
-  Clock,
   Layers,
   HelpCircle,
   CornerDownLeft,
   Command,
   History,
-  UserCheck,
   Building2,
   MapPin,
-  DollarSign,
-  CheckCircle2,
-  AlertCircle,
-  Copy,
   ExternalLink,
-  ShieldCheck,
-  TrendingUp,
-  Award,
-  Filter,
   Flame,
-  CreditCard,
   Tent,
   Zap,
   Tv,
@@ -48,7 +38,8 @@ import {
   SlidersHorizontal,
   ArrowRight,
   Sparkle,
-  RotateCcw
+  RotateCcw,
+  Copy
 } from 'lucide-react';
 
 export type SearchCategoryType = 
@@ -104,7 +95,6 @@ export interface SearchResult {
   icon: React.ReactNode;
   image?: string;
   highlightMeta?: string;
-  // Rich details for 3D Preview Card
   clientData?: {
     name: string;
     phone: string;
@@ -163,7 +153,6 @@ export interface SearchResult {
   onSelect: () => void;
 }
 
-// Highlight matched substring in real-time (memoized for zero unnecessary rerenders)
 export const HighlightMatch: React.FC<{ text?: string; query: string; className?: string }> = React.memo(({ text, query, className }) => {
   if (!text) return null;
   const q = query.trim().toLowerCase();
@@ -176,7 +165,7 @@ export const HighlightMatch: React.FC<{ text?: string; query: string; className?
   return (
     <span className={className}>
       {before}
-      <mark className="bg-amber-400/40 text-amber-100 rounded-xs px-0.5 font-bold not-italic">
+      <mark className="bg-[#FCE4D8] text-[#B55432] rounded-xs px-0.5 font-semibold not-italic">
         {match}
       </mark>
       {after}
@@ -221,7 +210,6 @@ export const GlobalSearchModal: React.FC = () => {
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [copiedRef, setCopiedRef] = useState<string | null>(null);
 
-  // Dynamic available service categories combining base options and admin eventCategories
   const availableServiceCategories = useMemo<ServiceCategoryOption[]>(() => {
     const list = [...BASE_SERVICE_CATEGORIES];
     if (eventCategories && eventCategories.length > 0) {
@@ -245,38 +233,30 @@ export const GlobalSearchModal: React.FC = () => {
   const previewCardRef = useRef<HTMLDivElement>(null);
   const specularGlowRef = useRef<HTMLDivElement>(null);
 
-  // Instant auto-focus input and reset state when opened
   useEffect(() => {
     if (isSearchOpen) {
       setQuery('');
       setSelectedIndex(0);
       setActiveCategory('all');
       setSelectedServiceCategory('all');
-      // Direct focus without delay for instantaneous responsiveness
       requestAnimationFrame(() => {
         inputRef.current?.focus();
       });
     }
   }, [isSearchOpen]);
 
-  // Handle 3D perspective mouse movement via direct DOM mutation (0 React re-renders)
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!previewCardRef.current) return;
     const rect = previewCardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
-    
-    // Normalized coordinates (-1 to 1)
     const normalizedX = (x / rect.width) * 2 - 1;
     const normalizedY = (y / rect.height) * 2 - 1;
-    
-    // Smooth angle tilt values (max 8 deg for elegant luxury feel)
     const rotateY = normalizedX * 8;
     const rotateX = -normalizedY * 8;
-    
     previewCardRef.current.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.01, 1.01, 1.01)`;
     if (specularGlowRef.current) {
-      specularGlowRef.current.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, rgba(245, 158, 11, 0.25) 0%, transparent 60%)`;
+      specularGlowRef.current.style.background = `radial-gradient(circle at ${(x / rect.width) * 100}% ${(y / rect.height) * 100}%, rgba(195, 180, 238, 0.28) 0%, rgba(247, 184, 155, 0.16) 45%, transparent 72%)`;
     }
   }, []);
 
@@ -285,18 +265,17 @@ export const GlobalSearchModal: React.FC = () => {
       previewCardRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
     }
     if (specularGlowRef.current) {
-      specularGlowRef.current.style.background = 'radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.2) 0%, transparent 60%)';
+      specularGlowRef.current.style.background = 'radial-gradient(circle at 50% 50%, rgba(195, 180, 238, 0.22) 0%, transparent 65%)';
     }
   }, []);
 
   const copyToClipboard = (text: string, label: string) => {
-    navigator.clipboard.writeText(text);
+    void copyTextSafely(text);
     setCopiedRef(text);
     showToast('Copied to Clipboard', `${label}: "${text}" copied.`, 'success');
     setTimeout(() => setCopiedRef(null), 2500);
   };
 
-  // Construct comprehensive search pool including Historical Event Archives and Client Details
   const allResults = useMemo<SearchResult[]>(() => {
     if (!isSearchOpen) return [];
     const results: SearchResult[] = [];
@@ -316,12 +295,12 @@ export const GlobalSearchModal: React.FC = () => {
         : 'Payment Pending';
 
       const badgeColor = isSettled 
-        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' 
+        ? 'bg-[#E5F6EE] text-[#176443] border-[#8CD3B0]' 
         : isDeposit 
-        ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' 
+        ? 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]' 
         : isOverdue 
-        ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' 
-        : 'bg-slate-500/20 text-slate-300 border-slate-500/40';
+        ? 'bg-[#FDF0EB] text-[#B83B28] border-[#E89B82]' 
+        : 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]';
 
       results.push({
         id: `client-${b.id}`,
@@ -331,7 +310,7 @@ export const GlobalSearchModal: React.FC = () => {
         subtitle: `Ref: ${b.referenceNumber} • ${b.location} • ${b.eventDate} • ${b.guestCount || 0} Guests`,
         badge: paymentBadge,
         badgeColor,
-        icon: <Users className="w-4 h-4 text-amber-400" />,
+        icon: <Users className="w-4 h-4 text-[#4E458E]" />,
         highlightMeta: `${b.phone} ${b.email} ${b.referenceNumber} ${b.companyName || ''}`,
         clientData: {
           name: b.clientName,
@@ -369,8 +348,8 @@ export const GlobalSearchModal: React.FC = () => {
         title: cb.clientName,
         subtitle: `Phone: ${cb.phone} • Interest: ${cb.eventInterest}`,
         badge: `Lead: ${cb.status.toUpperCase()}`,
-        badgeColor: cb.status === 'called' ? 'bg-blue-500/20 text-blue-300 border-blue-500/30' : 'bg-amber-500/20 text-amber-300 border-amber-500/30',
-        icon: <Phone className="w-4 h-4 text-emerald-400" />,
+        badgeColor: cb.status === 'called' ? 'bg-[#E5F6EE] text-[#176443] border-[#8CD3B0]' : 'bg-[#FCE4D8] text-[#B55432] border-[#F7B89B]',
+        icon: <Phone className="w-4 h-4 text-[#2B5C8F]" />,
         highlightMeta: `${cb.phone} ${cb.eventInterest} ${cb.notes || ''}`,
         clientData: {
           name: cb.clientName,
@@ -399,8 +378,8 @@ export const GlobalSearchModal: React.FC = () => {
         title: gal.title,
         subtitle: `${gal.location} • ${gal.date} • ${gal.attendees || 'Grand Setup'} • ${gal.category.toUpperCase()}`,
         badge: gal.badge || 'Archive Verified',
-        badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
-        icon: <History className="w-4 h-4 text-rose-400" />,
+        badgeColor: 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]',
+        icon: <History className="w-4 h-4 text-[#4E458E]" />,
         image: gal.image,
         highlightMeta: `${gal.clientName || ''} ${gal.description} ${gal.servicesProvided?.join(' ') || ''}`,
         archiveData: {
@@ -433,8 +412,8 @@ export const GlobalSearchModal: React.FC = () => {
         title: evt.title,
         subtitle: `${evt.location} • ${evt.startDate} to ${evt.endDate} • ${evt.eventType.toUpperCase()}`,
         badge: evt.status === 'booked' ? 'Official Event' : 'Showcase',
-        badgeColor: evt.status === 'booked' ? 'bg-red-500/20 text-red-300 border-red-500/40' : 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-        icon: <Calendar className="w-4 h-4 text-blue-400" />,
+        badgeColor: evt.status === 'booked' ? 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]' : 'bg-[#FCE4D8] text-[#B55432] border-[#F7B89B]',
+        icon: <Calendar className="w-4 h-4 text-[#2B5C8F]" />,
         highlightMeta: `${evt.clientName || ''} ${evt.location} ${evt.servicesSummary?.join(' ') || ''} ${evt.publicDescription || ''}`,
         archiveData: {
           title: evt.title,
@@ -469,8 +448,8 @@ export const GlobalSearchModal: React.FC = () => {
         title: srv.title,
         subtitle: `${srv.capacityOrScale || 'All Scales'} • ${srv.tagline}`,
         badge: srv.b2bAvailable ? 'B2B Wholesale' : 'Production Fleet',
-        badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
-        icon: <Package className="w-4 h-4 text-amber-400" />,
+        badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
+        icon: <Package className="w-4 h-4 text-[#4E458E]" />,
         image: srv.image,
         highlightMeta: `${srv.fullDesc} ${srv.shortDesc} ${srv.features.join(' ')} ${srv.category} ${catLabel}`,
         serviceData: {
@@ -521,8 +500,8 @@ export const GlobalSearchModal: React.FC = () => {
         title: inv.name,
         subtitle: `Rate: UGX ${inv.dailyRate?.toLocaleString()} ${inv.unit} • ${inv.specs}`,
         badge: `${inv.availableQuantity}/${inv.totalQuantity} In Stock`,
-        badgeColor: inv.availableQuantity > 0 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-red-500/20 text-red-300 border-red-500/40',
-        icon: <Layers className="w-4 h-4 text-teal-400" />,
+        badgeColor: inv.availableQuantity > 0 ? 'bg-[#E5F6EE] text-[#176443] border-[#8CD3B0]' : 'bg-[#FDF0EB] text-[#B83B28] border-[#E89B82]',
+        icon: <Layers className="w-4 h-4 text-[#2B5C8F]" />,
         image: inv.image,
         highlightMeta: `${inv.category} ${inv.specs} ${inv.unit} ${catOption?.label || ''}`,
         inventoryData: {
@@ -550,10 +529,10 @@ export const GlobalSearchModal: React.FC = () => {
         category: 'archive',
         categoryLabel: 'Client Testimonial & Review',
         title: `${t.author} (${t.companyOrEvent})`,
-        subtitle: `"${t.content.substring(0, 90)}..." • Rating: ${t.rating}/5 ⭐`,
+        subtitle: `"${t.content.substring(0, 90)}..." • Rating: ${t.rating}/5 ★`,
         badge: 'Verified Client',
-        badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-        icon: <MessageSquareQuote className="w-4 h-4 text-purple-400" />,
+        badgeColor: 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]',
+        icon: <MessageSquareQuote className="w-4 h-4 text-[#B55432]" />,
         highlightMeta: `${t.content} ${t.role} ${t.companyOrEvent}`,
         onSelect: () => {
           setCurrentPage('testimonials');
@@ -565,13 +544,13 @@ export const GlobalSearchModal: React.FC = () => {
 
     // 6. QUICK PAGES
     const pages: { id: Page; label: string; desc: string; icon: React.ReactNode }[] = [
-      { id: 'home', label: 'Home Page', desc: 'SBL landing page, live rigging reel, equipment showcase', icon: <Sparkles className="w-4 h-4 text-amber-400" /> },
-      { id: 'gallery', label: 'Events Done (Showcase Archive)', desc: 'Real setups, Kwanjula royal stages, wedding domes, concert rigs', icon: <ImageIcon className="w-4 h-4 text-rose-400" /> },
-      { id: 'calendar', label: 'Live Calendar & Logistics Stock', desc: 'Real-time schedule check, rigging availability, 2-day buffer status', icon: <Calendar className="w-4 h-4 text-blue-400" /> },
-      { id: 'about', label: 'About SBL Events', desc: 'Our journey, founder story, rigging engineers, warehouse hub', icon: <Users className="w-4 h-4 text-emerald-400" /> },
-      { id: 'testimonials', label: 'Client Reviews', desc: 'Verified client feedback from weddings, crusades & corporate galas', icon: <MessageSquareQuote className="w-4 h-4 text-purple-400" /> },
-      { id: 'contact', label: 'Book Event & Transparent Estimator', desc: 'Transparent pricing calculator, booking wizard, direct callback', icon: <Mail className="w-4 h-4 text-pink-400" /> },
-      { id: 'admin', label: 'Admin & Employee Ledger Portal', desc: 'Management login, schedule manager, inventory rates, billing ledger', icon: <Lock className="w-4 h-4 text-slate-400" /> },
+      { id: 'home', label: 'Home Page', desc: 'SBL landing page, live rigging reel, equipment showcase', icon: <Sparkles className="w-4 h-4 text-[#4E458E]" /> },
+      { id: 'gallery', label: 'Events Done (Showcase Archive)', desc: 'Real setups, Kwanjula royal stages, wedding domes, concert rigs', icon: <ImageIcon className="w-4 h-4 text-[#2B5C8F]" /> },
+      { id: 'calendar', label: 'Live Calendar & Logistics Stock', desc: 'Real-time schedule check, rigging availability, 2-day buffer status', icon: <Calendar className="w-4 h-4 text-[#4E458E]" /> },
+      { id: 'about', label: 'About SBL Events', desc: 'Our journey, founder story, rigging engineers, warehouse hub', icon: <Users className="w-4 h-4 text-[#B55432]" /> },
+      { id: 'testimonials', label: 'Client Reviews', desc: 'Verified client feedback from weddings, crusades & corporate galas', icon: <MessageSquareQuote className="w-4 h-4 text-[#4E458E]" /> },
+      { id: 'contact', label: 'Book Event & Transparent Estimator', desc: 'Transparent pricing calculator, booking wizard, direct callback', icon: <Mail className="w-4 h-4 text-[#2B5C8F]" /> },
+      { id: 'admin', label: 'Admin & Employee Ledger Portal', desc: 'Management login, schedule manager, inventory rates, billing ledger', icon: <Lock className="w-4 h-4 text-[#B55432]" /> },
     ];
 
     pages.forEach(p => {
@@ -583,7 +562,7 @@ export const GlobalSearchModal: React.FC = () => {
         subtitle: p.desc,
         icon: p.icon,
         badge: 'Page View',
-        badgeColor: 'bg-white/10 text-slate-300 border-white/20',
+        badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
         onSelect: () => {
           setCurrentPage(p.id);
           closeSearch();
@@ -599,9 +578,9 @@ export const GlobalSearchModal: React.FC = () => {
       categoryLabel: 'Instant Operations',
       title: 'Book Event / Reserve Equipment',
       subtitle: 'Launch instant reservation wizard with live rate calculations',
-      icon: <Calendar className="w-4 h-4 text-red-400" />,
+      icon: <Calendar className="w-4 h-4 text-[#4E458E]" />,
       badge: 'Interactive Wizard',
-      badgeColor: 'bg-red-500/20 text-red-300 border-red-500/40',
+      badgeColor: 'bg-[#FCE4D8] text-[#B55432] border-[#F7B89B]',
       onSelect: () => {
         closeSearch();
         openBookingModal();
@@ -614,12 +593,12 @@ export const GlobalSearchModal: React.FC = () => {
       categoryLabel: 'Instant Operations',
       title: 'Chat on WhatsApp Direct',
       subtitle: `Instant chat with SBL Operations (${COMPANY_CONTACT_INFO.whatsappDisplay})`,
-      icon: <MessageCircle className="w-4 h-4 text-emerald-400" />,
+      icon: <MessageCircle className="w-4 h-4 text-[#2B5C8F]" />,
       badge: 'Live 24/7 Chat',
-      badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+      badgeColor: 'bg-[#E5F6EE] text-[#176443] border-[#8CD3B0]',
       onSelect: () => {
         closeSearch();
-        window.open(COMPANY_CONTACT_INFO.whatsappUrl, '_blank', 'noopener,noreferrer');
+        openExternalLink(COMPANY_CONTACT_INFO.whatsappUrl);
       }
     });
 
@@ -629,9 +608,9 @@ export const GlobalSearchModal: React.FC = () => {
       categoryLabel: 'Instant Operations',
       title: 'Call Technical Dispatch Line',
       subtitle: `Call ${COMPANY_CONTACT_INFO.phoneDisplay} (24/7 Dispatch Hotline)`,
-      icon: <Phone className="w-4 h-4 text-blue-400" />,
+      icon: <Phone className="w-4 h-4 text-[#4E458E]" />,
       badge: 'Hotline Voice',
-      badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
+      badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
       onSelect: () => {
         closeSearch();
         window.location.href = `tel:${COMPANY_CONTACT_INFO.primaryPhone}`;
@@ -642,11 +621,11 @@ export const GlobalSearchModal: React.FC = () => {
       id: 'action-email-dispatch',
       category: 'action',
       categoryLabel: 'Instant Operations',
-      title: 'Email Dispatch Inquiries (najibshafiq@sblevents.com)',
-      subtitle: `Open email client to send direct quotation or equipment booking inquiry to najibshafiq@sblevents.com`,
-      icon: <Mail className="w-4 h-4 text-pink-400" />,
+      title: `Email Dispatch Inquiries (${COMPANY_CONTACT_INFO.email})`,
+      subtitle: `Open email client to send direct quotation or equipment booking inquiry to ${COMPANY_CONTACT_INFO.email}`,
+      icon: <Mail className="w-4 h-4 text-[#B55432]" />,
       badge: 'Direct Mail Dispatch',
-      badgeColor: 'bg-pink-500/20 text-pink-300 border-pink-500/40',
+      badgeColor: 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]',
       onSelect: () => {
         closeSearch();
         window.location.href = `mailto:${COMPANY_CONTACT_INFO.email}?subject=SBL%20Events%20Inquiry%20%26%20Quotation%20Request`;
@@ -659,9 +638,9 @@ export const GlobalSearchModal: React.FC = () => {
       categoryLabel: 'Instant Operations',
       title: 'View Keyboard Shortcuts',
       subtitle: 'Open full accessibility keyboard navigation cheatsheet',
-      icon: <Command className="w-4 h-4 text-amber-400" />,
+      icon: <Command className="w-4 h-4 text-[#4E458E]" />,
       badge: 'Command Helper',
-      badgeColor: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
       onSelect: () => {
         closeSearch();
         openShortcuts();
@@ -674,7 +653,7 @@ export const GlobalSearchModal: React.FC = () => {
       { q: 'Do you offer B2B equipment lending to event planners?', a: 'Yes, wholesale rates on tents, trusses, sound systems and screens.' },
       { q: 'How do you secure structures in heavy rain and storms?', a: 'Heavy concrete ballasts and certified steel earth anchors.' },
       { q: 'Do you provide standby silent generators?', a: 'Yes, 50kVA, 100kVA and 150kVA Cummins super-silent diesel generators.' },
-      { q: 'What is the official email for quotations and confirmations?', a: 'najibshafiq@sblevents.com' },
+      { q: 'What is the official email for quotations and confirmations?', a: COMPANY_CONTACT_INFO.email },
       { q: 'Where are SBL logistics hubs located?', a: 'Centrally located in Masaka City and Lwengo District, serving all of Uganda.' }
     ];
 
@@ -685,9 +664,9 @@ export const GlobalSearchModal: React.FC = () => {
         categoryLabel: 'FAQs & Documentation',
         title: faq.q,
         subtitle: faq.a,
-        icon: <HelpCircle className="w-4 h-4 text-amber-300" />,
+        icon: <HelpCircle className="w-4 h-4 text-[#2B5C8F]" />,
         badge: 'FAQ Answer',
-        badgeColor: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+        badgeColor: 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]',
         onSelect: () => {
           setCurrentPage('contact');
           closeSearch();
@@ -695,7 +674,6 @@ export const GlobalSearchModal: React.FC = () => {
       });
     });
 
-    // Precompute lowercase searchIndex for instant sub-millisecond filtering
     results.forEach(item => {
       item.searchIndex = `${item.title} ${item.subtitle || ''} ${item.highlightMeta || ''} ${item.categoryLabel} ${item.badge || ''} ${item.serviceCategoryLabel || ''}`.toLowerCase();
     });
@@ -703,7 +681,6 @@ export const GlobalSearchModal: React.FC = () => {
     return results;
   }, [isSearchOpen, bookings, callbackRequests, galleryItems, calendarEvents, services, inventory, testimonials, availableServiceCategories, setCurrentPage, closeSearch, openBookingModal, openShortcuts, showToast]);
 
-  // Filter based on deferred search query (guarantees zero keystroke delay)
   const queryClean = deferredQuery.trim().toLowerCase();
   
   const filteredResults = useMemo(() => {
@@ -711,7 +688,6 @@ export const GlobalSearchModal: React.FC = () => {
     const tokens = queryClean ? queryClean.split(/\s+/).filter(Boolean) : [];
 
     return allResults.filter(item => {
-      // 1. Primary category filter
       const matchesCategory = 
         activeCategory === 'all' || 
         item.category === activeCategory ||
@@ -719,7 +695,6 @@ export const GlobalSearchModal: React.FC = () => {
 
       if (!matchesCategory) return false;
 
-      // 2. Service category filter
       if (selectedServiceCategory !== 'all') {
         if (item.category === 'service') {
           const matchesDirect = item.serviceCategory === selectedServiceCategory;
@@ -733,7 +708,6 @@ export const GlobalSearchModal: React.FC = () => {
         }
       }
 
-      // 3. Fast token-based index search (instant execution)
       if (tokens.length === 0) return true;
 
       const idx = item.searchIndex || '';
@@ -745,7 +719,6 @@ export const GlobalSearchModal: React.FC = () => {
     });
   }, [allResults, activeCategory, selectedServiceCategory, queryClean, eventCategories, isSearchOpen]);
 
-  // Real-time dynamic suggestions computed with deferred query
   const realtimeSuggestions = useMemo<RealtimeSuggestion[]>(() => {
     if (!isSearchOpen) return [];
     const q = queryClean;
@@ -753,7 +726,6 @@ export const GlobalSearchModal: React.FC = () => {
 
     const suggestions: RealtimeSuggestion[] = [];
 
-    // 1. Check matching Service Categories
     availableServiceCategories.forEach(cat => {
       if (cat.id === 'all') return;
       const matchesLabel = cat.label.toLowerCase().includes(q);
@@ -769,8 +741,8 @@ export const GlobalSearchModal: React.FC = () => {
           title: `Filter Category: ${cat.label}`,
           subtitle: `${count} Production Services • Rigging & Equipment`,
           badge: 'Category Filter',
-          badgeColor: 'bg-amber-400 text-slate-950 font-black border-amber-300 shadow-md',
-          icon: <IconComponent className="w-3.5 h-3.5 text-slate-950" />,
+          badgeColor: 'bg-[#FCE4D8] text-[#B55432] font-bold border-[#F7B89B]',
+          icon: <IconComponent className="w-3.5 h-3.5 text-[#4E458E]" />,
           actionText: 'Apply Filter',
           onApply: () => {
             setSelectedServiceCategory(cat.id);
@@ -782,7 +754,6 @@ export const GlobalSearchModal: React.FC = () => {
       }
     });
 
-    // 2. Check matching Services
     services.forEach(srv => {
       if (
         srv.title.toLowerCase().includes(q) || 
@@ -795,8 +766,8 @@ export const GlobalSearchModal: React.FC = () => {
           title: srv.title,
           subtitle: srv.tagline,
           badge: 'Service',
-          badgeColor: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
-          icon: <Package className="w-3.5 h-3.5 text-amber-400" />,
+          badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
+          icon: <Package className="w-3.5 h-3.5 text-[#4E458E]" />,
           actionText: 'Select',
           onApply: () => {
             setQuery(srv.title);
@@ -808,7 +779,6 @@ export const GlobalSearchModal: React.FC = () => {
       }
     });
 
-    // 3. Check matching Clients & References
     bookings.forEach(b => {
       const matchName = b.clientName.toLowerCase().includes(q);
       const matchRef = b.referenceNumber.toLowerCase().includes(q);
@@ -820,8 +790,8 @@ export const GlobalSearchModal: React.FC = () => {
           title: b.clientName,
           subtitle: `Ref: ${b.referenceNumber} • ${b.location} (${b.eventDate})`,
           badge: 'Client Record',
-          badgeColor: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
-          icon: <Users className="w-3.5 h-3.5 text-emerald-400" />,
+          badgeColor: 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]',
+          icon: <Users className="w-3.5 h-3.5 text-[#4E458E]" />,
           actionText: 'Open',
           onApply: () => {
             setQuery(b.clientName);
@@ -832,7 +802,6 @@ export const GlobalSearchModal: React.FC = () => {
       }
     });
 
-    // 4. Check matching Inventory Fleet
     inventory.forEach(inv => {
       if (
         inv.name.toLowerCase().includes(q) || 
@@ -845,8 +814,8 @@ export const GlobalSearchModal: React.FC = () => {
           title: inv.name,
           subtitle: `${inv.specs} • Stock: ${inv.availableQuantity}/${inv.totalQuantity}`,
           badge: 'Warehouse Fleet',
-          badgeColor: 'bg-teal-500/20 text-teal-300 border-teal-500/40',
-          icon: <Layers className="w-3.5 h-3.5 text-teal-400" />,
+          badgeColor: 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]',
+          icon: <Layers className="w-3.5 h-3.5 text-[#2B5C8F]" />,
           actionText: 'Inspect',
           onApply: () => {
             setQuery(inv.name);
@@ -857,7 +826,6 @@ export const GlobalSearchModal: React.FC = () => {
       }
     });
 
-    // 5. Check matching Archives / Events
     galleryItems.forEach(gal => {
       if (gal.title.toLowerCase().includes(q) || gal.description.toLowerCase().includes(q)) {
         suggestions.push({
@@ -866,8 +834,8 @@ export const GlobalSearchModal: React.FC = () => {
           title: gal.title,
           subtitle: `${gal.category.toUpperCase()} • ${gal.date}`,
           badge: 'Event Archive',
-          badgeColor: 'bg-purple-500/20 text-purple-300 border-purple-500/40',
-          icon: <History className="w-3.5 h-3.5 text-purple-400" />,
+          badgeColor: 'bg-[#FCE4D8] text-[#B55432] border-[#F7B89B]',
+          icon: <History className="w-3.5 h-3.5 text-[#B55432]" />,
           actionText: 'View',
           onApply: () => {
             setQuery(gal.title);
@@ -881,10 +849,8 @@ export const GlobalSearchModal: React.FC = () => {
     return suggestions.slice(0, 6);
   }, [isSearchOpen, queryClean, availableServiceCategories, services, bookings, inventory, galleryItems, showToast]);
 
-  // Windowed visible results for 60fps instant rendering
   const visibleResults = useMemo(() => filteredResults.slice(0, 30), [filteredResults]);
 
-  // Ensure selected index stays in range
   useEffect(() => {
     if (selectedIndex >= filteredResults.length) {
       setSelectedIndex(0);
@@ -893,7 +859,6 @@ export const GlobalSearchModal: React.FC = () => {
 
   const activeResult = filteredResults[selectedIndex] || filteredResults[0];
 
-  // Keyboard navigation within search list
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Tab' && realtimeSuggestions.length > 0) {
       e.preventDefault();
@@ -915,7 +880,6 @@ export const GlobalSearchModal: React.FC = () => {
     }
   };
 
-  // Memoized category counts for quick badges
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
       all: allResults.length,
@@ -951,16 +915,14 @@ export const GlobalSearchModal: React.FC = () => {
 
   return (
     <AnimatePresence>
-      <div 
+      <div
         id="global-search-modal-overlay"
-        className="fixed inset-0 z-50 flex items-start justify-center pt-8 sm:pt-14 md:pt-16 px-3 sm:px-6 bg-slate-950/85 backdrop-blur-xl transition-all"
+        className="fixed inset-0 z-50 flex items-start justify-center pt-8 sm:pt-14 md:pt-16 px-3 sm:px-6 bg-[#18203B]/45 backdrop-blur-xl transition-all"
         onClick={(e) => {
           if (e.target === e.currentTarget) closeSearch();
         }}
       >
-        {/* Ambient 3D Glow Orbs */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-tr from-amber-500/20 via-yellow-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 w-72 h-72 bg-gradient-to-br from-rose-500/15 via-purple-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-96 h-96 bg-gradient-to-tr from-[#9CC8EC]/25 via-[#C3B4EE]/20 to-[#F7B89B]/15 rounded-full blur-3xl pointer-events-none" />
 
         <motion.div
           initial={{ opacity: 0, scale: 0.95, y: -20, rotateX: 6 }}
@@ -968,54 +930,49 @@ export const GlobalSearchModal: React.FC = () => {
           exit={{ opacity: 0, scale: 0.95, y: -20, rotateX: 6 }}
           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           style={{ perspective: 1200 }}
-          className="relative max-w-5xl w-full rounded-3xl overflow-hidden border border-amber-500/30 bg-[#070D18]/95 text-white shadow-2xl shadow-black/90 flex flex-col max-h-[88vh] backdrop-blur-2xl ring-1 ring-white/10"
+          className="relative max-w-5xl w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/22 bg-[#F9FBFF] text-[#18203B] shadow-[0_32px_90px_rgba(36,52,102,0.3)] flex flex-col max-h-[88vh]"
           onClick={(e) => e.stopPropagation()}
         >
-          {/* Top Bar: Brand Emblem & Welcoming Search Header */}
-          <div className="p-4 sm:p-5 border-b border-amber-500/20 bg-gradient-to-r from-[#080F1E] via-[#0D182E] to-[#080F1E] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 relative overflow-hidden">
-            {/* Subtle Gold Foil Sheen Background */}
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent pointer-events-none" />
-
-            {/* SBL Wedding Couple Brand Badge */}
+          {/* Top Bar */}
+          <div className="p-4 sm:p-5 border-b border-[#5C6CA8]/15 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8]/60 text-[#18203B] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 relative overflow-hidden">
             <div className="flex items-center gap-3 relative z-10">
-              <div className="w-11 h-11 rounded-2xl bg-[#050913] border border-amber-400/50 p-1 flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/10 group">
+              <div className="w-11 h-11 rounded-2xl bg-white border border-[#5C6CA8]/20 p-1 flex items-center justify-center shrink-0 shadow-sm group">
                 <img
                   src={sblWeddingCoupleLogoImg}
                   alt="SBL Events"
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain filter drop-shadow-[0_2px_4px_rgba(245,158,11,0.5)] transition-transform group-hover:scale-110"
+                  className="w-full h-full object-contain transition-transform group-hover:scale-110"
                 />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-sm sm:text-base font-black tracking-tight font-['Outfit'] text-white">
+                  <h3 className="text-sm sm:text-base font-bold tracking-[-0.02em] font-['Syne'] text-[#18203B]">
                     SBL Global Intelligence &amp; Archive Search
                   </h3>
-                  <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-white/85 text-[#4E458E] border border-[#C3B4EE]">
                     <Sparkles className="w-2.5 h-2.5" />
                     <span>3D Live Sync</span>
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-[#566085]">
                   Instant search across client ledgers, historical setups, bookings, equipment &amp; archives
                 </p>
               </div>
             </div>
 
-            {/* Quick Actions / Close */}
             <div className="flex items-center justify-between sm:justify-end gap-2 relative z-10">
-              <div className="hidden lg:flex items-center gap-1 text-[11px] text-slate-400 bg-white/5 border border-white/10 px-2.5 py-1 rounded-xl">
+              <div className="hidden lg:flex items-center gap-1 text-[11px] text-[#566085] bg-white/80 border border-[#5C6CA8]/20 px-2.5 py-1 rounded-xl">
                 <span>Navigate:</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-amber-300">↑</kbd>
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-amber-300">↓</kbd>
+                <kbd className="px-1.5 py-0.5 rounded bg-[#EBF3FC] text-[10px] font-mono text-[#4E458E]">↑</kbd>
+                <kbd className="px-1.5 py-0.5 rounded bg-[#EBF3FC] text-[10px] font-mono text-[#4E458E]">↓</kbd>
                 <span className="ml-1">Select:</span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-amber-300">↵</kbd>
+                <kbd className="px-1.5 py-0.5 rounded bg-[#EBF3FC] text-[10px] font-mono text-[#4E458E]">↵</kbd>
               </div>
 
               <button
                 type="button"
                 onClick={closeSearch}
-                className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 border border-white/10 hover:border-rose-500/30 transition-all cursor-pointer"
+                className="btn-effect-magnetic-outline p-2 text-[#566085] hover:text-[#18203B] cursor-pointer"
                 title="Close search (Esc)"
               >
                 <X className="w-4 h-4" />
@@ -1023,11 +980,11 @@ export const GlobalSearchModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Search Input Box with Glowing Ring */}
-          <div className="p-3 sm:p-4 bg-[#050914] border-b border-amber-500/20 relative">
-            <div className="relative flex items-center bg-[#0C1527] rounded-2xl border border-amber-500/40 focus-within:border-amber-400 focus-within:ring-2 focus-within:ring-amber-500/30 shadow-inner transition-all">
-              <div className="pl-4 pr-2 text-amber-400 flex items-center justify-center">
-                <Search className="w-5 h-5 animate-pulse" />
+          {/* Search Input Box */}
+          <div className="p-3 sm:p-4 bg-[#F9FBFF] border-b border-[#5C6CA8]/15 relative">
+            <div className="relative flex items-center bg-white rounded-2xl border border-[#5C6CA8]/22 focus-within:border-[#4E458E] focus-within:ring-2 focus-within:ring-[#C3B4EE]/35 transition-all">
+              <div className="pl-4 pr-2 text-[#4E458E] flex items-center justify-center">
+                <Search className="w-5 h-5" />
               </div>
 
               <input
@@ -1040,7 +997,7 @@ export const GlobalSearchModal: React.FC = () => {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="Search clients (Dr. Sarah, Patrick, Mukasa), event archives (Kwanjula, Masaka, Gala), ref numbers (SBL-2026), mega tents, sound, LED..."
-                className="w-full py-3 sm:py-3.5 pr-4 bg-transparent text-white placeholder:text-slate-400 text-xs sm:text-sm font-medium focus:outline-hidden"
+                className="w-full py-3 sm:py-3.5 pr-4 bg-transparent text-[#18203B] placeholder:text-[#566085]/65 text-xs sm:text-sm font-medium focus:outline-none"
               />
 
               {query && (
@@ -1051,7 +1008,7 @@ export const GlobalSearchModal: React.FC = () => {
                     setSelectedIndex(0);
                     inputRef.current?.focus();
                   }}
-                  className="mr-3 p-1.5 rounded-lg bg-white/10 hover:bg-amber-400/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                  className="mr-3 p-1.5 rounded-lg bg-[#EBF3FC] hover:bg-[#EFEAF9] text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer"
                   title="Clear search"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -1059,16 +1016,16 @@ export const GlobalSearchModal: React.FC = () => {
               )}
             </div>
 
-            {/* Real-time Dynamic Suggestions Tray (as user types) */}
+            {/* Real-time Dynamic Suggestions Tray */}
             {realtimeSuggestions.length > 0 && (
-              <div className="mt-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-[#0C172C] to-amber-500/10 border border-amber-500/30">
-                <div className="flex items-center justify-between gap-2 mb-1.5 px-1 text-[11px] font-bold text-amber-300">
+              <div className="mt-2.5 p-2.5 rounded-2xl bg-[#EFEAF9]/70 border border-[#C3B4EE]/55">
+                <div className="flex items-center justify-between gap-2 mb-1.5 px-1 text-[11px] font-semibold text-[#4E458E]">
                   <div className="flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#B55432] animate-spin" />
                     <span>Real-Time Suggestions ({realtimeSuggestions.length}):</span>
                   </div>
-                  <span className="hidden sm:inline-block text-[10px] text-slate-400 font-mono">
-                    Press <kbd className="px-1 py-0.5 rounded bg-white/10 text-amber-300">Tab</kbd> to apply top match
+                  <span className="hidden sm:inline-block text-[10px] text-[#566085] font-mono">
+                    Press <kbd className="px-1 py-0.5 rounded bg-white border border-[#5C6CA8]/20 text-[#4E458E]">Tab</kbd> to apply top match
                   </span>
                 </div>
 
@@ -1078,38 +1035,38 @@ export const GlobalSearchModal: React.FC = () => {
                       key={sug.id}
                       type="button"
                       onClick={sug.onApply}
-                      className="px-2.5 py-1.5 rounded-xl bg-[#091224] hover:bg-amber-500/20 border border-amber-500/30 hover:border-amber-400 text-left transition-all flex items-center gap-2 shrink-0 group cursor-pointer shadow-sm"
+                      className="px-2.5 py-1.5 rounded-xl bg-white hover:bg-[#EBF3FC] border border-[#5C6CA8]/18 hover:border-[#4E458E]/45 text-left transition-all flex items-center gap-2 shrink-0 group cursor-pointer"
                     >
-                      <div className="p-1 rounded-lg bg-amber-500/20 text-amber-300 group-hover:scale-110 transition-transform">
+                      <div className="p-1 rounded-lg bg-[#EBF3FC] border border-[#5C6CA8]/15 group-hover:scale-110 transition-transform">
                         {sug.icon}
                       </div>
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-xs font-bold text-white group-hover:text-amber-300 transition-colors">
+                          <span className="text-xs font-semibold text-[#18203B] group-hover:text-[#4E458E] transition-colors">
                             <HighlightMatch text={sug.title} query={query} />
                           </span>
-                          <span className={`text-[9px] font-black px-1.5 py-0.2 rounded-md ${sug.badgeColor || 'bg-amber-500/20 text-amber-300'}`}>
+                          <span className={`text-[9px] font-semibold px-1.5 py-0.2 rounded-md border ${sug.badgeColor || 'bg-[#EBF3FC] text-[#566085] border-[#5C6CA8]/20'}`}>
                             {sug.badge}
                           </span>
                         </div>
                         {sug.subtitle && (
-                          <p className="text-[10px] text-slate-400 truncate max-w-[180px]">
+                          <p className="text-[10px] text-[#566085] truncate max-w-[180px]">
                             {sug.subtitle}
                           </p>
                         )}
                       </div>
-                      <ArrowRight className="w-3 h-3 text-amber-400 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0 ml-0.5" />
+                      <ArrowRight className="w-3 h-3 text-[#4E458E] opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all shrink-0 ml-0.5" />
                     </button>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Quick Popular Searches (when search query is empty) */}
+            {/* Quick Popular Searches */}
             {!queryClean && (
               <div className="mt-2.5 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-                <span className="text-[11px] font-bold text-slate-400 shrink-0 flex items-center gap-1 pl-1">
-                  <Sparkles className="w-3 h-3 text-amber-400" />
+                <span className="text-[11px] font-semibold text-[#566085] shrink-0 flex items-center gap-1 pl-1">
+                  <Sparkles className="w-3 h-3 text-[#B55432]" />
                   <span>Popular:</span>
                 </span>
                 {POPULAR_SEARCH_SUGGESTIONS.map(pop => {
@@ -1125,9 +1082,9 @@ export const GlobalSearchModal: React.FC = () => {
                         }
                         setSelectedIndex(0);
                       }}
-                      className="px-2.5 py-1 rounded-xl bg-[#0B1426] hover:bg-amber-500/20 text-slate-300 hover:text-amber-200 border border-white/10 hover:border-amber-400/40 text-[11px] font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                      className="btn-effect-magnetic-outline px-2.5 py-1 text-[11px] font-medium whitespace-nowrap flex items-center gap-1.5 cursor-pointer shrink-0"
                     >
-                      <Icon className="w-3 h-3 text-amber-400" />
+                      <Icon className="w-3 h-3 text-[#4E458E]" />
                       <span>{pop.label}</span>
                     </button>
                   );
@@ -1135,7 +1092,7 @@ export const GlobalSearchModal: React.FC = () => {
               </div>
             )}
 
-            {/* Primary Category Filter Pills */}
+            {/* Primary Category Tabs */}
             <div className="mt-3 flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
               {categories.map(cat => {
                 const isSelected = activeCategory === cat.id;
@@ -1147,16 +1104,16 @@ export const GlobalSearchModal: React.FC = () => {
                       setActiveCategory(cat.id);
                       setSelectedIndex(0);
                     }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer border ${
                       isSelected
-                        ? 'bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 text-slate-950 font-black shadow-md shadow-amber-500/20 scale-105'
-                        : 'bg-[#091120] hover:bg-white/10 text-slate-300 hover:text-white border border-white/10'
+                        ? 'bg-gradient-to-r from-[#273668] to-[#4E458E] text-white border-[#4E458E] font-semibold shadow-sm'
+                        : 'bg-white hover:bg-[#EBF3FC] text-[#566085] hover:text-[#18203B] border-[#5C6CA8]/18'
                     }`}
                   >
                     {cat.icon}
                     <span>{cat.label}</span>
                     <span className={`text-[10px] px-1.5 py-0.2 rounded-md ${
-                      isSelected ? 'bg-slate-950/30 text-slate-950 font-black' : 'bg-white/10 text-slate-400'
+                      isSelected ? 'bg-white/20 text-white font-bold' : 'bg-[#EBF3FC] text-[#566085]'
                     }`}>
                       {cat.count}
                     </span>
@@ -1166,9 +1123,9 @@ export const GlobalSearchModal: React.FC = () => {
             </div>
 
             {/* Service Category Filter Bar */}
-            <div className="mt-2.5 pt-2 border-t border-white/5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[11px] font-bold text-amber-300 shrink-0">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-amber-400" />
+            <div className="mt-2.5 pt-2.5 border-t border-[#5C6CA8]/12 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#4E458E] shrink-0">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#B55432]" />
                 <span>Filter by Service Category:</span>
                 {selectedServiceCategory !== 'all' && (
                   <button
@@ -1177,7 +1134,7 @@ export const GlobalSearchModal: React.FC = () => {
                       setSelectedServiceCategory('all');
                       setSelectedIndex(0);
                     }}
-                    className="ml-2 inline-flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-amber-300 underline cursor-pointer"
+                    className="ml-2 inline-flex items-center gap-1 text-[10px] font-medium text-[#566085] hover:text-[#18203B] underline cursor-pointer"
                   >
                     <RotateCcw className="w-2.5 h-2.5" />
                     Reset
@@ -1189,8 +1146,8 @@ export const GlobalSearchModal: React.FC = () => {
                 {availableServiceCategories.map(svcCat => {
                   const isCatSelected = selectedServiceCategory === svcCat.id;
                   const Icon = svcCat.icon;
-                  const count = svcCat.id === 'all' 
-                    ? services.length 
+                  const count = svcCat.id === 'all'
+                    ? services.length
                     : services.filter(s => s.category === svcCat.id).length;
 
                   return (
@@ -1204,18 +1161,18 @@ export const GlobalSearchModal: React.FC = () => {
                         }
                         setSelectedIndex(0);
                       }}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 ${
+                      className={`px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap transition-all flex items-center gap-1.5 cursor-pointer shrink-0 border ${
                         isCatSelected
-                          ? 'bg-amber-400 text-slate-950 font-black shadow-sm ring-1 ring-amber-300'
-                          : 'bg-[#080E1C] hover:bg-white/10 text-slate-300 hover:text-white border border-white/10'
+                          ? 'bg-[#FCE4D8] text-[#B55432] font-semibold border-[#F7B89B]'
+                          : 'bg-white hover:bg-[#EFEAF9] text-[#566085] hover:text-[#18203B] border-[#5C6CA8]/18'
                       }`}
                       title={svcCat.label}
                     >
-                      <Icon className={`w-3 h-3 ${isCatSelected ? 'text-slate-950' : 'text-amber-400'}`} />
+                      <Icon className={`w-3 h-3 ${isCatSelected ? 'text-[#B55432]' : 'text-[#4E458E]'}`} />
                       <span>{svcCat.shortLabel || svcCat.label}</span>
                       {count > 0 && (
-                        <span className={`text-[9px] px-1.2 py-0.1 rounded ${
-                          isCatSelected ? 'bg-slate-950/20 text-slate-950 font-bold' : 'bg-white/10 text-slate-400'
+                        <span className={`text-[9px] px-1 py-0.1 rounded ${
+                          isCatSelected ? 'bg-[#B55432]/15 text-[#B55432] font-bold' : 'bg-[#EBF3FC] text-[#566085]'
                         }`}>
                           {count}
                         </span>
@@ -1227,38 +1184,37 @@ export const GlobalSearchModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Main Dual-Pane Interactive Layout: Left Results List | Right 3D Interactive Preview Inspector */}
+          {/* Main Dual-Pane Interactive Layout */}
           <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 overflow-hidden min-h-[380px] max-h-[58vh]">
-            
             {/* Left Column: Results List */}
-            <div 
-              ref={listRef} 
-              className="lg:col-span-7 p-2 sm:p-3 overflow-y-auto space-y-1.5 border-b lg:border-b-0 lg:border-r border-amber-500/15 max-h-[40vh] lg:max-h-full"
+            <div
+              ref={listRef}
+              className="lg:col-span-7 p-2.5 sm:p-3.5 overflow-y-auto space-y-1.5 border-b lg:border-b-0 lg:border-r border-[#5C6CA8]/15 max-h-[40vh] lg:max-h-full bg-[#EBF3FC]/55"
             >
-              <div className="flex items-center justify-between px-2 py-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+              <div className="flex items-center justify-between px-2 py-1 text-[11px] font-semibold text-[#566085] uppercase tracking-[0.14em]">
                 <div className="flex items-center gap-2">
                   <span>Matching Records ({filteredResults.length})</span>
                   {selectedServiceCategory !== 'all' && (
-                    <span className="text-[10px] font-bold text-amber-300 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/30">
+                    <span className="text-[10px] font-medium text-[#4E458E] px-1.5 py-0.5 rounded bg-white border border-[#5C6CA8]/20">
                       Category: {availableServiceCategories.find(c => c.id === selectedServiceCategory)?.shortLabel || selectedServiceCategory}
                     </span>
                   )}
                 </div>
-                {queryClean && <span className="text-amber-300 lowercase font-normal">query: &ldquo;{queryClean}&rdquo;</span>}
+                {queryClean && <span className="text-[#4E458E] lowercase font-normal">query: &ldquo;{queryClean}&rdquo;</span>}
               </div>
 
               {filteredResults.length === 0 ? (
-                <div className="p-8 text-center space-y-3 text-slate-400">
-                  <HelpCircle className="w-10 h-10 mx-auto opacity-40 text-amber-400" />
-                  <p className="text-sm font-bold text-white">No results matching &ldquo;{query}&rdquo;</p>
-                  <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                    Try clearing service category filters or searching by client name (<strong className="text-amber-300">Dr. Sarah</strong>, <strong className="text-amber-300">Kenneth</strong>), reference code (<strong className="text-amber-300">SBL-2026</strong>), city (<strong className="text-amber-300">Masaka</strong>, <strong className="text-amber-300">Munyonyo</strong>), or equipment (<strong className="text-amber-300">Mega Tents</strong>, <strong className="text-amber-300">Line Array</strong>).
+                <div className="p-8 text-center space-y-3 text-[#566085]">
+                  <HelpCircle className="w-10 h-10 mx-auto opacity-50 text-[#4E458E]" />
+                  <p className="text-sm font-bold text-[#18203B]">No results matching &ldquo;{query}&rdquo;</p>
+                  <p className="text-xs text-[#566085] max-w-sm mx-auto">
+                    Try clearing category filters or searching by client name (<strong className="text-[#4E458E]">Dr. Sarah</strong>, <strong className="text-[#4E458E]">Kenneth</strong>), reference code (<strong className="text-[#2B5C8F]">SBL-2026</strong>), city (<strong className="text-[#B55432]">Masaka</strong>, <strong className="text-[#B55432]">Munyonyo</strong>), or equipment (<strong className="text-[#4E458E]">Mega Tents</strong>, <strong className="text-[#4E458E]">Line Array</strong>).
                   </p>
                   {selectedServiceCategory !== 'all' && (
                     <button
                       type="button"
                       onClick={() => setSelectedServiceCategory('all')}
-                      className="mt-2 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-bold transition-all cursor-pointer inline-flex items-center gap-1.5"
+                      className="btn-effect-shimmer mt-2 px-4 py-1.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Reset Category Filter</span>
@@ -1274,84 +1230,80 @@ export const GlobalSearchModal: React.FC = () => {
                         key={result.id}
                         onClick={() => result.onSelect()}
                         onMouseEnter={() => setSelectedIndex(index)}
-                        className={`w-full p-3 rounded-2xl transition-all flex items-center justify-between gap-3 cursor-pointer text-left relative overflow-hidden group ${
+                        className={`w-full p-3 rounded-2xl transition-all flex items-center justify-between gap-3 cursor-pointer text-left relative overflow-hidden group border ${
                           isSelected
-                            ? 'bg-gradient-to-r from-[#0F1E38] via-[#142646] to-[#0F1E38] border border-amber-400/60 text-white shadow-xl shadow-amber-500/5'
-                            : 'hover:bg-white/5 border border-white/5 text-slate-300'
+                            ? 'bg-white border-[#4E458E]/45 text-[#18203B] shadow-md'
+                            : 'bg-white/65 hover:bg-white border-[#5C6CA8]/14 text-[#566085]'
                         }`}
                       >
-                        {/* Active Indicator Bar */}
                         {isSelected && (
-                          <div className="absolute left-0 top-0 bottom-0 w-1.5 bg-gradient-to-b from-amber-400 via-yellow-400 to-amber-500" />
+                          <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-[#9CC8EC] via-[#C3B4EE] to-[#F7B89B]" />
                         )}
 
                         <div className="flex items-center gap-3 min-w-0">
-                          {/* Icon / Thumbnail */}
                           {result.image ? (
-                            <div className="w-11 h-11 rounded-xl overflow-hidden border border-white/15 shrink-0 relative">
+                            <div className="w-11 h-11 rounded-xl overflow-hidden border border-[#5C6CA8]/20 shrink-0 relative">
                               <img
                                 src={result.image}
                                 alt={result.title}
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/35 to-transparent" />
                             </div>
                           ) : (
                             <div className={`w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border transition-all ${
-                              isSelected 
-                                ? 'bg-gradient-to-br from-amber-500 to-yellow-500 text-slate-950 border-amber-300 shadow-md' 
-                                : 'bg-[#091120] text-slate-300 border-white/10'
+                              isSelected
+                                ? 'bg-[#EFEAF9] border-[#C3B4EE]'
+                                : 'bg-[#EBF3FC] border-[#5C6CA8]/18'
                             }`}>
                               {result.icon}
                             </div>
                           )}
 
-                          {/* Title & Metadata */}
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <h4 className="font-bold text-xs sm:text-sm text-white truncate group-hover:text-amber-300 transition-colors">
+                              <h4 className="font-semibold text-xs sm:text-sm text-[#18203B] truncate group-hover:text-[#4E458E] transition-colors">
                                 <HighlightMatch text={result.title} query={deferredQuery} />
                               </h4>
                               {result.badge && (
-                                <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border shrink-0 ${result.badgeColor || 'bg-amber-500/10 text-amber-300 border-amber-500/30'}`}>
+                                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border shrink-0 ${result.badgeColor || 'bg-[#EBF3FC] text-[#2B5C8F] border-[#9CC8EC]'}`}>
                                   {result.badge}
                                 </span>
                               )}
                               {result.serviceCategoryLabel && (
-                                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 shrink-0">
+                                <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-[#EFEAF9] text-[#4E458E] border border-[#C3B4EE]/60 shrink-0">
                                   {result.serviceCategoryLabel}
                                 </span>
                               )}
                             </div>
                             {result.subtitle && (
-                              <p className="text-[11px] text-slate-400 line-clamp-1 mt-0.5">
+                              <p className="text-[11px] text-[#566085] line-clamp-1 mt-0.5">
                                 <HighlightMatch text={result.subtitle} query={deferredQuery} />
                               </p>
                             )}
-                            <div className="flex items-center gap-2 mt-1 text-[10px] text-slate-300">
-                              <span className="text-amber-300 font-semibold">{result.categoryLabel}</span>
+                            <div className="flex items-center gap-2 mt-1 text-[10px] text-[#2B5C8F]">
+                              <span className="font-medium">{result.categoryLabel}</span>
                             </div>
                           </div>
                         </div>
 
-                        {/* Right Action Trigger */}
-                        <div className="flex items-center gap-1 shrink-0 text-slate-400">
+                        <div className="flex items-center gap-1 shrink-0 text-[#566085]">
                           {isSelected ? (
-                            <div className="flex items-center gap-1 text-[11px] font-extrabold text-amber-300 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/30">
+                            <div className="flex items-center gap-1 text-[11px] font-semibold text-white bg-gradient-to-r from-[#273668] to-[#4E458E] px-2.5 py-1 rounded-lg">
                               <span>Inspect</span>
                               <CornerDownLeft className="w-3.5 h-3.5" />
                             </div>
                           ) : (
-                            <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
+                            <ChevronRight className="w-4 h-4 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
                           )}
                         </div>
                       </div>
                     );
                   })}
                   {filteredResults.length > visibleResults.length && (
-                    <div className="p-2.5 text-center text-[11px] text-slate-400 bg-white/[0.02] rounded-xl border border-white/5 flex items-center justify-center gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <div className="p-2.5 text-center text-[11px] text-[#566085] bg-white rounded-xl border border-[#5C6CA8]/18 flex items-center justify-center gap-2">
+                      <Sparkles className="w-3.5 h-3.5 text-[#4E458E]" />
                       <span>Showing top 30 of {filteredResults.length} matching records. Type further to pinpoint.</span>
                     </div>
                   )}
@@ -1359,8 +1311,8 @@ export const GlobalSearchModal: React.FC = () => {
               )}
             </div>
 
-            {/* Right Column: 3D Interactive Live Inspector & Preview Panel */}
-            <div className="hidden lg:flex lg:col-span-5 p-4 bg-[#050914]/90 flex-col justify-between overflow-y-auto relative">
+            {/* Right Column: 3D Interactive Live Inspector */}
+            <div className="hidden lg:flex lg:col-span-5 p-4 bg-[#EFEAF9]/55 flex-col justify-between overflow-y-auto relative">
               {activeResult ? (
                 <div
                   ref={previewCardRef}
@@ -1371,55 +1323,52 @@ export const GlobalSearchModal: React.FC = () => {
                     transformStyle: 'preserve-3d',
                     transition: 'transform 0.12s ease-out'
                   }}
-                  className="w-full rounded-2xl bg-gradient-to-b from-[#0C1527] to-[#070D18] border border-amber-400/40 p-5 shadow-2xl relative overflow-hidden flex flex-col justify-between space-y-4"
+                  className="w-full rounded-2xl bg-white border border-[#5C6CA8]/20 p-5 shadow-[0_22px_50px_-20px_rgba(46,62,118,0.28)] relative overflow-hidden flex flex-col justify-between space-y-4 text-[#18203B]"
                 >
-                  {/* Dynamic 3D Specular Sheen Overlay */}
                   <div
                     ref={specularGlowRef}
-                    className="absolute inset-0 pointer-events-none opacity-40 transition-opacity"
+                    className="absolute inset-0 pointer-events-none opacity-75 transition-opacity"
                     style={{
-                      background: 'radial-gradient(circle at 50% 50%, rgba(245, 158, 11, 0.25) 0%, transparent 60%)'
+                      background: 'radial-gradient(circle at 50% 50%, rgba(195, 180, 238, 0.22) 0%, transparent 65%)'
                     }}
                   />
 
-                  {/* Header Badge */}
                   <div className="flex items-center justify-between gap-2 relative z-10">
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-black uppercase px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                      <span className="text-[10px] font-semibold uppercase px-2.5 py-1 rounded-md bg-[#EBF3FC] text-[#2B5C8F] border border-[#9CC8EC]">
                         {activeResult.categoryLabel}
                       </span>
                       {activeResult.badge && (
-                        <span className={`text-[10px] font-black uppercase px-2.5 py-1 rounded-full border ${activeResult.badgeColor || 'bg-white/10 text-white border-white/20'}`}>
+                        <span className={`text-[10px] font-semibold uppercase px-2.5 py-1 rounded-md border ${activeResult.badgeColor || 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]'}`}>
                           {activeResult.badge}
                         </span>
                       )}
                     </div>
-                    <span className="text-[10px] text-slate-300 flex items-center gap-1 font-mono">
-                      <Sparkles className="w-3 h-3 text-amber-400" />
+                    <span className="text-[10px] text-[#566085] flex items-center gap-1 font-mono">
+                      <Sparkles className="w-3 h-3 text-[#B55432]" />
                       3D Preview
                     </span>
                   </div>
 
-                  {/* 1. PREVIEW: CLIENT DETAILS RECORD */}
+                  {/* 1. CLIENT DETAILS */}
                   {activeResult.clientData ? (
                     <div className="space-y-4 relative z-10">
-                      {/* Client Header Card */}
-                      <div className="flex items-center gap-3 p-3 rounded-xl bg-white/5 border border-white/10">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500 to-yellow-500 text-slate-950 font-black text-lg flex items-center justify-center shadow-lg">
+                      <div className="flex items-center gap-3 p-3 rounded-xl bg-[#EBF3FC]/70 border border-[#5C6CA8]/18">
+                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-[#273668] to-[#4E458E] text-white font-bold text-lg flex items-center justify-center">
                           {activeResult.clientData.name.charAt(0)}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <h3 className="text-base font-black text-white truncate font-['Outfit']">
+                          <h3 className="text-base font-bold text-[#18203B] truncate font-['Syne']">
                             {activeResult.clientData.name}
                           </h3>
                           {activeResult.clientData.company && (
-                            <p className="text-xs text-amber-300 flex items-center gap-1">
+                            <p className="text-xs text-[#4E458E] flex items-center gap-1">
                               <Building2 className="w-3 h-3" />
                               <span>{activeResult.clientData.company}</span>
                             </p>
                           )}
                           <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[11px] font-mono font-bold text-slate-300">
+                            <span className="text-[11px] font-mono font-semibold text-[#566085]">
                               {activeResult.clientData.reference}
                             </span>
                             <button
@@ -1428,52 +1377,50 @@ export const GlobalSearchModal: React.FC = () => {
                                 e.stopPropagation();
                                 copyToClipboard(activeResult.clientData!.reference, 'Reference Number');
                               }}
-                              className="p-1 rounded hover:bg-white/10 text-slate-400 hover:text-amber-300 transition-colors"
+                              className="p-1 rounded hover:bg-white text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer"
                               title="Copy Reference"
                             >
-                              <Copy className="w-3 h-3" />
+                              {copiedRef === activeResult.clientData.reference ? <Sparkles className="w-3 h-3 text-[#4E458E]" /> : <Copy className="w-3 h-3" />}
                             </button>
                           </div>
                         </div>
                       </div>
 
-                      {/* Event Key Specs */}
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="p-2.5 rounded-xl bg-[#060B14] border border-white/10 space-y-0.5">
-                          <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Event Date</span>
-                          <span className="font-bold text-white flex items-center gap-1">
-                            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                        <div className="p-2.5 rounded-xl bg-[#EBF3FC]/60 border border-[#5C6CA8]/15 space-y-0.5">
+                          <span className="text-[10px] font-semibold text-[#566085] uppercase tracking-wider block">Event Date</span>
+                          <span className="font-semibold text-[#18203B] flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 text-[#2B5C8F]" />
                             {activeResult.clientData.date}
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-[#060B14] border border-white/10 space-y-0.5">
-                          <span className="text-[10px] font-bold text-slate-300 uppercase tracking-wider block">Venue Location</span>
-                          <span className="font-bold text-white truncate flex items-center gap-1" title={activeResult.clientData.location}>
-                            <MapPin className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                        <div className="p-2.5 rounded-xl bg-[#EFEAF9]/60 border border-[#5C6CA8]/15 space-y-0.5">
+                          <span className="text-[10px] font-semibold text-[#566085] uppercase tracking-wider block">Venue Location</span>
+                          <span className="font-semibold text-[#18203B] truncate flex items-center gap-1" title={activeResult.clientData.location}>
+                            <MapPin className="w-3.5 h-3.5 text-[#B55432] shrink-0" />
                             <span className="truncate">{activeResult.clientData.location}</span>
                           </span>
                         </div>
                       </div>
 
-                      {/* Financial Ledger Balance Bar if available */}
                       {activeResult.clientData.estimatedTotal !== undefined && (
-                        <div className="p-3 rounded-xl bg-[#060B14] border border-amber-500/20 space-y-2">
-                          <div className="flex items-center justify-between text-xs font-bold">
-                            <span className="text-slate-300">Total Quote:</span>
-                            <span className="text-white font-mono">UGX {activeResult.clientData.estimatedTotal.toLocaleString()}</span>
+                        <div className="p-3 rounded-xl bg-[#EBF3FC]/75 border border-[#5C6CA8]/18 space-y-2">
+                          <div className="flex items-center justify-between text-xs font-semibold">
+                            <span className="text-[#566085]">Total Quote:</span>
+                            <span className="text-[#18203B] font-mono">UGX {activeResult.clientData.estimatedTotal.toLocaleString()}</span>
                           </div>
 
-                          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1 border-t border-white/10">
+                          <div className="grid grid-cols-2 gap-2 text-[11px] pt-1.5 border-t border-[#5C6CA8]/15">
                             <div>
-                              <span className="text-slate-300 block">Paid:</span>
-                              <span className="font-bold text-emerald-400 font-mono">
+                              <span className="text-[#566085] block">Paid:</span>
+                              <span className="font-semibold text-[#176443] font-mono">
                                 UGX {(activeResult.clientData.amountPaid || 0).toLocaleString()}
                               </span>
                             </div>
                             <div className="text-right">
-                              <span className="text-slate-300 block">Balance Due:</span>
-                              <span className="font-bold text-amber-300 font-mono">
+                              <span className="text-[#566085] block">Balance Due:</span>
+                              <span className="font-semibold text-[#B55432] font-mono">
                                 UGX {(activeResult.clientData.balanceDue || 0).toLocaleString()}
                               </span>
                             </div>
@@ -1481,22 +1428,20 @@ export const GlobalSearchModal: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Notes / Special Requests */}
                       {activeResult.clientData.notes && (
-                        <div className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300 space-y-1">
-                          <span className="text-[10px] font-bold text-slate-300 uppercase block">Ledger Notes / Needs</span>
-                          <p className="text-[11px] line-clamp-2 text-slate-200">{activeResult.clientData.notes}</p>
+                        <div className="p-2.5 rounded-xl bg-[#FCE4D8]/50 border border-[#F7B89B]/60 text-xs text-[#566085] space-y-1">
+                          <span className="text-[10px] font-semibold text-[#B55432] uppercase block">Ledger Notes / Needs</span>
+                          <p className="text-[11px] line-clamp-2 text-[#566085]">{activeResult.clientData.notes}</p>
                         </div>
                       )}
 
-                      {/* Client Direct Action Quick Triggers */}
                       <div className="grid grid-cols-2 gap-2 pt-1">
                         <a
                           href={`tel:${activeResult.clientData.phone}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md"
+                          className="btn-effect-magnetic-outline py-2.5 px-3 font-semibold text-xs flex items-center justify-center gap-1.5"
                         >
-                          <Phone className="w-3.5 h-3.5" />
+                          <Phone className="w-3.5 h-3.5 text-[#2B5C8F]" />
                           <span>Call Client</span>
                         </a>
 
@@ -1505,7 +1450,7 @@ export const GlobalSearchModal: React.FC = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={(e) => e.stopPropagation()}
-                          className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 transition-colors shadow-md"
+                          className="btn-effect-peach py-2.5 px-3 font-semibold text-xs flex items-center justify-center gap-1.5"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                           <span>WhatsApp</span>
@@ -1513,25 +1458,23 @@ export const GlobalSearchModal: React.FC = () => {
                       </div>
                     </div>
                   ) : activeResult.archiveData ? (
-                    /* 2. PREVIEW: HISTORICAL EVENT ARCHIVE */
                     <div className="space-y-3 relative z-10">
-                      {/* Archive Photo Banner */}
                       {activeResult.archiveData.image && (
-                        <div className="w-full h-36 rounded-xl overflow-hidden border border-amber-400/30 relative shadow-lg">
+                        <div className="w-full h-36 rounded-xl overflow-hidden border border-[#5C6CA8]/20 relative">
                           <img
                             src={activeResult.archiveData.image}
                             alt={activeResult.archiveData.title}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] font-bold text-white">
-                            <span className="bg-black/60 px-2 py-0.5 rounded backdrop-blur-xs flex items-center gap-1">
-                              <MapPin className="w-3 h-3 text-rose-400" />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/75 via-transparent to-transparent" />
+                          <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] font-semibold text-white">
+                            <span className="bg-white/90 text-[#18203B] px-2 py-0.5 rounded flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-[#B55432]" />
                               {activeResult.archiveData.location}
                             </span>
                             {activeResult.archiveData.attendees && (
-                              <span className="bg-amber-500/80 text-slate-950 px-2 py-0.5 rounded font-black">
+                              <span className="bg-[#FCE4D8] text-[#B55432] px-2 py-0.5 rounded font-bold">
                                 {activeResult.archiveData.attendees}
                               </span>
                             )}
@@ -1540,24 +1483,23 @@ export const GlobalSearchModal: React.FC = () => {
                       )}
 
                       <div>
-                        <h3 className="text-base font-black text-white font-['Outfit'] leading-snug">
+                        <h3 className="text-base font-bold text-[#18203B] font-['Syne'] leading-snug">
                           {activeResult.archiveData.title}
                         </h3>
-                        <p className="text-xs text-amber-300 font-semibold mt-0.5">
+                        <p className="text-xs text-[#4E458E] font-medium mt-0.5">
                           Archive Timeline: {activeResult.archiveData.date}
                         </p>
-                        <p className="text-xs text-slate-300 mt-2 leading-relaxed line-clamp-3">
+                        <p className="text-xs text-[#566085] mt-2 leading-relaxed line-clamp-3">
                           {activeResult.archiveData.description}
                         </p>
                       </div>
 
-                      {/* Equipment / Services Deployed in setup */}
                       {activeResult.archiveData.servicesProvided && activeResult.archiveData.servicesProvided.length > 0 && (
-                        <div className="space-y-1 pt-1 border-t border-white/10">
-                          <span className="text-[10px] font-bold text-slate-300 uppercase block">Equipment Rigged &amp; Deployed:</span>
+                        <div className="space-y-1 pt-2 border-t border-[#5C6CA8]/15">
+                          <span className="text-[10px] font-semibold text-[#4E458E] uppercase block">Equipment Rigged &amp; Deployed:</span>
                           <div className="flex flex-wrap gap-1">
                             {activeResult.archiveData.servicesProvided.map((s, idx) => (
-                              <span key={idx} className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-white/10 text-slate-200 border border-white/10">
+                              <span key={idx} className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-[#EBF3FC] text-[#18203B] border border-[#9CC8EC]">
                                 {s}
                               </span>
                             ))}
@@ -1566,34 +1508,33 @@ export const GlobalSearchModal: React.FC = () => {
                       )}
                     </div>
                   ) : activeResult.serviceData ? (
-                    /* 3. PREVIEW: SERVICE CATALOG */
                     <div className="space-y-3 relative z-10">
                       {activeResult.serviceData.image && (
-                        <div className="w-full h-36 rounded-xl overflow-hidden border border-amber-400/30 relative shadow-lg">
+                        <div className="w-full h-36 rounded-xl overflow-hidden border border-[#5C6CA8]/20 relative">
                           <img
                             src={activeResult.serviceData.image}
                             alt={activeResult.serviceData.title}
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover"
                           />
-                          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                          <div className="absolute bottom-2 left-2 text-xs font-bold text-white">
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/75 via-transparent to-transparent" />
+                          <div className="absolute bottom-2 left-2 text-xs font-semibold text-white bg-[#18203B]/55 px-2.5 py-0.5 rounded-full">
                             Capacity: {activeResult.serviceData.capacity || 'All Scales'}
                           </div>
                         </div>
                       )}
 
                       <div>
-                        <h3 className="text-base font-black text-white font-['Outfit']">
+                        <h3 className="text-base font-bold text-[#18203B] font-['Syne']">
                           {activeResult.serviceData.title}
                         </h3>
-                        <p className="text-xs text-amber-300 font-semibold mt-0.5">
+                        <p className="text-xs text-[#566085] mt-0.5">
                           {activeResult.serviceData.tagline}
                         </p>
 
                         {activeResult.serviceData.serviceCategoryLabel && (
                           <div className="mt-2 flex items-center gap-1.5">
-                            <span className="text-[10px] text-slate-400">Category:</span>
+                            <span className="text-[10px] text-[#566085]">Category:</span>
                             <button
                               type="button"
                               onClick={() => {
@@ -1604,7 +1545,7 @@ export const GlobalSearchModal: React.FC = () => {
                                   showToast('Category Filter Applied', `Showing all services in "${activeResult.serviceData.serviceCategoryLabel}"`, 'info');
                                 }
                               }}
-                              className="px-2 py-0.5 rounded-md bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold transition-colors cursor-pointer flex items-center gap-1"
+                              className="px-2 py-0.5 rounded-md bg-[#EFEAF9] hover:bg-[#EBF3FC] text-[#4E458E] border border-[#C3B4EE] text-[10px] font-medium transition-colors cursor-pointer flex items-center gap-1"
                               title="Filter by this service category"
                             >
                               <Tag className="w-2.5 h-2.5" />
@@ -1615,19 +1556,18 @@ export const GlobalSearchModal: React.FC = () => {
                       </div>
 
                       {activeResult.serviceData.basePrice && (
-                        <div className="p-2.5 rounded-xl bg-[#060B14] border border-amber-500/30 flex items-center justify-between text-xs">
-                          <span className="text-slate-300">Starting Rental:</span>
-                          <span className="font-bold text-amber-300 font-mono text-sm">
-                            UGX {activeResult.serviceData.basePrice.toLocaleString()} <span className="text-[10px] text-slate-400 font-normal">{activeResult.serviceData.priceUnit}</span>
+                        <div className="p-2.5 rounded-xl bg-[#EBF3FC] border border-[#9CC8EC] flex items-center justify-between text-xs">
+                          <span className="text-[#566085]">Starting Rental:</span>
+                          <span className="font-bold text-[#2B5C8F] font-mono text-sm">
+                            UGX {activeResult.serviceData.basePrice.toLocaleString()} <span className="text-[10px] text-[#566085] font-normal">{activeResult.serviceData.priceUnit}</span>
                           </span>
                         </div>
                       )}
                     </div>
                   ) : activeResult.inventoryData ? (
-                    /* 4. PREVIEW: INVENTORY STOCK ITEM */
                     <div className="space-y-3 relative z-10">
                       {activeResult.inventoryData.image && (
-                        <div className="w-full h-32 rounded-xl overflow-hidden border border-amber-400/30 relative">
+                        <div className="w-full h-32 rounded-xl overflow-hidden border border-[#5C6CA8]/20 relative">
                           <img
                             src={activeResult.inventoryData.image}
                             alt={activeResult.inventoryData.name}
@@ -1638,83 +1578,80 @@ export const GlobalSearchModal: React.FC = () => {
                       )}
 
                       <div>
-                        <h3 className="text-base font-black text-white font-['Outfit']">
+                        <h3 className="text-base font-bold text-[#18203B] font-['Syne']">
                           {activeResult.inventoryData.name}
                         </h3>
-                        <p className="text-xs text-slate-300 mt-1">
+                        <p className="text-xs text-[#566085] mt-1">
                           {activeResult.inventoryData.specs}
                         </p>
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
-                        <div className="p-2.5 rounded-xl bg-[#060B14] border border-emerald-500/30 space-y-0.5">
-                          <span className="text-[10px] font-bold text-emerald-300 uppercase block">Available Stock</span>
-                          <span className="text-lg font-black text-emerald-400 font-mono">
-                            {activeResult.inventoryData.available} <span className="text-xs font-normal text-slate-400">{activeResult.inventoryData.unit}</span>
+                        <div className="p-2.5 rounded-xl bg-[#EBF3FC] border border-[#9CC8EC] space-y-0.5">
+                          <span className="text-[10px] font-semibold text-[#566085] uppercase block">Available Stock</span>
+                          <span className="text-lg font-bold text-[#2B5C8F] font-mono">
+                            {activeResult.inventoryData.available} <span className="text-xs font-normal text-[#566085]">{activeResult.inventoryData.unit}</span>
                           </span>
                         </div>
 
-                        <div className="p-2.5 rounded-xl bg-[#060B14] border border-white/10 space-y-0.5">
-                          <span className="text-[10px] font-bold text-slate-300 uppercase block">Total Fleet</span>
-                          <span className="text-lg font-black text-white font-mono">
-                            {activeResult.inventoryData.total} <span className="text-xs font-normal text-slate-400">{activeResult.inventoryData.unit}</span>
+                        <div className="p-2.5 rounded-xl bg-[#EFEAF9] border border-[#C3B4EE] space-y-0.5">
+                          <span className="text-[10px] font-semibold text-[#566085] uppercase block">Total Fleet</span>
+                          <span className="text-lg font-bold text-[#4E458E] font-mono">
+                            {activeResult.inventoryData.total} <span className="text-xs font-normal text-[#566085]">{activeResult.inventoryData.unit}</span>
                           </span>
                         </div>
                       </div>
                     </div>
                   ) : (
-                    /* 5. DEFAULT PREVIEW */
                     <div className="space-y-3 relative z-10">
-                      <h3 className="text-base font-black text-white font-['Outfit']">
+                      <h3 className="text-base font-bold text-[#18203B] font-['Syne']">
                         {activeResult.title}
                       </h3>
-                      <p className="text-xs text-slate-300 leading-relaxed">
+                      <p className="text-xs text-[#566085] leading-relaxed">
                         {activeResult.subtitle}
                       </p>
                     </div>
                   )}
 
-                  {/* Bottom Action Button on Preview Card */}
                   <button
                     type="button"
                     onClick={() => activeResult.onSelect()}
-                    className="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg shadow-amber-500/25 transition-all hover:scale-[1.02] cursor-pointer relative z-10"
+                    className="tactile-pill-btn w-full py-3 px-4 text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer relative z-10"
                   >
                     <span>Open &amp; View Record</span>
                     <ArrowUpRight className="w-4 h-4" />
                   </button>
                 </div>
               ) : (
-                <div className="h-full flex flex-col items-center justify-center p-6 text-center text-slate-500 space-y-2">
-                  <Search className="w-8 h-8 opacity-30 text-amber-400" />
+                <div className="h-full flex flex-col items-center justify-center p-6 text-center text-[#566085] space-y-2">
+                  <Search className="w-8 h-8 opacity-40 text-[#4E458E]" />
                   <p className="text-xs">Hover or select any record on the left to preview 3D details</p>
                 </div>
               )}
             </div>
-
           </div>
 
           {/* Footer Shortcuts Navigation Bar */}
-          <div className="p-3 sm:px-5 sm:py-3 bg-[#050914] border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">
+          <div className="p-3 sm:px-5 sm:py-3 bg-[#EBF3FC] border-t border-[#5C6CA8]/15 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#566085]">
             <div className="flex items-center gap-3">
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 font-mono text-[10px] text-amber-300">↑</kbd>
-                <kbd className="px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 font-mono text-[10px] text-amber-300">↓</kbd>
+                <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-[#5C6CA8]/20 font-mono text-[10px] text-[#4E458E]">↑</kbd>
+                <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-[#5C6CA8]/20 font-mono text-[10px] text-[#4E458E]">↓</kbd>
                 <span>navigate</span>
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 font-mono text-[10px] text-amber-300">↵</kbd>
+                <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-[#5C6CA8]/20 font-mono text-[10px] text-[#4E458E]">↵</kbd>
                 <span>open record</span>
               </span>
               <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 rounded-md bg-white/10 border border-white/15 font-mono text-[10px] text-amber-300">ESC</kbd>
+                <kbd className="px-1.5 py-0.5 rounded-md bg-white border border-[#5C6CA8]/20 font-mono text-[10px] text-[#4E458E]">ESC</kbd>
                 <span>dismiss</span>
               </span>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-slate-400">Uganda Logistics Hotline:</span>
-              <a href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`} className="text-amber-300 font-mono font-bold hover:underline">
+              <span className="text-[#566085]">Uganda Logistics Hotline:</span>
+              <a href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`} className="text-[#4E458E] font-mono font-semibold hover:underline">
                 {COMPANY_CONTACT_INFO.phoneDisplay}
               </a>
             </div>

@@ -1,3 +1,16 @@
+import {
+  sblMegaTentImg,
+  kwanjulaRoyalStageImg,
+  sblLedScreenImg,
+  sblBridalDecorImg,
+  eventsCalendarBannerImg,
+  sblHallStageStockImg,
+  sblAboutGardenLightsImg,
+  sblStageBlueTrussImg,
+  bookingBannerBgImg,
+  galleryShowcaseBannerBgImg,
+} from './mockData';
+
 export interface ImagePreset {
   id: string;
   title: string;
@@ -10,61 +23,61 @@ export const CURATED_SERVICE_IMAGE_PRESETS: ImagePreset[] = [
     id: 'tent-clear',
     title: 'Luxury Clear-Span Tent',
     category: 'tents',
-    url: 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&q=80&w=1200',
+    url: sblMegaTentImg,
   },
   {
     id: 'tent-alpine',
     title: 'High-Peak Alpine Marquee',
     category: 'tents',
-    url: 'https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&q=80&w=1200',
+    url: eventsCalendarBannerImg,
   },
   {
     id: 'sound-concert',
     title: 'Line Array Audio Rig',
     category: 'sound-mc',
-    url: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?auto=format&fit=crop&q=80&w=1200',
+    url: sblStageBlueTrussImg,
   },
   {
     id: 'sound-dj',
     title: 'Live DJ & Acoustic Deck',
     category: 'sound-mc',
-    url: 'https://images.unsplash.com/photo-1516873240891-4bf014598ab4?auto=format&fit=crop&q=80&w=1200',
+    url: sblHallStageStockImg,
   },
   {
     id: 'lighting-moving-heads',
     title: 'Beam & Moving Heads Stage',
     category: 'lighting',
-    url: 'https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&q=80&w=1200',
+    url: galleryShowcaseBannerBgImg,
   },
   {
     id: 'lighting-ambient',
     title: 'Warm Ambient Fairy Lighting',
     category: 'lighting',
-    url: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&q=80&w=1200',
+    url: sblAboutGardenLightsImg,
   },
   {
     id: 'screens-led-wall',
     title: 'P2.6 Ultra-HD LED Wall',
     category: 'screens',
-    url: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4?auto=format&fit=crop&q=80&w=1200',
+    url: sblLedScreenImg,
   },
   {
     id: 'production-stage',
-    title: 'Aluminium Truss & Staging',
+    title: 'Royal Stage & Truss Arch',
     category: 'production',
-    url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=1200',
+    url: kwanjulaRoyalStageImg,
   },
   {
     id: 'restroom-luxury',
-    title: 'VIP Mobile Restroom Suite',
+    title: 'VIP Garden Suite Setup',
     category: 'restrooms',
-    url: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&q=80&w=1200',
+    url: sblBridalDecorImg,
   },
   {
     id: 'b2b-warehouse',
     title: 'Wholesale Truss & Equipment',
     category: 'b2b-lending',
-    url: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?auto=format&fit=crop&q=80&w=1200',
+    url: bookingBannerBgImg,
   },
 ];
 

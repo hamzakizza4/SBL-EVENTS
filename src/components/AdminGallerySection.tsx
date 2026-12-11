@@ -1,41 +1,34 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useApp } from '../context/AppContext';
 import { GalleryItem } from '../types';
-import { 
-  Camera, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Film, 
-  MapPin, 
-  Users, 
-  Calendar, 
-  Sparkles, 
-  Check, 
-  X, 
+import {
+  Camera,
+  Plus,
+  Trash2,
+  Edit3,
+  Film,
+  MapPin,
+  Users,
+  Check,
+  X,
   RefreshCw,
   Eye,
-  Layers,
   Image as ImageIcon,
   ChevronLeft,
   ArrowLeft,
   AlertCircle,
   Upload,
-  Flame,
-  ShieldCheck,
-  Star,
   Search,
   Copy,
-  SlidersHorizontal,
-  CheckCircle2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { compressImageFileOrDataUrl } from '../utils/imageOptimizer';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { 
-  QUICK_UGANDAN_LOCATIONS, 
-  QUICK_EQUIPMENT_SUGGESTIONS, 
-  CURATED_SERVICE_IMAGE_PRESETS 
+import { HoldToDeleteButton } from './HoldToDeleteButton';
+import {
+  QUICK_UGANDAN_LOCATIONS,
+  QUICK_EQUIPMENT_SUGGESTIONS,
+  CURATED_SERVICE_IMAGE_PRESETS,
 } from '../data/curatedPresets';
 
 interface AdminGallerySectionProps {
@@ -43,27 +36,26 @@ interface AdminGallerySectionProps {
 }
 
 export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack }) => {
-  const { 
-    galleryItems, 
-    addGalleryItem, 
-    updateGalleryItem, 
-    deleteGalleryItem, 
+  const {
+    galleryItems,
+    addGalleryItem,
+    updateGalleryItem,
+    deleteGalleryItem,
     resetGalleryToDefault,
     currentAdminUser,
-    showToast 
+    showToast,
   } = useApp();
 
-  // Search & Filter State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all');
 
-  // Modal State
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<GalleryItem | null>(null);
   const [itemToDelete, setItemToDelete] = useState<GalleryItem | null>(null);
   const [mobileModalTab, setMobileModalTab] = useState<'form' | 'preview'>('form');
 
-  // Form State
+  const defaultCover = CURATED_SERVICE_IMAGE_PRESETS[0]?.url || '';
+
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState<'weddings' | 'tents' | 'corporate' | 'concerts' | 'cultural'>('weddings');
   const [location, setLocation] = useState('');
@@ -77,24 +69,21 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
   const [servicesInput, setServicesInput] = useState('Alpine Mega Tent, Line Array Audio, VIP Restrooms, Staging');
   const [photosInput, setPhotosInput] = useState('');
 
-  // Upload & Drag State
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Filtered gallery items
   const filteredGalleryItems = galleryItems.filter((item) => {
-    const matchesSearch = 
+    const matchesSearch =
       item.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (item.clientName && item.clientName.toLowerCase().includes(searchQuery.toLowerCase())) ||
-      (item.servicesProvided && item.servicesProvided.some(s => s.toLowerCase().includes(searchQuery.toLowerCase())));
-    
+      (item.servicesProvided && item.servicesProvided.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase())));
+
     const matchesCategory = selectedCategoryFilter === 'all' || item.category === selectedCategoryFilter;
     return matchesSearch && matchesCategory;
   });
 
-  // Handle Cover Photo Upload
   const processImageFile = async (file: File) => {
     if (!file.type.startsWith('image/')) return;
     setIsUploading(true);
@@ -115,9 +104,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
 
   const handleCoverFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      processImageFile(file);
-    }
+    if (file) processImageFile(file);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -125,9 +112,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
     e.preventDefault();
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
-    if (file) {
-      processImageFile(file);
-    }
+    if (file) processImageFile(file);
   };
 
   const resetForm = () => {
@@ -139,7 +124,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
     setDescription('');
     setBadge('Full Production');
     setClientName('');
-    setImageUrl('https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&q=80&w=1200');
+    setImageUrl(defaultCover);
     setVideoUrl('');
     setServicesInput('Clear-Span Mega Tent, Line Array Audio, VIP Restrooms, Staging');
     setPhotosInput('');
@@ -155,7 +140,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
   const openEditModal = (item: GalleryItem) => {
     setEditingItem(item);
     setTitle(item.title);
-    setCategory((item.category as any) || 'weddings');
+    setCategory((item.category as 'weddings' | 'tents' | 'corporate' | 'concerts' | 'cultural') || 'weddings');
     setLocation(item.location);
     setAttendees(item.attendees);
     setDate(item.date);
@@ -170,7 +155,6 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
     setIsAddModalOpen(true);
   };
 
-  // Duplicate / Clone an event showcase item
   const handleDuplicateItem = (item: GalleryItem) => {
     const clonedData = {
       title: `${item.title} (Copy)`,
@@ -198,7 +182,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
       return;
     }
     if (!imageUrl.trim()) {
-      showToast('Validation Error', 'Please provide a cover image URL.', 'warning');
+      showToast('Validation Error', 'Please provide a cover image URL or select a preset.', 'warning');
       return;
     }
 
@@ -242,7 +226,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
   const quickAddEquipment = (eqName: string) => {
     const current = servicesInput
       .split(',')
-      .map(s => s.trim())
+      .map((s) => s.trim())
       .filter(Boolean);
     if (!current.includes(eqName)) {
       setServicesInput([...current, eqName].join(', '));
@@ -252,51 +236,51 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
   return (
     <div className="space-y-6">
       {/* Top Header */}
-      <div className="bg-[#0E1D35] p-5 rounded-2xl border border-white/10 space-y-4">
+      <div className="bg-[#F9FBFF] p-5 sm:p-6 rounded-3xl border border-[#5C6CA8]/20 space-y-4 shadow-[0_18px_40px_-24px_rgba(56,72,128,0.22)]">
         {onBack && (
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-3">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 text-white text-xs sm:text-sm font-semibold border border-white/15 transition-all cursor-pointer group"
+              className="btn-effect-magnetic-outline inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer group whitespace-nowrap"
             >
-              <ArrowLeft className="w-4 h-4 text-amber-400 group-hover:-translate-x-1 transition-transform" />
+              <ArrowLeft className="w-4 h-4 text-[#4E458E] group-hover:-translate-x-1 transition-transform" />
               <span>Back to Overview</span>
             </button>
-            <span className="text-xs text-slate-400 font-mono hidden sm:inline">Admin / Events Done Showcase</span>
+            <span className="text-xs text-[#566085] font-mono hidden sm:inline">Admin / Events Done Showcase</span>
           </div>
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <Camera className="w-5 h-5 text-blue-300" />
-              <h2 className="text-lg font-bold text-white font-['Outfit']">
-                Events Done & Portfolio Showcase
+              <Camera className="w-5 h-5 text-[#4E458E]" />
+              <h2 className="text-lg sm:text-xl font-bold text-[#18203B] font-['Syne'] tracking-[-0.02em]">
+                Events Done &amp; Portfolio Showcase
               </h2>
             </div>
-            <p className="text-xs text-slate-300 mt-1">
-              Cloud-persisted gallery: Show off past setups (Kwanjula, mega weddings, concerts, state galas) with photos and videos.
+            <p className="text-xs text-[#566085] mt-1">
+              Cloud-persisted gallery showcasing Kwanjula ceremonies, mega weddings, concerts, and state galas.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap shrink-0">
             <CloudSyncBadge compact={true} />
 
             <button
               type="button"
               onClick={resetGalleryToDefault}
-              className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors border border-white/15 cursor-pointer"
-              title="Restore official default showcase items"
+              className="btn-effect-glass-3d px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              title="Clear all gallery showcase items"
             >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Reset Defaults</span>
+              <RefreshCw className="w-3.5 h-3.5 text-[#4E458E]" />
+              <span>Clear All</span>
             </button>
 
             <button
               type="button"
               onClick={openCreateModal}
-              className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0E1D35] font-extrabold text-xs flex items-center gap-2 transition-all shadow-md cursor-pointer"
+              className="tactile-pill-btn px-4 py-2 text-xs flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
               <Plus className="w-4 h-4" />
               <span>Post New Event Done</span>
@@ -304,30 +288,28 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
           </div>
         </div>
 
-        {/* Practical Search & Category Filter Toolbar */}
-        <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          {/* Search Box */}
+        {/* Search & Category Filter Toolbar */}
+        <div className="pt-3 border-t border-[#5C6CA8]/14 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3 top-2.5 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 w-4 h-4 text-[#4E458E]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search showcase by title, venue, couple, or gear..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-xl bg-[#071326] border border-white/15 text-white text-xs placeholder-slate-400 focus:outline-hidden focus:border-amber-400"
+              className="w-full pl-9 pr-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-2 text-slate-400 hover:text-white"
+                className="absolute right-2.5 top-2 text-[#566085] hover:text-[#18203B] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </div>
 
-          {/* Category Filter Pills */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
             {[
               { id: 'all', label: 'All' },
@@ -341,10 +323,10 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                 key={cat.id}
                 type="button"
                 onClick={() => setSelectedCategoryFilter(cat.id)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer shrink-0 whitespace-nowrap border ${
                   selectedCategoryFilter === cat.id
-                    ? 'bg-amber-500 text-[#0E1D35] shadow-xs'
-                    : 'bg-white/10 text-slate-300 hover:text-white'
+                    ? 'bg-[#273668] text-white border-[#273668]'
+                    : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
                 }`}
               >
                 {cat.label}
@@ -354,134 +336,82 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
         </div>
       </div>
 
-      {/* Grid of Events Done in Jumia Marketplace Card Style */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {/* Grid of Events Done (Compact 2-at-a-time) */}
+      <div className="max-w-4xl grid grid-cols-2 gap-3 sm:gap-4">
         {filteredGalleryItems.map((item) => (
           <div
             key={item.id}
-            className="bg-white text-slate-900 rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden flex flex-col justify-between group relative"
+            className="bg-[#F9FBFF] text-[#18203B] rounded-2xl border border-[#5C6CA8]/20 hover:border-[#4E458E]/40 shadow-[0_10px_28px_-16px_rgba(56,72,128,0.2)] hover:-translate-y-0.5 transition-all duration-300 overflow-hidden flex flex-col justify-between group relative"
           >
-            {/* Top Jumia Media Showcase */}
-            <div className="relative aspect-[16/10] w-full bg-slate-100 overflow-hidden">
+            <div className="relative h-28 sm:h-36 w-full bg-[#EBF3FC] overflow-hidden">
               <img
                 src={item.image}
                 alt={item.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
               />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/55 via-transparent to-transparent pointer-events-none" />
 
-              {/* Official Blue Badge */}
-              <div className="absolute top-0 left-0 bg-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-br-xl shadow-xs tracking-wider flex items-center gap-1 z-10">
-                <Flame className="w-3 h-3 fill-white" />
-                <span>OFFICIAL SBL</span>
-              </div>
-
-              {/* Badges on Top Right */}
-              <div className="absolute top-2 right-2 flex items-center gap-1.5 z-10">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-black/75 backdrop-blur-xs text-white shadow-xs">
+              <div className="absolute top-2 right-2 flex items-center gap-1 z-10 text-[10px] text-white font-semibold">
+                <span className="bg-[#18203B]/70 px-2 py-0.5 rounded capitalize">
                   {item.category}
                 </span>
-
                 {item.videoUrl && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-600 text-white flex items-center gap-1 shadow-xs">
-                    <Film className="w-3 h-3" />
-                    <span>Video</span>
+                  <span className="bg-[#4E458E]/90 px-1.5 py-0.5 rounded flex items-center gap-0.5">
+                    <Film className="w-2.5 h-2.5" />
                   </span>
                 )}
               </div>
 
-              {/* Attendees Badge */}
-              <div className="absolute bottom-2 right-2 bg-slate-900/80 backdrop-blur-xs text-white text-[10px] font-bold px-2 py-0.5 rounded-md shadow-xs z-10 flex items-center gap-1">
-                <Users className="w-3 h-3 text-blue-400" />
+              <div className="absolute bottom-1.5 left-2 bg-white/92 text-[#18203B] text-[10px] font-semibold px-2 py-0.5 rounded z-10 flex items-center gap-1">
+                <Users className="w-2.5 h-2.5 text-[#4E458E]" />
                 <span>{item.attendees}</span>
               </div>
             </div>
 
-            {/* Info Body */}
-            <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+            <div className="p-3 sm:p-3.5 flex-1 flex flex-col justify-between space-y-2">
               <div>
-                {/* Category & Status */}
-                <div className="flex items-center justify-between gap-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  <span>{item.category} Production</span>
-                  <span className="text-emerald-600 font-bold text-[10px] flex items-center gap-0.5">
-                    <ShieldCheck className="w-3 h-3 text-emerald-600" /> Verified
-                  </span>
-                </div>
-
-                {/* Title */}
-                <h3 className="font-extrabold text-slate-900 text-base leading-snug line-clamp-1 group-hover:text-blue-600 transition-colors">
+                <h3 className="font-extrabold text-[#18203B] text-xs sm:text-sm leading-snug line-clamp-2 group-hover:text-[#4E458E] transition-colors font-['Syne']">
                   {item.title}
                 </h3>
 
-                {/* Location & Client */}
-                <div className="flex items-center justify-between text-xs text-slate-500 mt-1">
-                  <span className="flex items-center gap-1 font-medium truncate max-w-[60%]">
-                    <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                <div className="flex items-center justify-between text-[11px] text-[#566085] mt-1 gap-1">
+                  <span className="flex items-center gap-1 font-medium truncate">
+                    <MapPin className="w-3 h-3 text-[#4E458E] shrink-0" />
                     <span className="truncate">{item.location}</span>
                   </span>
-                  {item.clientName && (
-                    <span className="text-[11px] font-bold text-slate-700 truncate max-w-[40%] text-right">
-                      {item.clientName}
-                    </span>
-                  )}
+                  <span className="text-[10px] text-[#566085] font-mono tabular-nums shrink-0">
+                    {item.date || 'Recent'}
+                  </span>
                 </div>
-
-                {/* Rating Bar */}
-                <div className="flex items-center gap-1.5 mt-2">
-                  <div className="flex items-center text-blue-500 text-xs">
-                    {'★'.repeat(5)}
-                  </div>
-                  <span className="text-[11px] font-bold text-slate-700">5.0</span>
-                  <span className="text-[11px] text-slate-400 font-mono">({item.date || 'Recent'})</span>
-                </div>
-
-                {/* Description */}
-                <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed mt-2">
-                  {item.description}
-                </p>
-
-                {/* Equipment Tags */}
-                {item.servicesProvided && item.servicesProvided.length > 0 && (
-                  <div className="flex flex-wrap gap-1 pt-2">
-                    {item.servicesProvided.slice(0, 3).map((srv, sIdx) => (
-                      <span key={sIdx} className="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md font-medium border border-slate-200">
-                        {srv}
-                      </span>
-                    ))}
-                    {item.servicesProvided.length > 3 && (
-                      <span className="text-[10px] text-slate-400 font-semibold">+{item.servicesProvided.length - 3} more</span>
-                    )}
-                  </div>
-                )}
               </div>
 
-              {/* Action Buttons */}
-              <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
+              <div className="pt-2 border-t border-[#5C6CA8]/14 flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => openEditModal(item)}
-                  className="flex-1 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs py-2 px-3 rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer text-center"
+                  className="flex-1 btn-effect-shimmer font-bold text-[10px] sm:text-[11px] py-1.5 px-2.5 flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                 >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Edit Showcase</span>
+                  <Edit3 className="w-3 h-3" />
+                  <span>Edit</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => handleDuplicateItem(item)}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors border border-slate-200 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[#EBF3FC] hover:bg-[#DCEBF9] text-[#2B5C8F] transition-colors cursor-pointer shrink-0"
                   title="Duplicate / clone this showcase event"
                 >
-                  <Copy className="w-4 h-4" />
+                  <Copy className="w-3.5 h-3.5" />
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setItemToDelete(item)}
-                  className="p-2 rounded-xl bg-slate-100 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors border border-slate-200 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-[#FCE4D8] hover:bg-[#FAD3BE] text-[#B55432] transition-colors cursor-pointer shrink-0"
                   title="Remove from public showcase"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -490,17 +420,19 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
       </div>
 
       {filteredGalleryItems.length === 0 && (
-        <div className="bg-[#0E1D35] p-8 rounded-2xl border border-white/10 text-center space-y-3">
-          <Camera className="w-8 h-8 text-slate-500 mx-auto" />
-          <h4 className="text-white font-bold text-sm">No Showcase Events Found</h4>
-          <p className="text-xs text-slate-400 max-w-sm mx-auto">
-            {searchQuery ? `No events match "${searchQuery}". Try a different keyword.` : 'Start posting completed event setups to build your portfolio.'}
+        <div className="bg-[#F9FBFF] p-8 rounded-3xl border border-[#5C6CA8]/20 text-center space-y-3">
+          <Camera className="w-8 h-8 text-[#4E458E] mx-auto" />
+          <h4 className="text-[#18203B] font-bold text-sm">No Showcase Events Found</h4>
+          <p className="text-xs text-[#566085] max-w-sm mx-auto">
+            {searchQuery
+              ? `No events match "${searchQuery}". Try a different keyword.`
+              : 'Start posting completed event setups to build your portfolio.'}
           </p>
           {searchQuery && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
-              className="text-xs font-bold text-amber-400 hover:underline cursor-pointer"
+              className="text-xs font-bold text-[#4E458E] hover:underline cursor-pointer"
             >
               Clear Search
             </button>
@@ -508,46 +440,42 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
         </div>
       )}
 
-      {/* DUAL-PANE STUDIO MODAL: POST / EDIT EVENT DONE WITH LIVE PREVIEW */}
+      {/* DUAL-PANE STUDIO MODAL */}
       <AnimatePresence>
         {isAddModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/85 backdrop-blur-md overflow-y-auto">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 16 }}
-              className="max-w-5xl w-full rounded-3xl bg-[#0B172B] border border-white/20 text-white shadow-2xl overflow-hidden my-auto flex flex-col max-h-[94vh]"
+              className="max-w-5xl w-full rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/25 text-[#18203B] shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] overflow-hidden my-auto flex flex-col max-h-[94vh]"
             >
-              {/* Header Bar */}
-              <div className="p-4 sm:p-5 border-b border-white/15 bg-[#0F223D] flex items-center justify-between gap-3 shrink-0">
+              <div className="p-4 sm:p-5 border-b border-[#5C6CA8]/14 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8] flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/15 transition-all cursor-pointer group"
+                    className="btn-effect-magnetic-outline inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold cursor-pointer group"
                     title="Back"
                   >
-                    <ChevronLeft className="w-4 h-4 text-amber-400 group-hover:-translate-x-1 transition-transform" />
+                    <ChevronLeft className="w-4 h-4 text-[#4E458E] group-hover:-translate-x-1 transition-transform" />
                     <span>Back</span>
                   </button>
                   <div>
-                    <h3 className="font-extrabold text-base sm:text-lg text-white font-['Outfit']">
+                    <h3 className="font-extrabold text-base sm:text-lg text-[#18203B] font-['Syne'] tracking-[-0.02em]">
                       {editingItem ? 'Edit Event Done' : 'Post New Event Done to Gallery'}
                     </h3>
-                    <p className="text-xs text-slate-300">
-                      Live synchronizing to public portfolio
-                    </p>
+                    <p className="text-xs text-[#566085]">Live synchronizing to public portfolio</p>
                   </div>
                 </div>
 
-                {/* Mobile Tab Toggle */}
                 <div className="flex items-center gap-2">
-                  <div className="lg:hidden flex items-center p-1 bg-[#071326] rounded-xl border border-white/15">
+                  <div className="lg:hidden flex items-center p-1 bg-white/80 rounded-xl border border-[#5C6CA8]/18">
                     <button
                       type="button"
                       onClick={() => setMobileModalTab('form')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                        mobileModalTab === 'form' ? 'bg-amber-500 text-[#0E1D35]' : 'text-slate-300'
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                        mobileModalTab === 'form' ? 'bg-[#273668] text-white' : 'text-[#566085]'
                       }`}
                     >
                       Edit
@@ -555,8 +483,8 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                     <button
                       type="button"
                       onClick={() => setMobileModalTab('preview')}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 ${
-                        mobileModalTab === 'preview' ? 'bg-amber-500 text-[#0E1D35]' : 'text-slate-300'
+                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all flex items-center gap-1 cursor-pointer ${
+                        mobileModalTab === 'preview' ? 'bg-[#273668] text-white' : 'text-[#566085]'
                       }`}
                     >
                       <Eye className="w-3 h-3" />
@@ -565,8 +493,9 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => setIsAddModalOpen(false)}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+                    className="p-2 rounded-xl bg-white/80 hover:bg-white border border-[#5C6CA8]/18 text-[#566085] hover:text-[#18203B] cursor-pointer"
                     title="Close (Esc)"
                   >
                     <X className="w-4 h-4" />
@@ -574,88 +503,73 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                 </div>
               </div>
 
-              {/* Modal Body: Two-Column Studio */}
               <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-0">
-                
-                {/* Left Column: Form Fields */}
                 <form
                   onSubmit={handleSave}
-                  className={`lg:col-span-7 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs border-r border-white/10 bg-[#0A1629] ${
+                  className={`lg:col-span-7 overflow-y-auto p-4 sm:p-6 space-y-4 text-xs border-r border-[#5C6CA8]/14 bg-[#F9FBFF] ${
                     mobileModalTab === 'preview' ? 'hidden lg:block' : 'block'
                   }`}
                 >
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    
-                    {/* Event Title */}
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Event Title *
-                      </label>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="font-semibold text-[#566085]">Event Title *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. Royal Kwanjula Ceremony & Alpine Mega Tent"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs sm:text-sm font-semibold focus:outline-hidden focus:border-amber-400"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs sm:text-sm font-semibold focus:outline-none focus:border-[#4E458E]"
                       />
                     </div>
 
-                    {/* Category */}
                     <div className="space-y-1">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Category *
-                      </label>
+                      <label className="font-semibold text-[#566085]">Category *</label>
                       <select
                         value={category}
-                        onChange={(e) => setCategory(e.target.value as any)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400 cursor-pointer"
+                        onChange={(e) =>
+                          setCategory(e.target.value as 'weddings' | 'tents' | 'corporate' | 'concerts' | 'cultural')
+                        }
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] cursor-pointer"
                       >
-                        <option value="weddings">Weddings & Kwanjula</option>
-                        <option value="tents">Mega Tents & Structures</option>
-                        <option value="corporate">Corporate Galas & Expos</option>
-                        <option value="concerts">Concerts & Festivals</option>
+                        <option value="weddings">Weddings &amp; Kwanjula</option>
+                        <option value="tents">Mega Tents &amp; Structures</option>
+                        <option value="corporate">Corporate Galas &amp; Expos</option>
+                        <option value="concerts">Concerts &amp; Festivals</option>
                         <option value="cultural">Cultural Ceremonies</option>
                       </select>
                     </div>
 
-                    {/* Client / Couple Name */}
                     <div className="space-y-1">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Client / Couple Name
-                      </label>
+                      <label className="font-semibold text-[#566085]">Client / Couple Name</label>
                       <input
                         type="text"
                         placeholder="e.g. Dr. Kato & Florence"
                         value={clientName}
                         onChange={(e) => setClientName(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                       />
                     </div>
 
-                    {/* Location with Quick Chips */}
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Location / Venue
-                      </label>
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="font-semibold text-[#566085]">Location / Venue</label>
                       <input
                         type="text"
                         placeholder="e.g. Masaka Golf Course Arena"
                         value={location}
                         onChange={(e) => setLocation(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400 mb-1"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] mb-1.5"
                       />
-                      {/* Quick Location Chips */}
                       <div className="flex flex-wrap gap-1">
                         {QUICK_UGANDAN_LOCATIONS.map((loc) => (
                           <button
                             key={loc}
                             type="button"
                             onClick={() => setLocation(loc)}
-                            className={`text-[10px] px-2 py-0.5 rounded-md cursor-pointer transition-all ${
+                            className={`text-[11px] px-2 py-0.5 rounded-md cursor-pointer transition-all border ${
                               location === loc
-                                ? 'bg-amber-400 text-[#0E1D35] font-bold'
-                                : 'bg-white/10 text-slate-300 hover:text-white'
+                                ? 'bg-[#273668] text-white border-[#273668] font-bold'
+                                : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
                             }`}
                           >
                             {loc}
@@ -664,17 +578,14 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                       </div>
                     </div>
 
-                    {/* Attendees with Quick Chips */}
                     <div className="space-y-1">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Attendees / Scale
-                      </label>
+                      <label className="font-semibold text-[#566085]">Attendees / Scale</label>
                       <input
                         type="text"
                         placeholder="e.g. 1,200 Guests"
                         value={attendees}
                         onChange={(e) => setAttendees(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400 mb-1"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] mb-1.5"
                       />
                       <div className="flex flex-wrap gap-1">
                         {['300+ Guests', '500+ Guests', '1,200+ Guests', '2,500+ Guests', '5,000+ Stadium'].map((att) => (
@@ -682,8 +593,10 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                             key={att}
                             type="button"
                             onClick={() => setAttendees(att)}
-                            className={`text-[10px] px-1.5 py-0.5 rounded-md cursor-pointer ${
-                              attendees === att ? 'bg-blue-400 text-black font-bold' : 'bg-white/10 text-slate-400 hover:text-white'
+                            className={`text-[11px] px-2 py-0.5 rounded-md cursor-pointer border ${
+                              attendees === att
+                                ? 'bg-[#4E458E] text-white border-[#4E458E] font-bold'
+                                : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/18 hover:text-[#18203B]'
                             }`}
                           >
                             {att}
@@ -692,32 +605,29 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                       </div>
                     </div>
 
-                    {/* Event Date */}
                     <div className="space-y-1">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Event Date / Season
-                      </label>
+                      <label className="font-semibold text-[#566085]">Event Date / Season</label>
                       <input
                         type="text"
                         placeholder="e.g. August 2026"
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                       />
                     </div>
 
                     {/* Cover Photo Upload & Presets */}
-                    <div className="space-y-2 sm:col-span-2 p-3.5 rounded-2xl bg-[#060F1E] border border-white/15">
+                    <div className="space-y-2 md:col-span-2 p-3.5 rounded-2xl bg-[#F4F8FE]">
                       <div className="flex items-center justify-between">
-                        <label className="font-bold uppercase tracking-wider text-slate-200 flex items-center gap-1.5">
-                          <ImageIcon className="w-3.5 h-3.5 text-amber-400" />
+                        <label className="font-bold text-[#18203B] flex items-center gap-1.5">
+                          <ImageIcon className="w-3.5 h-3.5 text-[#4E458E]" />
                           <span>Cover Photo *</span>
                         </label>
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
                           disabled={isUploading}
-                          className="text-[11px] bg-amber-500 hover:bg-amber-400 text-[#0E1D35] px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
+                          className="btn-effect-peach text-xs px-3 py-1 font-bold flex items-center gap-1 cursor-pointer"
                         >
                           <Upload className="w-3 h-3" />
                           <span>{isUploading ? 'Compressing...' : 'Upload File'}</span>
@@ -732,7 +642,6 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                         onChange={handleCoverFileUpload}
                       />
 
-                      {/* Drop Zone / URL Input */}
                       <div
                         onDragOver={(e) => {
                           e.preventDefault();
@@ -740,24 +649,23 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                         }}
                         onDragLeave={() => setIsDragging(false)}
                         onDrop={handleDrop}
-                        className={`p-2.5 rounded-xl border border-dashed transition-all ${
-                          isDragging ? 'border-amber-400 bg-amber-500/10' : 'border-white/20 bg-[#0B1A30]'
+                        className={`p-2 rounded-xl border border-dashed transition-all ${
+                          isDragging ? 'border-[#4E458E] bg-[#EFEAF9]' : 'border-[#5C6CA8]/25 bg-white'
                         }`}
                       >
                         <input
-                          type="url"
+                          type="text"
                           required
-                          placeholder="Paste image URL (https://...) or drop photo file here"
+                          placeholder="Paste image URL or select bundled preset below"
                           value={imageUrl}
                           onChange={(e) => setImageUrl(e.target.value)}
-                          className="w-full px-3 py-1.5 rounded-lg bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400 font-mono"
+                          className="w-full px-3 py-1.5 rounded-lg bg-white text-[#18203B] text-xs focus:outline-none font-mono"
                         />
                       </div>
 
-                      {/* 1-Click Curated Presets */}
                       <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                          1-Click Instant Photo Presets:
+                        <span className="text-[11px] font-semibold text-[#566085] block mb-1">
+                          1-Click Bundled Photo Presets:
                         </span>
                         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
                           {CURATED_SERVICE_IMAGE_PRESETS.slice(0, 6).map((preset) => (
@@ -765,8 +673,10 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                               key={preset.id}
                               type="button"
                               onClick={() => setImageUrl(preset.url)}
-                              className={`shrink-0 p-1 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
-                                imageUrl === preset.url ? 'border-amber-400 bg-amber-500/20' : 'border-white/10 bg-[#071326]'
+                              className={`shrink-0 p-1.5 rounded-xl border flex items-center gap-1.5 transition-all cursor-pointer ${
+                                imageUrl === preset.url
+                                  ? 'border-[#4E458E] bg-[#EFEAF9] text-[#18203B]'
+                                  : 'border-[#5C6CA8]/18 bg-white text-[#18203B]'
                               }`}
                             >
                               <img
@@ -775,24 +685,21 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                                 className="w-7 h-7 rounded-lg object-cover"
                                 referrerPolicy="no-referrer"
                               />
-                              <span className="text-[10px] font-bold text-white max-w-[80px] truncate">{preset.title}</span>
+                              <span className="text-[11px] font-semibold max-w-[85px] truncate">{preset.title}</span>
                             </button>
                           ))}
                         </div>
                       </div>
                     </div>
 
-                    {/* Equipment Deployed with Quick Chips */}
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Equipment Deployed (Comma separated)
-                      </label>
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="font-semibold text-[#566085]">Equipment Deployed (Comma separated)</label>
                       <input
                         type="text"
                         placeholder="Mega Tent, LED Screens, Line Array Sound, Luxury Restrooms"
                         value={servicesInput}
                         onChange={(e) => setServicesInput(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400 mb-1"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] mb-1.5"
                       />
                       <div className="flex flex-wrap gap-1">
                         {QUICK_EQUIPMENT_SUGGESTIONS.map((eq) => (
@@ -800,56 +707,49 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                             key={eq}
                             type="button"
                             onClick={() => quickAddEquipment(eq)}
-                            className="text-[10px] px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer flex items-center gap-1"
+                            className="text-[11px] px-2 py-0.5 rounded-md bg-[#F4F8FE] hover:bg-[#EFEAF9] text-[#566085] hover:text-[#18203B] border border-[#5C6CA8]/18 cursor-pointer flex items-center gap-1"
                           >
-                            <Plus className="w-2.5 h-2.5 text-amber-400" />
+                            <Plus className="w-2.5 h-2.5 text-[#4E458E]" />
                             <span>{eq}</span>
                           </button>
                         ))}
                       </div>
                     </div>
 
-                    {/* Description */}
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Event Description / Technical Highlights
-                      </label>
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="font-semibold text-[#566085]">Event Description / Highlights</label>
                       <textarea
                         rows={3}
                         placeholder="Describe the venue staging, audio clarity, and marquee rigging..."
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                       />
                     </div>
 
-                    {/* Video / TikTok URL */}
-                    <div className="space-y-1 sm:col-span-2">
-                      <label className="font-bold uppercase tracking-wider text-slate-300">
-                        Video / TikTok URL (Optional)
-                      </label>
+                    <div className="space-y-1 md:col-span-2">
+                      <label className="font-semibold text-[#566085]">Video / TikTok URL (Optional)</label>
                       <input
                         type="url"
-                        placeholder="https://www.tiktok.com/@sblofficial92/..."
+                        placeholder="https://www.tiktok.com/@sbleventsug/..."
                         value={videoUrl}
                         onChange={(e) => setVideoUrl(e.target.value)}
-                        className="w-full px-3.5 py-2 rounded-xl bg-[#060F1E] border border-white/20 text-white text-xs focus:outline-hidden focus:border-amber-400"
+                        className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                       />
                     </div>
                   </div>
 
-                  {/* Submit Button */}
-                  <div className="pt-4 border-t border-white/15 flex items-center justify-between gap-3">
+                  <div className="pt-4 border-t border-[#5C6CA8]/14 flex items-center justify-between gap-3">
                     <button
                       type="button"
                       onClick={() => setIsAddModalOpen(false)}
-                      className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs cursor-pointer"
+                      className="btn-effect-magnetic-outline py-2.5 px-4 font-semibold text-xs cursor-pointer whitespace-nowrap"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="py-2.5 px-6 rounded-xl bg-amber-500 hover:bg-amber-400 text-[#0E1D35] font-extrabold text-xs sm:text-sm shadow-md transition-all cursor-pointer flex items-center gap-1.5"
+                      className="tactile-pill-btn py-2.5 px-6 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
                       <Check className="w-4 h-4" />
                       <span>{editingItem ? 'Save Changes' : 'Publish Showcase'}</span>
@@ -857,106 +757,92 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                   </div>
                 </form>
 
-                {/* Right Column: Live Showcase Card Preview */}
-                <div className={`lg:col-span-5 bg-[#071120] p-4 sm:p-5 flex flex-col justify-between overflow-y-auto ${
-                  mobileModalTab === 'form' ? 'hidden lg:flex' : 'flex'
-                }`}>
+                {/* Right Column: Live Preview */}
+                <div
+                  className={`lg:col-span-5 bg-[#F4F8FE] p-4 sm:p-5 flex flex-col justify-between overflow-y-auto ${
+                    mobileModalTab === 'form' ? 'hidden lg:flex' : 'flex'
+                  }`}
+                >
                   <div>
                     <div className="flex items-center justify-between mb-3">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                        <Eye className="w-3.5 h-3.5 text-amber-400" />
+                      <span className="text-xs font-bold text-[#4E458E] flex items-center gap-1.5">
+                        <Eye className="w-3.5 h-3.5" />
                         <span>Live Showcase Card Preview</span>
                       </span>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30 font-mono">
-                        Live Preview
-                      </span>
+                      <span className="text-[11px] font-mono text-[#2B5C8F]">Live Preview</span>
                     </div>
 
-                    {/* Preview Card */}
-                    <div className="bg-white text-slate-900 rounded-2xl border border-slate-200 overflow-hidden shadow-xl">
-                      <div className="relative aspect-[16/10] bg-slate-100 overflow-hidden">
-                        <img
-                          src={imageUrl || 'https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&q=80&w=1200'}
-                          alt={title || 'Event Preview'}
-                          className="w-full h-full object-cover"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="absolute top-0 left-0 bg-blue-600 text-white text-[10px] font-black uppercase px-2.5 py-1 rounded-br-xl shadow-xs">
-                          OFFICIAL SBL
+                    <div className="bg-white text-[#18203B] rounded-2xl border border-[#5C6CA8]/20 overflow-hidden shadow-sm">
+                      <div className="relative aspect-[16/10] bg-[#EBF3FC] overflow-hidden">
+                        {imageUrl ? (
+                          <img
+                            src={imageUrl}
+                            alt={title || 'Event Preview'}
+                            className="w-full h-full object-cover"
+                            referrerPolicy="no-referrer"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-xs text-[#566085]">
+                            Select a cover image
+                          </div>
+                        )}
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/65 via-transparent to-transparent pointer-events-none" />
+                        <div className="absolute top-2.5 left-3 text-white text-[11px] font-bold uppercase tracking-wider">
+                          Official SBL
                         </div>
-                        <div className="absolute top-2 right-2 flex items-center gap-1">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-black/75 text-white">
-                            {category}
-                          </span>
-                          {videoUrl && (
-                            <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-600 text-white">
-                              Video
-                            </span>
-                          )}
-                        </div>
-                        <div className="absolute bottom-2 right-2 bg-slate-900/80 text-white text-[10px] font-bold px-2 py-0.5 rounded-md flex items-center gap-1">
-                          <Users className="w-3 h-3 text-blue-400" />
+                        <div className="absolute bottom-2.5 left-3 bg-white/90 text-[#18203B] text-xs font-semibold px-2 py-0.5 rounded-md flex items-center gap-1">
+                          <Users className="w-3 h-3 text-[#4E458E]" />
                           <span>{attendees || '500+ Guests'}</span>
                         </div>
                       </div>
 
-                      <div className="p-3.5 space-y-2">
-                        <h4 className="font-extrabold text-slate-900 text-sm line-clamp-1">
+                      <div className="p-4 space-y-2">
+                        <h4 className="font-extrabold text-[#18203B] text-sm line-clamp-1">
                           {title || 'Event Title Preview'}
                         </h4>
-                        <div className="flex items-center justify-between text-xs text-slate-500">
+                        <div className="flex items-center justify-between text-xs text-[#566085]">
                           <span className="flex items-center gap-1 font-medium truncate max-w-[65%]">
-                            <MapPin className="w-3 h-3 text-blue-600 shrink-0" />
+                            <MapPin className="w-3 h-3 text-[#4E458E] shrink-0" />
                             <span className="truncate">{location || 'Masaka Arena'}</span>
                           </span>
                           {clientName && (
-                            <span className="text-[10px] font-bold text-slate-700 truncate max-w-[35%]">
+                            <span className="text-xs font-semibold text-[#18203B] truncate max-w-[35%]">
                               {clientName}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-600 line-clamp-2">
+                        <p className="text-xs text-[#566085] line-clamp-2">
                           {description || 'Event description will display here...'}
                         </p>
-                        {servicesInput && (
-                          <div className="flex flex-wrap gap-1 pt-1">
-                            {servicesInput.split(',').slice(0, 3).map((s, i) => (
-                              <span key={i} className="text-[9px] bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded-md border border-slate-200">
-                                {s.trim()}
-                              </span>
-                            ))}
-                          </div>
-                        )}
                       </div>
                     </div>
                   </div>
 
-                  <div className="mt-4 p-3 rounded-xl bg-white/5 border border-white/10 text-[11px] text-slate-300">
-                    <span className="font-bold text-white block mb-0.5">Cloud Persistence:</span>
-                    Saved showcase events are published live to the visitor gallery and backed up to Firestore.
+                  <div className="mt-4 p-3.5 rounded-xl bg-white border border-[#5C6CA8]/16 text-xs text-[#566085]">
+                    <span className="font-bold text-[#18203B] block mb-0.5">Cloud Persistence</span>
+                    Saved showcase events publish live to the visitor gallery and sync to Cloud Firestore.
                   </div>
                 </div>
-
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* Delete Confirmation Modal */}
+      {/* Delete Confirmation Modal (Hold-to-Delete) */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="max-w-md w-full rounded-2xl p-6 border border-red-500/30 bg-[#132644] text-white space-y-4 shadow-2xl">
-            <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 border border-red-400/30 flex items-center justify-center mx-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md">
+          <div className="max-w-md w-full rounded-3xl p-6 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)]">
+            <div className="w-12 h-12 rounded-full bg-[#FCE4D8] text-[#B55432] flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
 
             <div className="text-center space-y-2">
-              <h3 className="text-lg font-bold text-white font-['Outfit']">
+              <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">
                 Delete Showcase Event?
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Are you sure you want to remove <strong className="text-white">"{itemToDelete.title}"</strong> from the public gallery showcase? This action cannot be undone.
+              <p className="text-xs text-[#566085] leading-relaxed">
+                Press and hold below to remove <strong className="text-[#18203B]">"{itemToDelete.title}"</strong> from the public gallery showcase.
               </p>
             </div>
 
@@ -964,21 +850,21 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
               <button
                 type="button"
                 onClick={() => setItemToDelete(null)}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-colors cursor-pointer"
+                className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
               >
-                Cancel & Keep
+                Cancel &amp; Keep
               </button>
-              <button
-                type="button"
-                onClick={() => {
+              <HoldToDeleteButton
+                onConfirmDelete={() => {
                   deleteGalleryItem(itemToDelete.id);
-                  setItemToDelete(null);
                   showToast('Gallery Item Deleted', `Removed "${itemToDelete.title}" from showcase.`, 'info');
+                  setItemToDelete(null);
                 }}
-                className="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs transition-colors cursor-pointer shadow-lg"
-              >
-                Yes, Delete Event
-              </button>
+                holdDurationMs={1100}
+                idleLabel="Hold to Delete Event"
+                holdingLabel="Removing"
+                variant="danger"
+              />
             </div>
           </div>
         </div>

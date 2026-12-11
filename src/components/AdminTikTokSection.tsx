@@ -2,56 +2,47 @@ import React, { useState } from 'react';
 import { useAdminContentSync } from '../context/AdminContentSyncContext';
 import { useApp } from '../context/AppContext';
 import { VideoReel, TikTokSectionConfig } from '../types';
-import { 
-  Film, 
-  Sparkles, 
-  ExternalLink, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Play, 
-  Eye, 
-  Check, 
-  RotateCcw, 
-  Save, 
-  Radio, 
-  Flame, 
-  Share2, 
-  Tag, 
+import {
+  Film,
+  Sparkles,
+  ExternalLink,
+  Plus,
+  Trash2,
+  Edit3,
+  Play,
+  RotateCcw,
+  Save,
+  Flame,
   X,
-  AlertCircle,
-  Video,
-  Clock,
-  Heart
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ImageWithSkeleton } from './ImageWithSkeleton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { CURATED_SERVICE_IMAGE_PRESETS } from '../data/curatedPresets';
 
 export const AdminTikTokSection: React.FC = () => {
-  const { 
-    videoReels, 
-    tiktokConfig, 
-    addVideoReel, 
-    updateVideoReel, 
-    deleteVideoReel, 
+  const {
+    videoReels,
+    tiktokConfig,
+    addVideoReel,
+    updateVideoReel,
+    deleteVideoReel,
     resetVideoReelsToDefault,
     updateTikTokConfig,
     resetTikTokConfigToDefault,
-    isSyncing 
   } = useAdminContentSync();
 
   const { showToast } = useApp();
 
-  // Local state for Section Settings editing
   const [configForm, setConfigForm] = useState<TikTokSectionConfig>(tiktokConfig);
   const [isConfigDirty, setIsConfigDirty] = useState(false);
   const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [confirmResetConfig, setConfirmResetConfig] = useState(false);
+  const [confirmResetReels, setConfirmResetReels] = useState(false);
 
-  // Filter and Search for Reels
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  // Modal states
   const [isAddEditModalOpen, setIsAddEditModalOpen] = useState(false);
   const [editingReel, setEditingReel] = useState<VideoReel | null>(null);
   const [reelForm, setReelForm] = useState<Partial<VideoReel>>({
@@ -65,19 +56,20 @@ export const AdminTikTokSection: React.FC = () => {
     badge: 'Trending Live',
     tiktokHandle: '@sbleventsug',
     description: '',
-    audioTranscriptNotes: ''
+    audioTranscriptNotes: '',
   });
 
   const [deleteTargetReel, setDeleteTargetReel] = useState<VideoReel | null>(null);
   const [previewReel, setPreviewReel] = useState<VideoReel | null>(null);
 
-  // Sync config form with state changes from context
   React.useEffect(() => {
     setConfigForm(tiktokConfig);
     setIsConfigDirty(false);
   }, [tiktokConfig]);
 
-  const handleConfigChange = (field: keyof TikTokSectionConfig, value: any) => {
+  const defaultThumb = CURATED_SERVICE_IMAGE_PRESETS[0]?.url || '';
+
+  const handleConfigChange = (field: keyof TikTokSectionConfig, value: string | boolean) => {
     setConfigForm((prev) => ({ ...prev, [field]: value }));
     setIsConfigDirty(true);
   };
@@ -89,7 +81,7 @@ export const AdminTikTokSection: React.FC = () => {
       await updateTikTokConfig(configForm);
       setIsConfigDirty(false);
       showToast('TikTok Hub Saved', 'Live showcase configuration updated and synchronized.', 'success');
-    } catch (err) {
+    } catch {
       showToast('Error', 'Failed to save TikTok section settings.', 'error');
     } finally {
       setIsSavingConfig(false);
@@ -97,10 +89,14 @@ export const AdminTikTokSection: React.FC = () => {
   };
 
   const handleResetConfig = async () => {
-    if (window.confirm('Reset TikTok Section title, subtitle, and badges back to original defaults?')) {
-      await resetTikTokConfigToDefault();
-      showToast('Defaults Restored', 'TikTok showcase content reset to factory defaults.', 'info');
+    if (!confirmResetConfig) {
+      setConfirmResetConfig(true);
+      setTimeout(() => setConfirmResetConfig(false), 3500);
+      return;
     }
+    setConfirmResetConfig(false);
+    await resetTikTokConfigToDefault();
+    showToast('Defaults Restored', 'TikTok showcase content reset to defaults.', 'info');
   };
 
   const openAddReelModal = () => {
@@ -108,7 +104,7 @@ export const AdminTikTokSection: React.FC = () => {
     setReelForm({
       title: '',
       category: 'Dome Tents',
-      thumbnail: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80',
+      thumbnail: defaultThumb,
       videoUrl: configForm.profileUrl || 'https://www.tiktok.com/@sbleventsug',
       duration: '0:45',
       viewsCount: '10.5K',
@@ -116,7 +112,7 @@ export const AdminTikTokSection: React.FC = () => {
       badge: 'Uganda Rigging',
       tiktokHandle: configForm.tiktokHandle || '@sbleventsug',
       description: '',
-      audioTranscriptNotes: ''
+      audioTranscriptNotes: '',
     });
     setIsAddEditModalOpen(true);
   };
@@ -142,7 +138,7 @@ export const AdminTikTokSection: React.FC = () => {
         await addVideoReel({
           title: reelForm.title || 'SBL Event Live Highlight',
           category: reelForm.category || 'Dome Tents',
-          thumbnail: reelForm.thumbnail || 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80',
+          thumbnail: reelForm.thumbnail || defaultThumb,
           videoUrl: reelForm.videoUrl || configForm.profileUrl || configForm.tiktokUrl,
           tiktokUrl: reelForm.tiktokUrl || reelForm.videoUrl || configForm.tiktokUrl || 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/',
           duration: reelForm.duration || '0:30',
@@ -154,12 +150,12 @@ export const AdminTikTokSection: React.FC = () => {
           location: reelForm.location || 'Masaka & Lwengo Depot, Uganda',
           equipmentHighlights: reelForm.equipmentHighlights || ['Mega Tent Rigging', 'Line Array Sound', 'Moving Beams'],
           description: reelForm.description || '',
-          audioTranscriptNotes: reelForm.audioTranscriptNotes || ''
+          audioTranscriptNotes: reelForm.audioTranscriptNotes || '',
         });
         showToast('Video Reel Created', 'New TikTok clip added to the live showcase.', 'success');
       }
       setIsAddEditModalOpen(false);
-    } catch (err) {
+    } catch {
       showToast('Save Error', 'Failed to save video reel.', 'error');
     }
   };
@@ -170,22 +166,26 @@ export const AdminTikTokSection: React.FC = () => {
       await deleteVideoReel(deleteTargetReel.id);
       showToast('Reel Removed', `"${deleteTargetReel.title}" deleted from TikTok hub.`, 'warning');
       setDeleteTargetReel(null);
-    } catch (err) {
+    } catch {
       showToast('Delete Error', 'Failed to remove reel.', 'error');
     }
   };
 
   const handleResetReels = async () => {
-    if (window.confirm('Reset all TikTok video reels back to initial Ugandan event showcase reels?')) {
-      await resetVideoReelsToDefault();
-      showToast('Reels Reset', 'Original showcase video reels restored.', 'info');
+    if (!confirmResetReels) {
+      setConfirmResetReels(true);
+      setTimeout(() => setConfirmResetReels(false), 3500);
+      return;
     }
+    setConfirmResetReels(false);
+    await resetVideoReelsToDefault();
+    showToast('Reels Cleared', 'All showcase video reels have been cleared.', 'info');
   };
 
   const categories = ['all', ...Array.from(new Set(videoReels.map((r) => r.category || 'General')))];
 
   const filteredReels = videoReels.filter((reel) => {
-    const matchesSearch = 
+    const matchesSearch =
       reel.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (reel.description && reel.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (reel.category && reel.category.toLowerCase().includes(searchQuery.toLowerCase()));
@@ -194,27 +194,27 @@ export const AdminTikTokSection: React.FC = () => {
   });
 
   return (
-    <div className="space-y-8 text-white">
+    <div className="space-y-8 text-[#18203B]">
       {/* SECTION HEADER */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-[#132644] border border-white/15 shadow-xl">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 p-6 sm:p-8 rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/20 shadow-[0_18px_40px_-24px_rgba(56,72,128,0.24)]">
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-xs font-bold">
-            <Film className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Editable TikTok Live Hub & Reels</span>
+          <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4E458E]">
+            <Film className="w-4 h-4" />
+            <span>Editable TikTok Live Hub &amp; Reels</span>
           </div>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-['Outfit']">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#18203B] tracking-[-0.03em] font-['Syne']">
             "Experience SBL Live on TikTok" Manager
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
-            Customize the live TikTok showcase section on the homepage. Edit titles, badge text, follower counters, profile links, and manage all showcase video reels with instant cloud synchronization.
+          <p className="text-xs sm:text-sm text-[#566085] max-w-2xl leading-relaxed">
+            Customize the live TikTok showcase section on the homepage. Edit titles, badge text, counters, profile links, and video reels.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={openAddReelModal}
-            className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] text-xs sm:text-sm font-bold shadow-md transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"
+            className="tactile-pill-btn px-4 py-2.5 text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
             <span>Add New Reel</span>
@@ -223,18 +223,20 @@ export const AdminTikTokSection: React.FC = () => {
           <button
             type="button"
             onClick={handleResetReels}
-            className="px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 border border-white/20 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer"
-            title="Reset video reels to original factory defaults"
+            className={`px-3.5 py-2.5 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
+              confirmResetReels ? 'btn-effect-peach' : 'btn-effect-glass-3d'
+            }`}
+            title="Clear all video reels"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Reset Reels</span>
+            <RotateCcw className="w-3.5 h-3.5 text-[#4E458E]" />
+            <span>{confirmResetReels ? 'Click Again to Clear' : 'Clear Reels'}</span>
           </button>
 
           <a
             href={configForm.profileUrl || 'https://www.tiktok.com/@sbleventsug'}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3.5 py-2.5 rounded-xl bg-pink-600/30 hover:bg-pink-600/40 text-pink-200 border border-pink-400/40 text-xs font-bold transition-all flex items-center gap-1.5"
+            className="btn-effect-magnetic-outline px-3.5 py-2.5 text-[#4E458E] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
           >
             <span>Live Profile</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -243,18 +245,18 @@ export const AdminTikTokSection: React.FC = () => {
       </div>
 
       {/* SECTION 1: SECTION COPY & CONFIGURATION EDITOR */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-[#0E1D35] border border-white/15 space-y-6 shadow-xl">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 flex-wrap gap-3">
+      <div className="p-6 sm:p-8 rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/20 space-y-6">
+        <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-4 flex-wrap gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#EFEAF9] text-[#4E458E] flex items-center justify-center">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base sm:text-lg font-extrabold text-white">
+              <h3 className="text-base sm:text-lg font-extrabold text-[#18203B] font-['Syne'] tracking-[-0.02em]">
                 Homepage Showcase Settings
               </h3>
-              <p className="text-xs text-slate-300">
-                These controls edit the headlines, badges, and links displayed directly to visitors.
+              <p className="text-xs text-[#566085]">
+                Updates headlines, badges, and links shown directly to visitors.
               </p>
             </div>
           </div>
@@ -263,18 +265,16 @@ export const AdminTikTokSection: React.FC = () => {
             <button
               type="button"
               onClick={handleResetConfig}
-              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 text-xs font-semibold cursor-pointer transition-colors"
+              className="btn-effect-magnetic-outline px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              Reset Copy Defaults
+              {confirmResetConfig ? 'Confirm Reset Defaults?' : 'Reset Copy Defaults'}
             </button>
             <button
               type="button"
               onClick={() => handleSaveConfig()}
               disabled={!isConfigDirty && !isSavingConfig}
-              className={`px-4 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer shadow-md ${
-                isConfigDirty
-                  ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 font-black ring-2 ring-amber-300/50 active:scale-95'
-                  : 'bg-emerald-600 text-white opacity-80'
+              className={`px-4 py-1.5 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap ${
+                isConfigDirty ? 'btn-effect-shimmer' : 'btn-effect-glass-3d opacity-60'
               }`}
             >
               <Save className="w-3.5 h-3.5" />
@@ -284,52 +284,48 @@ export const AdminTikTokSection: React.FC = () => {
         </div>
 
         <form onSubmit={handleSaveConfig} className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Main Title */}
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+            <label className="text-xs font-semibold text-[#566085] flex items-center justify-between">
               <span>Section Main Title</span>
-              <span className="text-[10px] text-slate-400 font-mono">Displayed as H2 headline</span>
+              <span className="text-[11px] font-mono">Displayed as H2 headline</span>
             </label>
             <input
               type="text"
               value={configForm.title}
               onChange={(e) => handleConfigChange('title', e.target.value)}
               placeholder="Experience SBL Live on TikTok"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-sm font-semibold focus:outline-none focus:border-cyan-400"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-sm font-semibold focus:outline-none focus:border-[#4E458E]"
             />
           </div>
 
-          {/* Subtitle / Description */}
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-xs font-bold text-slate-300">
-              Section Subtitle & Highlights Description
+            <label className="text-xs font-semibold text-[#566085]">
+              Section Subtitle &amp; Highlights Description
             </label>
             <textarea
               rows={2}
               value={configForm.subtitle}
               onChange={(e) => handleConfigChange('subtitle', e.target.value)}
               placeholder="Watch real live setups in Masaka, Lwengo & across Uganda..."
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs sm:text-sm font-medium focus:outline-none focus:border-cyan-400"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs sm:text-sm font-medium focus:outline-none focus:border-[#4E458E]"
             />
           </div>
 
-          {/* Badge Label */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-xs font-semibold text-[#566085]">
               Badge Label Text
             </label>
             <input
               type="text"
               value={configForm.badgeText || ''}
               onChange={(e) => handleConfigChange('badgeText', e.target.value)}
-              placeholder="Official TikTok Hub • 70,000+ Impressions"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-medium focus:outline-none focus:border-cyan-400"
+              placeholder="Official TikTok Hub · 70,000+ Impressions"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E]"
             />
           </div>
 
-          {/* TikTok Handle */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-xs font-semibold text-[#566085]">
               TikTok Handle
             </label>
             <input
@@ -337,28 +333,26 @@ export const AdminTikTokSection: React.FC = () => {
               value={configForm.tiktokHandle}
               onChange={(e) => handleConfigChange('tiktokHandle', e.target.value)}
               placeholder="@sbleventsug"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-medium focus:outline-none focus:border-cyan-400 font-mono"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E] font-mono"
             />
           </div>
 
-          {/* TikTok Profile URL */}
           <div className="space-y-1.5 md:col-span-2">
-            <label className="text-xs font-bold text-slate-300 flex items-center justify-between">
+            <label className="text-xs font-semibold text-[#566085] flex items-center justify-between">
               <span>Official TikTok Link / Profile URL</span>
-              <span className="text-[10px] text-slate-400 font-mono">Visitors will jump here when clicking "Visit"</span>
+              <span className="text-[11px] font-mono">Destination link</span>
             </label>
             <input
               type="url"
               value={configForm.profileUrl}
               onChange={(e) => handleConfigChange('profileUrl', e.target.value)}
               placeholder="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-medium focus:outline-none focus:border-cyan-400 font-mono"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E] font-mono"
             />
           </div>
 
-          {/* Stats: Followers & Likes */}
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-xs font-semibold text-[#566085]">
               Followers Counter Label
             </label>
             <input
@@ -366,12 +360,12 @@ export const AdminTikTokSection: React.FC = () => {
               value={configForm.followersCount || ''}
               onChange={(e) => handleConfigChange('followersCount', e.target.value)}
               placeholder="48.5K+ Followers"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-medium focus:outline-none focus:border-cyan-400"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E]"
             />
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-300">
+            <label className="text-xs font-semibold text-[#566085]">
               Likes Counter Label
             </label>
             <input
@@ -379,31 +373,25 @@ export const AdminTikTokSection: React.FC = () => {
               value={configForm.likesCount || ''}
               onChange={(e) => handleConfigChange('likesCount', e.target.value)}
               placeholder="340K+ Likes"
-              className="w-full px-4 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-medium focus:outline-none focus:border-cyan-400"
+              className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E]"
             />
           </div>
 
-          {/* Live Now Toggle */}
-          <div className="p-4 rounded-2xl bg-[#132644] border border-white/10 flex items-center justify-between md:col-span-2">
-            <div className="flex items-center gap-3">
-              <div className={`w-3.5 h-3.5 rounded-full ${configForm.isLiveNow ? 'bg-rose-500 animate-ping' : 'bg-slate-500'}`} />
-              <div>
-                <span className="text-xs font-bold text-white block">
-                  Broadcast "Live Now on TikTok" Status Badge
-                </span>
-                <span className="text-[11px] text-slate-300">
-                  Activates glowing red live broadcast indicator on the homepage when crews are streaming from events.
-                </span>
-              </div>
+          <div className="p-4 rounded-2xl bg-[#F4F8FE] flex items-center justify-between md:col-span-2 gap-3">
+            <div>
+              <span className="text-xs font-bold text-[#18203B] block">
+                Broadcast "Live Now on TikTok" Status Badge
+              </span>
+              <span className="text-[11px] text-[#566085]">
+                Activates the live broadcast indicator on the homepage when crews are streaming.
+              </span>
             </div>
 
             <button
               type="button"
               onClick={() => handleConfigChange('isLiveNow', !configForm.isLiveNow)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                configForm.isLiveNow
-                  ? 'bg-rose-600 text-white shadow-md'
-                  : 'bg-white/10 text-slate-400 hover:text-white'
+              className={`px-4 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap shrink-0 ${
+                configForm.isLiveNow ? 'btn-effect-peach' : 'btn-effect-magnetic-outline'
               }`}
             >
               {configForm.isLiveNow ? 'LIVE ON' : 'OFFLINE'}
@@ -412,15 +400,15 @@ export const AdminTikTokSection: React.FC = () => {
         </form>
       </div>
 
-      {/* SECTION 2: VIDEO REELS MANAGEMENT & REEL LIST */}
+      {/* SECTION 2: VIDEO REELS MANAGEMENT (Strict 2-at-a-time Grid) */}
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg sm:text-xl font-extrabold text-white">
+            <h3 className="text-lg sm:text-xl font-extrabold text-[#18203B] font-['Syne'] tracking-[-0.02em]">
               Video Reels Showcase ({videoReels.length} Clips)
             </h3>
-            <p className="text-xs text-slate-300">
-              Add, edit, or remove showcase reels that appear in the 4-column video carousel.
+            <p className="text-xs text-[#566085]">
+              Add, edit, or remove showcase reels displayed in 2-column showcase rows.
             </p>
           </div>
 
@@ -430,16 +418,16 @@ export const AdminTikTokSection: React.FC = () => {
               placeholder="Search reels..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-[#132644] border border-white/20 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 w-40 sm:w-52"
+              className="px-3 py-1.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-xs text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E] w-40 sm:w-52"
             />
 
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-[#132644] border border-white/20 text-xs text-white focus:outline-none focus:border-cyan-400 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-xs text-[#18203B] focus:outline-none focus:border-[#4E458E] cursor-pointer"
             >
               {categories.map((c) => (
-                <option key={c} value={c} className="bg-[#0F1F38] text-white capitalize">
+                <option key={c} value={c} className="capitalize">
                   {c === 'all' ? 'All Categories' : c}
                 </option>
               ))}
@@ -447,85 +435,79 @@ export const AdminTikTokSection: React.FC = () => {
           </div>
         </div>
 
-        {/* Video Reels Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* 2-Column Video Reels Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filteredReels.map((reel) => (
             <div
               key={reel.id}
-              className="p-3 rounded-2xl bg-[#0E1D35] border border-white/15 hover:border-cyan-400/50 transition-all flex flex-col justify-between space-y-3 group shadow-lg"
+              className="p-4 rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/20 hover:border-[#4E458E]/40 transition-all flex flex-col justify-between space-y-3 group shadow-[0_14px_34px_-22px_rgba(56,72,128,0.2)]"
             >
-              {/* Thumbnail Container */}
-              <div className="relative h-44 rounded-xl overflow-hidden bg-black">
+              <div className="relative h-52 rounded-2xl overflow-hidden bg-[#EBF3FC]">
                 <ImageWithSkeleton
                   src={reel.thumbnail}
                   alt={reel.title}
                   containerClassName="w-full h-full"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 opacity-90"
-                  icon={<Film className="w-5 h-5 text-pink-400" />}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  icon={<Film className="w-5 h-5 text-[#4E458E]" />}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/75 via-[#18203B]/20 to-transparent pointer-events-none" />
 
-                {/* Top Badges */}
-                <div className="absolute top-2 left-2 right-2 flex items-center justify-between text-[10px]">
-                  <span className="bg-rose-600/90 text-white px-2 py-0.5 rounded-full font-black">
+                <div className="absolute top-3 left-3 right-3 flex items-center justify-between text-xs text-white">
+                  <span className="font-semibold drop-shadow-xs">
                     {reel.badge || 'Showcase'}
                   </span>
-                  <span className="bg-black/80 text-slate-200 px-1.5 py-0.5 rounded font-mono font-bold">
+                  <span className="bg-[#18203B]/70 text-white px-2 py-0.5 rounded-md font-mono tabular-nums font-bold">
                     {reel.duration}
                   </span>
                 </div>
 
-                {/* Play Preview overlay */}
                 <button
                   type="button"
                   onClick={() => setPreviewReel(reel)}
-                  className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40 cursor-pointer"
+                  className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-[#18203B]/35 cursor-pointer"
                 >
-                  <div className="w-10 h-10 rounded-full bg-white text-slate-950 flex items-center justify-center shadow-lg transform hover:scale-110 transition-transform">
+                  <div className="w-11 h-11 rounded-full bg-white text-[#18203B] flex items-center justify-center shadow-lg transform hover:scale-110 transition-transform">
                     <Play className="w-4 h-4 ml-0.5 fill-current" />
                   </div>
                 </button>
 
-                {/* Bottom stats */}
-                <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[10px] text-slate-300">
-                  <span className="flex items-center gap-1 font-bold text-amber-300">
-                    <Flame className="w-3 h-3" />
+                <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs text-white">
+                  <span className="flex items-center gap-1 font-bold tabular-nums">
+                    <Flame className="w-3.5 h-3.5 text-[#F7B89B]" />
                     {reel.viewsCount}
                   </span>
-                  <span className="font-mono text-cyan-300 font-bold">{reel.category || 'Reel'}</span>
+                  <span className="font-mono text-[#FCE4D8] font-semibold">{reel.category || 'Reel'}</span>
                 </div>
               </div>
 
-              {/* Title & Description */}
               <div className="space-y-1">
-                <h4 className="text-xs sm:text-sm font-bold text-white line-clamp-2 leading-snug">
+                <h4 className="text-sm font-bold text-[#18203B] line-clamp-2 leading-snug">
                   {reel.title}
                 </h4>
                 {reel.description && (
-                  <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
+                  <p className="text-xs text-[#566085] line-clamp-2 leading-relaxed">
                     {reel.description}
                   </p>
                 )}
               </div>
 
-              {/* Action Bar */}
-              <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-1.5">
+              <div className="pt-3 border-t border-[#5C6CA8]/14 flex items-center justify-between gap-2">
                 <a
                   href={reel.videoUrl || configForm.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-[11px] px-2 py-1 rounded-lg bg-pink-500/20 hover:bg-pink-500/30 text-pink-300 font-bold flex items-center gap-1"
+                  className="btn-effect-magnetic-outline text-xs px-3 py-1.5 font-semibold flex items-center gap-1 whitespace-nowrap"
                   title="Open video on TikTok"
                 >
                   <span>TikTok</span>
-                  <ExternalLink className="w-3 h-3" />
+                  <ExternalLink className="w-3 h-3 text-[#4E458E]" />
                 </a>
 
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => openEditReelModal(reel)}
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-[#EBF3FC] hover:bg-[#DCEBF9] text-[#2B5C8F] transition-colors cursor-pointer"
                     title="Edit Reel"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -534,7 +516,7 @@ export const AdminTikTokSection: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setDeleteTargetReel(reel)}
-                    className="p-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-300 transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-[#FCE4D8] hover:bg-[#FAD3BE] text-[#B55432] transition-colors cursor-pointer"
                     title="Delete Reel"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -545,14 +527,14 @@ export const AdminTikTokSection: React.FC = () => {
           ))}
 
           {filteredReels.length === 0 && (
-            <div className="col-span-full text-center py-12 p-6 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-3">
-              <Film className="w-8 h-8 text-slate-500 mx-auto" />
-              <h4 className="font-bold text-white text-sm">No video reels match your search</h4>
-              <p className="text-xs text-slate-400">Try clearing filters or click below to add a new reel.</p>
+            <div className="col-span-full text-center py-12 p-6 rounded-3xl bg-[#F9FBFF] border border-[#5C6CA8]/20 space-y-3">
+              <Film className="w-8 h-8 text-[#4E458E] mx-auto" />
+              <h4 className="font-bold text-[#18203B] text-sm">No video reels match your search</h4>
+              <p className="text-xs text-[#566085]">Try clearing filters or click below to add a new reel.</p>
               <button
                 type="button"
                 onClick={openAddReelModal}
-                className="px-4 py-2 rounded-xl bg-white text-[#0F1F38] text-xs font-bold cursor-pointer"
+                className="tactile-pill-btn px-4 py-2 text-xs whitespace-nowrap"
               >
                 Add New Reel
               </button>
@@ -564,8 +546,8 @@ export const AdminTikTokSection: React.FC = () => {
       {/* ADD / EDIT REEL MODAL */}
       <AnimatePresence>
         {isAddEditModalOpen && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md"
             onClick={() => setIsAddEditModalOpen(false)}
           >
             <motion.div
@@ -573,50 +555,48 @@ export const AdminTikTokSection: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-lg bg-[#0F1F38] border border-white/20 rounded-3xl p-6 shadow-2xl text-white space-y-5 max-h-[90vh] overflow-y-auto"
+              className="w-full max-w-lg bg-[#F9FBFF] border border-[#5C6CA8]/25 rounded-3xl p-6 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] text-[#18203B] space-y-5 max-h-[90vh] overflow-y-auto"
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-3">
                 <div className="flex items-center gap-2">
-                  <Film className="w-5 h-5 text-cyan-400" />
-                  <h3 className="text-lg font-black text-white">
+                  <Film className="w-5 h-5 text-[#4E458E]" />
+                  <h3 className="text-lg font-extrabold font-['Syne'] tracking-[-0.02em] text-[#18203B]">
                     {editingReel ? 'Edit TikTok Video Reel' : 'Add New TikTok Video Reel'}
                   </h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setIsAddEditModalOpen(false)}
-                  className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-[#EBF3FC] text-[#566085] hover:text-[#18203B] cursor-pointer border border-[#5C6CA8]/18"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleSaveReel} className="space-y-4 text-xs">
-                {/* Title */}
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300">Video Title *</label>
+                  <label className="font-bold text-[#566085]">Video Title *</label>
                   <input
                     type="text"
                     required
                     value={reelForm.title || ''}
                     onChange={(e) => setReelForm({ ...reelForm, title: e.target.value })}
                     placeholder="e.g. Kwanjula Mega Canopy Rigging Masaka"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#132644] border border-white/20 text-white text-xs font-semibold focus:outline-none focus:border-cyan-400"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs font-semibold focus:outline-none focus:border-[#4E458E]"
                   />
                 </div>
 
-                {/* Category & Badge */}
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300">Category</label>
+                    <label className="font-bold text-[#566085]">Category</label>
                     <select
                       value={reelForm.category || 'Dome Tents'}
                       onChange={(e) => setReelForm({ ...reelForm, category: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                     >
                       <option value="Dome Tents">Dome Tents</option>
                       <option value="Sound System">Sound System</option>
-                      <option value="Lighting & FX">Lighting & FX</option>
+                      <option value="Lighting & FX">Lighting &amp; FX</option>
                       <option value="Bridal Decor">Bridal Decor</option>
                       <option value="LED Video Walls">LED Video Walls</option>
                       <option value="Live Kwanjula">Live Kwanjula</option>
@@ -625,112 +605,108 @@ export const AdminTikTokSection: React.FC = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300">Badge Label</label>
+                    <label className="font-bold text-[#566085]">Badge Label</label>
                     <input
                       type="text"
                       value={reelForm.badge || ''}
                       onChange={(e) => setReelForm({ ...reelForm, badge: e.target.value })}
                       placeholder="e.g. Uganda Rigging"
-                      className="w-full px-3 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400"
+                      className="w-full px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                     />
                   </div>
                 </div>
 
-                {/* Thumbnail URL */}
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300">Cover Thumbnail Image URL</label>
+                  <label className="font-bold text-[#566085]">Cover Thumbnail Image URL</label>
                   <input
-                    type="url"
+                    type="text"
                     value={reelForm.thumbnail || ''}
                     onChange={(e) => setReelForm({ ...reelForm, thumbnail: e.target.value })}
-                    placeholder="https://..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                    placeholder="Image URL or local asset"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                   />
                   {reelForm.thumbnail && (
-                    <div className="h-28 rounded-xl overflow-hidden border border-white/20 mt-1 bg-black">
+                    <div className="h-28 rounded-xl overflow-hidden border border-[#5C6CA8]/18 mt-1 bg-[#EBF3FC]">
                       <img
                         src={reelForm.thumbnail}
-                        alt="Preview"
+                        alt="Reel cover preview"
                         className="w-full h-full object-cover"
                         onError={(e) => {
-                          (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80';
+                          (e.currentTarget as HTMLElement).style.display = 'none';
                         }}
                       />
                     </div>
                   )}
                 </div>
 
-                {/* Video URL */}
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300">TikTok Direct Clip URL</label>
+                  <label className="font-bold text-[#566085]">TikTok Direct Clip URL</label>
                   <input
                     type="url"
                     value={reelForm.videoUrl || ''}
                     onChange={(e) => setReelForm({ ...reelForm, videoUrl: e.target.value })}
                     placeholder="https://www.tiktok.com/@sbleventsug/video/..."
-                    className="w-full px-3.5 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                    className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                   />
                 </div>
 
-                {/* Duration, Views, Likes */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300">Duration</label>
+                    <label className="font-bold text-[#566085]">Duration</label>
                     <input
                       type="text"
                       value={reelForm.duration || ''}
                       onChange={(e) => setReelForm({ ...reelForm, duration: e.target.value })}
                       placeholder="0:45"
-                      className="w-full px-2.5 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                      className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                     />
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-300">Views Counter</label>
+                    <label className="font-bold text-[#566085]">Views Counter</label>
                     <input
                       type="text"
                       value={reelForm.viewsCount || ''}
                       onChange={(e) => setReelForm({ ...reelForm, viewsCount: e.target.value })}
                       placeholder="18.5K"
-                      className="w-full px-2.5 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                      className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label className="font-bold text-slate-300">Likes Counter</label>
+                  <div className="space-y-1 md:col-span-2">
+                    <label className="font-bold text-[#566085]">Likes Counter</label>
                     <input
                       type="text"
                       value={reelForm.likesCount || ''}
                       onChange={(e) => setReelForm({ ...reelForm, likesCount: e.target.value })}
                       placeholder="2.4K"
-                      className="w-full px-2.5 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400 font-mono"
+                      className="w-full px-2.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                     />
                   </div>
                 </div>
 
-                {/* Description */}
                 <div className="space-y-1">
-                  <label className="font-bold text-slate-300">Caption / Description</label>
+                  <label className="font-bold text-[#566085]">Caption / Description</label>
                   <textarea
                     rows={2}
                     value={reelForm.description || ''}
                     onChange={(e) => setReelForm({ ...reelForm, description: e.target.value })}
                     placeholder="Short description of equipment deployed..."
-                    className="w-full px-3 py-2 rounded-xl bg-[#132644] border border-white/20 text-white text-xs focus:outline-none focus:border-cyan-400"
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"
                   />
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#5C6CA8]/14">
                   <button
                     type="button"
                     onClick={() => setIsAddEditModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 font-semibold cursor-pointer"
+                    className="btn-effect-magnetic-outline px-4 py-2 font-semibold cursor-pointer whitespace-nowrap"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-bold shadow-md cursor-pointer active:scale-95"
+                    className="tactile-pill-btn px-5 py-2 font-bold cursor-pointer whitespace-nowrap"
                   >
                     {editingReel ? 'Save Updates' : 'Add Reel'}
                   </button>
@@ -741,11 +717,11 @@ export const AdminTikTokSection: React.FC = () => {
         )}
       </AnimatePresence>
 
-      {/* DELETE REEL CONFIRMATION MODAL */}
+      {/* DELETE REEL CONFIRMATION MODAL (Hold-to-Delete Protected) */}
       <AnimatePresence>
         {deleteTargetReel && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md"
             onClick={() => setDeleteTargetReel(null)}
           >
             <motion.div
@@ -753,39 +729,40 @@ export const AdminTikTokSection: React.FC = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#0F1F38] border border-red-500/30 rounded-3xl p-6 shadow-2xl text-white space-y-4"
+              className="w-full max-w-md bg-[#F9FBFF] border border-[#5C6CA8]/25 rounded-3xl p-6 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] text-[#18203B] space-y-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-[#FCE4D8] text-[#B55432] flex items-center justify-center shrink-0">
                   <Trash2 className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-extrabold text-base">Delete Video Reel?</h3>
-                  <p className="text-xs text-slate-300">This reel will be removed from the live homepage showcase.</p>
+                  <h3 className="font-extrabold text-base font-['Syne']">Delete Video Reel?</h3>
+                  <p className="text-xs text-[#566085]">This reel will be removed from the live homepage showcase.</p>
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-black/40 border border-white/10 text-xs">
-                <span className="font-bold text-white block">{deleteTargetReel.title}</span>
-                <span className="text-slate-400 font-mono">{deleteTargetReel.category} • {deleteTargetReel.duration}</span>
+              <div className="p-3.5 rounded-2xl bg-[#F4F8FE] text-xs">
+                <span className="font-bold text-[#18203B] block">{deleteTargetReel.title}</span>
+                <span className="text-[#566085] font-mono tabular-nums">
+                  {deleteTargetReel.category} · {deleteTargetReel.duration}
+                </span>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setDeleteTargetReel(null)}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 font-semibold text-xs cursor-pointer"
+                  className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDeleteReel}
-                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md cursor-pointer flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Confirm Delete</span>
-                </button>
+                <HoldToDeleteButton
+                  onConfirmDelete={handleDeleteReel}
+                  holdDurationMs={1100}
+                  idleLabel="Hold to Delete Reel"
+                  holdingLabel="Deleting"
+                  variant="danger"
+                />
               </div>
             </motion.div>
           </div>
@@ -795,8 +772,8 @@ export const AdminTikTokSection: React.FC = () => {
       {/* QUICK PREVIEW MODAL */}
       <AnimatePresence>
         {previewReel && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md"
             onClick={() => setPreviewReel(null)}
           >
             <motion.div
@@ -804,27 +781,28 @@ export const AdminTikTokSection: React.FC = () => {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md bg-[#0F1F38] border border-white/20 rounded-3xl p-5 shadow-2xl text-white space-y-4"
+              className="w-full max-w-md bg-[#F9FBFF] border border-[#5C6CA8]/25 rounded-3xl p-5 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] text-[#18203B] space-y-4"
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-2.5">
-                <span className="text-xs font-bold text-cyan-300">{previewReel.category}</span>
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-2.5">
+                <span className="text-xs font-bold text-[#4E458E]">{previewReel.category}</span>
                 <button
+                  type="button"
                   onClick={() => setPreviewReel(null)}
-                  className="p-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white hover:bg-[#EBF3FC] text-[#566085] hover:text-[#18203B] cursor-pointer border border-[#5C6CA8]/18"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="relative h-60 rounded-2xl overflow-hidden bg-black">
+              <div className="relative h-60 rounded-2xl overflow-hidden bg-[#EBF3FC]">
                 <img
                   src={previewReel.thumbnail}
                   alt={previewReel.title}
                   className="w-full h-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent flex flex-col justify-end p-4">
-                  <h4 className="font-extrabold text-sm text-white">{previewReel.title}</h4>
-                  <p className="text-xs text-slate-300 mt-1">{previewReel.description}</p>
+                <div className="absolute inset-0 bg-gradient-to-t from-[#18203B]/85 via-[#18203B]/25 to-transparent flex flex-col justify-end p-4 text-white">
+                  <h4 className="font-extrabold text-sm">{previewReel.title}</h4>
+                  <p className="text-xs text-white/85 mt-1">{previewReel.description}</p>
                 </div>
               </div>
 
@@ -832,7 +810,7 @@ export const AdminTikTokSection: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewReel(null)}
-                  className="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold"
+                  className="btn-effect-magnetic-outline w-full py-2.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
                 >
                   Close Preview
                 </button>
@@ -840,7 +818,7 @@ export const AdminTikTokSection: React.FC = () => {
                   href={previewReel.videoUrl || configForm.profileUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="w-full py-2.5 rounded-xl bg-pink-600 hover:bg-pink-500 text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                  className="tactile-pill-btn w-full py-2.5 text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <span>Open on TikTok</span>
                   <ExternalLink className="w-3.5 h-3.5" />

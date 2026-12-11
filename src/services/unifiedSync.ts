@@ -44,7 +44,8 @@ import {
   getTikTokConfigFromStore,
   subscribeToLocalStore,
   STORAGE_KEYS,
-  setLocalItem
+  setLocalItem,
+  clearWorkspaceLocalCache
 } from './localStorageSync';
 
 import {
@@ -86,7 +87,9 @@ import {
   subscribeToActivityLogs,
   subscribeToVideoReels,
   subscribeToTikTokConfig,
-  seedInitialDataIfEmpty as seedFirestoreIfEmpty
+  seedInitialDataIfEmpty as seedFirestoreIfEmpty,
+  runOneTimeLegacyCleanup,
+  wipeAllWorkspaceDataFromFirestore
 } from './firestoreSync';
 
 // Re-export subscriptions and keys
@@ -94,6 +97,7 @@ export {
   subscribeToLocalStore,
   STORAGE_KEYS,
   setLocalItem,
+  clearWorkspaceLocalCache,
   subscribeToCalendarEvents,
   subscribeToBookings,
   subscribeToServices,
@@ -108,7 +112,9 @@ export {
   subscribeToTikTokConfig,
   getVideoReelsFromStore,
   getTikTokConfigFromStore,
-  seedFirestoreIfEmpty
+  seedFirestoreIfEmpty,
+  runOneTimeLegacyCleanup,
+  wipeAllWorkspaceDataFromFirestore
 };
 
 // 1. Services

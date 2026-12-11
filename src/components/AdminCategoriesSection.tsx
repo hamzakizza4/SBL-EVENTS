@@ -1,25 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { 
-  Plus, 
-  Search, 
-  Edit3, 
-  Trash2, 
-  Check, 
-  X, 
-  Heart, 
-  Building2, 
-  Music, 
-  Church, 
-  PartyPopper, 
-  Sparkles, 
-  Trophy, 
-  Truck, 
-  Briefcase, 
-  Flag, 
-  Star, 
-  Radio, 
-  Users, 
+import {
+  Plus,
+  Search,
+  Edit3,
+  Trash2,
+  Check,
+  X,
+  Heart,
+  Building2,
+  Music,
+  Church,
+  PartyPopper,
+  Sparkles,
+  Trophy,
+  Truck,
+  Briefcase,
+  Flag,
+  Star,
+  Radio,
+  Users,
   Tent,
   Layers,
   Calendar,
@@ -27,17 +27,15 @@ import {
   AlertCircle,
   Copy,
   RotateCcw,
-  SlidersHorizontal,
   ChevronRight,
   ChevronLeft,
   Package,
   Wrench,
-  DollarSign,
-  Tag,
-  ArrowLeft
+  ArrowLeft,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { EventCategoryItem, Service } from '../types';
+import { EventCategoryItem } from '../types';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 interface AdminCategoriesSectionProps {
   onSelectCategoryFilter?: (slug: string) => void;
@@ -61,28 +59,28 @@ const AVAILABLE_ICONS: { name: string; label: string; icon: React.ComponentType<
   { name: 'Flag', label: 'State & Diplomatic', icon: Flag },
 ];
 
+// Preserve schema keys for Firestore compatibility while styling in Powder Blue, Lavender & Sunset Peach
 const COLOR_THEMES: { id: EventCategoryItem['color']; label: string; bg: string; text: string; border: string; badgeBg: string }[] = [
-  { id: 'rose', label: 'Rose / Pink', bg: 'bg-rose-500/15', text: 'text-rose-300', border: 'border-rose-400/30', badgeBg: 'bg-rose-500/20' },
-  { id: 'blue', label: 'Royal Blue', bg: 'bg-blue-500/15', text: 'text-blue-300', border: 'border-blue-400/30', badgeBg: 'bg-blue-500/20' },
-  { id: 'amber', label: 'Amber / Gold', bg: 'bg-amber-500/15', text: 'text-amber-300', border: 'border-amber-400/30', badgeBg: 'bg-amber-500/20' },
-  { id: 'emerald', label: 'Emerald Green', bg: 'bg-emerald-500/15', text: 'text-emerald-300', border: 'border-emerald-400/30', badgeBg: 'bg-emerald-500/20' },
-  { id: 'purple', label: 'Royal Purple', bg: 'bg-purple-500/15', text: 'text-purple-300', border: 'border-purple-400/30', badgeBg: 'bg-purple-500/20' },
-  { id: 'indigo', label: 'Deep Indigo', bg: 'bg-indigo-500/15', text: 'text-indigo-300', border: 'border-indigo-400/30', badgeBg: 'bg-indigo-500/20' },
-  { id: 'cyan', label: 'Electric Cyan', bg: 'bg-cyan-500/15', text: 'text-cyan-300', border: 'border-cyan-400/30', badgeBg: 'bg-cyan-500/20' },
-  { id: 'slate', label: 'Executive Slate', bg: 'bg-slate-500/15', text: 'text-slate-300', border: 'border-slate-400/30', badgeBg: 'bg-slate-500/20' },
+  { id: 'rose', label: 'Sunset Peach', bg: 'bg-[#FCE4D8]', text: 'text-[#B55432]', border: 'border-[#F7B89B]/60', badgeBg: 'bg-[#FCE4D8]' },
+  { id: 'blue', label: 'Powder Blue', bg: 'bg-[#EBF3FC]', text: 'text-[#2B5C8F]', border: 'border-[#9CC8EC]/60', badgeBg: 'bg-[#EBF3FC]' },
+  { id: 'amber', label: 'Warm Apricot', bg: 'bg-[#FDF0E7]', text: 'text-[#A65332]', border: 'border-[#F7B89B]/60', badgeBg: 'bg-[#FDF0E7]' },
+  { id: 'emerald', label: 'Sky Mist', bg: 'bg-[#E4F2FC]', text: 'text-[#245582]', border: 'border-[#9CC8EC]/55', badgeBg: 'bg-[#E4F2FC]' },
+  { id: 'purple', label: 'Soft Lavender', bg: 'bg-[#EFEAF9]', text: 'text-[#4E458E]', border: 'border-[#C3B4EE]/60', badgeBg: 'bg-[#EFEAF9]' },
+  { id: 'indigo', label: 'Periwinkle', bg: 'bg-[#EAE7FB]', text: 'text-[#393C7A]', border: 'border-[#B0A8E8]/60', badgeBg: 'bg-[#EAE7FB]' },
+  { id: 'cyan', label: 'Glacier Blue', bg: 'bg-[#E6F1FC]', text: 'text-[#2B5C8F]', border: 'border-[#9CC8EC]/60', badgeBg: 'bg-[#E6F1FC]' },
+  { id: 'slate', label: 'Cloud Slate', bg: 'bg-[#F4F8FE]', text: 'text-[#566085]', border: 'border-[#5C6CA8]/25', badgeBg: 'bg-[#F4F8FE]' },
 ];
 
 export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ onSelectCategoryFilter, onBack }) => {
-  const { 
-    eventCategories, 
-    addEventCategory, 
-    updateEventCategory, 
-    deleteEventCategory, 
+  const {
+    eventCategories,
+    addEventCategory,
+    updateEventCategory,
+    deleteEventCategory,
     toggleEventCategoryStatus,
     resetEventCategoriesToDefault,
     bookings,
     services,
-    setCurrentPage
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,7 +90,6 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
 
-  // Close modals on Escape key
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -105,7 +102,6 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isModalOpen, deleteConfirmId, resetConfirmOpen]);
 
-  // Form State
   const [formData, setFormData] = useState<{
     name: string;
     slug: string;
@@ -134,15 +130,13 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
     active: true,
   });
 
-  // Calculate dynamic stats
   const stats = useMemo(() => {
     const total = eventCategories.length;
-    const active = eventCategories.filter(c => c.active).length;
+    const active = eventCategories.filter((c) => c.active).length;
     const totalBookingsCount = bookings.length;
 
-    // Map bookings to categories
     const categoryBookingCounts: Record<string, number> = {};
-    bookings.forEach(b => {
+    bookings.forEach((b) => {
       const typeKey = (b.eventType || '').toLowerCase();
       categoryBookingCounts[typeKey] = (categoryBookingCounts[typeKey] || 0) + 1;
     });
@@ -156,19 +150,17 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
     };
   }, [eventCategories, bookings]);
 
-  // Filtered categories
   const filteredCategories = useMemo(() => {
     return eventCategories.filter((cat) => {
-      const matchesSearch = 
+      const matchesSearch =
         cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         cat.slug.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (cat.badge && cat.badge.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (cat.description && cat.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        cat.recommendedServices.some(s => s.toLowerCase().includes(searchQuery.toLowerCase()));
+        cat.recommendedServices.some((s) => s.toLowerCase().includes(searchQuery.toLowerCase()));
 
-      const matchesStatus = 
-        statusFilter === 'all' ? true :
-        statusFilter === 'active' ? cat.active : !cat.active;
+      const matchesStatus =
+        statusFilter === 'all' ? true : statusFilter === 'active' ? cat.active : !cat.active;
 
       return matchesSearch && matchesStatus;
     });
@@ -185,12 +177,12 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
       color: 'rose',
       targetScale: '200 - 1,000+ Guests',
       defaultPackageEstimate: 5000000,
-      recommendedServices: services.slice(0, 3).map(s => s.title),
+      recommendedServices: services.slice(0, 3).map((s) => s.title),
       rentalChecklist: [
         'High-capacity clear-span marquee',
         'Intelligent ambient uplighting',
         'Line-array acoustic sound system',
-        'Silent backup diesel generator'
+        'Silent backup diesel generator',
       ],
       checklistInput: '',
       active: true,
@@ -237,30 +229,30 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
   };
 
   const handleToggleServiceRecommendation = (serviceTitle: string) => {
-    setFormData(prev => {
+    setFormData((prev) => {
       const exists = prev.recommendedServices.includes(serviceTitle);
       return {
         ...prev,
         recommendedServices: exists
-          ? prev.recommendedServices.filter(s => s !== serviceTitle)
-          : [...prev.recommendedServices, serviceTitle]
+          ? prev.recommendedServices.filter((s) => s !== serviceTitle)
+          : [...prev.recommendedServices, serviceTitle],
       };
     });
   };
 
   const handleAddChecklistItem = () => {
     if (!formData.checklistInput.trim()) return;
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       rentalChecklist: [...prev.rentalChecklist, prev.checklistInput.trim()],
-      checklistInput: ''
+      checklistInput: '',
     }));
   };
 
   const handleRemoveChecklistItem = (index: number) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      rentalChecklist: prev.rentalChecklist.filter((_, i) => i !== index)
+      rentalChecklist: prev.rentalChecklist.filter((_, i) => i !== index),
     }));
   };
 
@@ -272,8 +264,8 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
       ? formData.slug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_')
       : formData.name.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '_');
 
-    const estimateNum = formData.defaultPackageEstimate 
-      ? Number(String(formData.defaultPackageEstimate).replace(/[^0-9]/g, '')) 
+    const estimateNum = formData.defaultPackageEstimate
+      ? Number(String(formData.defaultPackageEstimate).replace(/[^0-9]/g, ''))
       : undefined;
 
     if (editingCategory) {
@@ -311,13 +303,13 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
   };
 
   const renderCategoryIcon = (iconName: string, className?: string) => {
-    const iconObj = AVAILABLE_ICONS.find(i => i.name === iconName) || AVAILABLE_ICONS[0];
+    const iconObj = AVAILABLE_ICONS.find((i) => i.name === iconName) || AVAILABLE_ICONS[0];
     const IconComp = iconObj.icon;
     return <IconComp className={className || 'w-5 h-5'} />;
   };
 
   const getColorClasses = (color: EventCategoryItem['color']) => {
-    return COLOR_THEMES.find(c => c.id === color) || COLOR_THEMES[1];
+    return COLOR_THEMES.find((c) => c.id === color) || COLOR_THEMES[1];
   };
 
   const formatUGX = (amount?: number) => {
@@ -328,90 +320,93 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
   return (
     <div className="space-y-6">
       {/* Header & Quick Metric Strip */}
-      <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white shadow-xl space-y-4">
+      <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_18px_40px_-24px_rgba(56,72,128,0.22)] space-y-5">
         {onBack && (
-          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+          <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-3">
             <button
               type="button"
               onClick={onBack}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/30 text-white text-xs sm:text-sm font-semibold border border-white/15 transition-all cursor-pointer group"
+              className="btn-effect-magnetic-outline inline-flex items-center gap-2 px-3 py-1.5 text-xs sm:text-sm font-semibold cursor-pointer group whitespace-nowrap"
             >
-              <ArrowLeft className="w-4 h-4 text-amber-400 group-hover:-translate-x-1 transition-transform" />
+              <ArrowLeft className="w-4 h-4 text-[#4E458E] group-hover:-translate-x-1 transition-transform" />
               <span>Back to Overview</span>
             </button>
-            <span className="text-xs text-slate-400 font-mono hidden sm:inline">Admin / Categories</span>
+            <span className="text-xs text-[#566085] font-mono hidden sm:inline">Admin / Categories</span>
           </div>
         )}
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold">
-              <Layers className="w-3.5 h-3.5 text-blue-300" />
-              <span>Catalog & Bookings Architecture</span>
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#4E458E]">
+              <Layers className="w-4 h-4" />
+              <span>Catalog &amp; Bookings Architecture</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-black font-['Outfit'] text-white tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold font-['Syne'] text-[#18203B] tracking-[-0.02em]">
               Event Categories Management
             </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-              Create and manage bespoke event categories (e.g. Weddings, Corporate Galas, Concerts, Church Crusades) to organize equipment rentals, fleet packages, and client booking forms.
+            <p className="text-xs sm:text-sm text-[#566085] leading-relaxed">
+              Create and organize bespoke event categories (Weddings, Corporate Galas, Concerts, Church Crusades) for booking forms and equipment fleets.
             </p>
           </div>
 
-          <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-3 flex-wrap shrink-0">
             <button
+              type="button"
               onClick={() => setResetConfirmOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 border border-white/20 text-xs font-bold transition-all flex items-center gap-1.5"
-              title="Reset categories to default presets"
+              className="btn-effect-glass-3d px-4 py-2 text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              title="Clear all custom categories"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Defaults</span>
+              <RotateCcw className="w-3.5 h-3.5 text-[#4E458E]" />
+              <span>Clear All</span>
             </button>
 
             <button
+              type="button"
               onClick={handleOpenCreateModal}
-              className="px-5 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-extrabold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 cursor-pointer"
+              className="tactile-pill-btn px-5 py-2.5 text-xs sm:text-sm flex items-center gap-2 cursor-pointer whitespace-nowrap"
             >
-              <Plus className="w-4 h-4 text-[#0F1F38]" />
+              <Plus className="w-4 h-4" />
               <span>Create New Category</span>
             </button>
           </div>
         </div>
 
-        {/* Metrics Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 mt-6 border-t border-white/10">
-          <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-0.5">
-            <span className="text-[11px] font-semibold text-slate-300 block">Total Event Categories</span>
-            <span className="text-2xl font-black font-['Outfit'] text-white">{stats.total}</span>
+        {/* Metrics Grid (Strict 2-at-a-time) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-5 border-t border-[#5C6CA8]/14">
+          <div className="p-4 rounded-2xl bg-[#F4F8FE] space-y-0.5">
+            <span className="text-xs font-semibold text-[#566085] block">Total Event Categories</span>
+            <span className="text-2xl font-extrabold font-mono tabular-nums text-[#18203B]">{stats.total}</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-0.5">
-            <span className="text-[11px] font-semibold text-slate-300 block">Active in Booking Modal</span>
-            <span className="text-2xl font-black font-['Outfit'] text-emerald-300">{stats.active}</span>
+          <div className="p-4 rounded-2xl bg-[#EFEAF9]/70 space-y-0.5">
+            <span className="text-xs font-semibold text-[#566085] block">Active in Booking Modal</span>
+            <span className="text-2xl font-extrabold font-mono tabular-nums text-[#4E458E]">{stats.active}</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-0.5">
-            <span className="text-[11px] font-semibold text-slate-300 block">Linked System Bookings</span>
-            <span className="text-2xl font-black font-['Outfit'] text-blue-300">{stats.totalBookingsCount}</span>
+          <div className="p-4 rounded-2xl bg-[#EBF3FC] space-y-0.5">
+            <span className="text-xs font-semibold text-[#566085] block">Linked System Bookings</span>
+            <span className="text-2xl font-extrabold font-mono tabular-nums text-[#2B5C8F]">{stats.totalBookingsCount}</span>
           </div>
-          <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-0.5">
-            <span className="text-[11px] font-semibold text-slate-300 block">Fleet Rental Services</span>
-            <span className="text-2xl font-black font-['Outfit'] text-amber-300">{services.length}</span>
+          <div className="p-4 rounded-2xl bg-[#FCE4D8]/70 space-y-0.5">
+            <span className="text-xs font-semibold text-[#566085] block">Fleet Rental Services</span>
+            <span className="text-2xl font-extrabold font-mono tabular-nums text-[#B55432]">{services.length}</span>
           </div>
         </div>
       </div>
 
       {/* Search and Filters Bar */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl border border-white/15 bg-[#132644] text-white">
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B]">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+          <Search className="w-4 h-4 absolute left-3 top-2.5 text-[#4E458E]" />
           <input
             type="text"
             placeholder="Search categories by name, code, badge, or equipment..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-white"
+            className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-xs text-[#18203B] placeholder:text-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-2.5 text-slate-400 hover:text-white"
+              className="absolute right-3 top-2.5 text-[#566085] hover:text-[#18203B] cursor-pointer"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -419,27 +414,30 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center rounded-xl bg-[#0E1D35] border border-white/20 p-0.5 text-xs font-semibold">
+          <div className="flex items-center rounded-full bg-[#F4F8FE] border border-[#5C6CA8]/18 p-1 text-xs font-semibold">
             <button
+              type="button"
               onClick={() => setStatusFilter('all')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'all' ? 'bg-white text-[#0F1F38] font-bold' : 'text-slate-300 hover:text-white'
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+                statusFilter === 'all' ? 'bg-[#273668] text-white' : 'text-[#566085] hover:text-[#18203B]'
               }`}
             >
               All ({eventCategories.length})
             </button>
             <button
+              type="button"
               onClick={() => setStatusFilter('active')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'active' ? 'bg-white text-[#0F1F38] font-bold' : 'text-slate-300 hover:text-white'
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+                statusFilter === 'active' ? 'bg-[#273668] text-white' : 'text-[#566085] hover:text-[#18203B]'
               }`}
             >
               Active ({stats.active})
             </button>
             <button
+              type="button"
               onClick={() => setStatusFilter('inactive')}
-              className={`px-3 py-1.5 rounded-lg transition-colors ${
-                statusFilter === 'inactive' ? 'bg-white text-[#0F1F38] font-bold' : 'text-slate-300 hover:text-white'
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer whitespace-nowrap ${
+                statusFilter === 'inactive' ? 'bg-[#273668] text-white' : 'text-[#566085] hover:text-[#18203B]'
               }`}
             >
               Inactive ({stats.inactive})
@@ -448,187 +446,138 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
         </div>
       </div>
 
-      {/* Categories Cards Grid */}
+      {/* Categories Cards Grid (Strict 2-at-a-time) */}
       {filteredCategories.length === 0 ? (
-        <div className="p-12 rounded-3xl border border-white/15 bg-[#132644] text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center mx-auto text-slate-300">
+        <div className="p-12 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#EFEAF9] flex items-center justify-center mx-auto text-[#4E458E]">
             <Search className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-white">No Event Categories Found</h3>
-          <p className="text-xs text-slate-300 max-w-sm mx-auto">
+          <h3 className="text-base font-bold text-[#18203B]">No Event Categories Found</h3>
+          <p className="text-xs text-[#566085] max-w-sm mx-auto">
             Try adjusting your search filter or create a new category to organize your event catalog.
           </p>
           <button
+            type="button"
             onClick={handleOpenCreateModal}
-            className="px-4 py-2 rounded-xl bg-white text-[#0F1F38] font-bold text-xs inline-flex items-center gap-1.5"
+            className="tactile-pill-btn px-4 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Event Category</span>
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="max-w-4xl grid grid-cols-2 gap-3 sm:gap-4">
           {filteredCategories.map((cat) => {
             const colorMeta = getColorClasses(cat.color);
-            const linkedBookings = (stats.categoryBookingCounts[cat.slug.toLowerCase()] || 0) +
+            const linkedBookings =
+              (stats.categoryBookingCounts[cat.slug.toLowerCase()] || 0) +
               (stats.categoryBookingCounts[cat.name.toLowerCase()] || 0);
 
             return (
               <div
                 key={cat.id}
-                className={`rounded-3xl border ${colorMeta.border} bg-[#132644] p-5 sm:p-6 text-white space-y-4 flex flex-col justify-between hover:border-white/40 transition-all shadow-lg relative overflow-hidden`}
+                className="rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] p-3.5 sm:p-4 text-[#18203B] space-y-2.5 flex flex-col justify-between hover:border-[#4E458E]/40 transition-all shadow-[0_10px_28px_-18px_rgba(56,72,128,0.2)]"
               >
-                {/* Accent top banner */}
-                <div className={`absolute top-0 left-0 right-0 h-1.5 ${colorMeta.badgeBg}`} />
-
-                <div className="space-y-3.5">
-                  {/* Top line: Icon, Title & Active badge */}
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-11 h-11 rounded-2xl ${colorMeta.bg} ${colorMeta.text} border ${colorMeta.border} flex items-center justify-center shadow-inner`}>
-                        {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className={`w-9 h-9 rounded-xl ${colorMeta.bg} ${colorMeta.text} flex items-center justify-center shrink-0`}>
+                        {renderCategoryIcon(cat.iconName, 'w-4 h-4')}
                       </div>
-                      <div>
-                        <h3 className="font-extrabold text-base text-white font-['Outfit'] leading-tight">
+                      <div className="min-w-0">
+                        <h3 className="font-extrabold text-xs sm:text-sm text-[#18203B] font-['Syne'] leading-tight truncate">
                           {cat.name}
                         </h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <span className="font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#0E1D35] text-slate-300 border border-white/10">
-                            slug: {cat.slug}
-                          </span>
-                        </div>
+                        <span className="font-mono text-[10px] text-[#566085] block truncate">
+                          {cat.slug}
+                        </span>
                       </div>
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => toggleEventCategoryStatus(cat.id)}
-                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold border transition-colors flex items-center gap-1 shrink-0 ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold transition-colors shrink-0 cursor-pointer whitespace-nowrap ${
                         cat.active
-                          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30 hover:bg-emerald-500/30'
-                          : 'bg-slate-500/20 text-slate-400 border-slate-500/30 hover:bg-slate-500/30'
+                          ? 'bg-[#EBF3FC] text-[#2B5C8F]'
+                          : 'bg-[#F4F8FE] text-[#566085]'
                       }`}
                       title={cat.active ? 'Click to deactivate in booking modal' : 'Click to activate'}
                     >
-                      <span className={`w-1.5 h-1.5 rounded-full ${cat.active ? 'bg-emerald-400' : 'bg-slate-400'}`} />
-                      <span>{cat.active ? 'Active' : 'Archived'}</span>
+                      {cat.active ? 'Active' : 'Archived'}
                     </button>
                   </div>
 
-                  {/* Badge & Target Audience */}
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {cat.badge && (
-                      <span className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold ${colorMeta.badgeBg} ${colorMeta.text} border ${colorMeta.border} flex items-center gap-1`}>
-                        <Tag className="w-3 h-3" />
-                        <span>{cat.badge}</span>
-                      </span>
-                    )}
-
+                  {/* Unboxed inline metadata line */}
+                  <div className="flex items-center gap-1.5 text-[11px] text-[#566085] flex-wrap">
                     {cat.targetScale && (
-                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-white/10 text-slate-200 flex items-center gap-1">
-                        <Users className="w-3 h-3 text-slate-400" />
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3 h-3 text-[#4E458E]" />
                         <span>{cat.targetScale}</span>
                       </span>
                     )}
-
                     {cat.defaultPackageEstimate ? (
-                      <span className="px-2.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-amber-500/15 text-amber-200 border border-amber-400/20">
-                        {formatUGX(cat.defaultPackageEstimate)}
-                      </span>
+                      <>
+                        {cat.targetScale && <span aria-hidden="true">·</span>}
+                        <span className="font-mono tabular-nums font-bold text-[#18203B]">
+                          {formatUGX(cat.defaultPackageEstimate)}
+                        </span>
+                      </>
                     ) : null}
                   </div>
 
-                  {/* Description */}
-                  <p className="text-xs text-slate-300 leading-relaxed line-clamp-3">
-                    {cat.description || 'No specific technical description provided for this category.'}
+                  <p className="text-[11px] text-[#566085] leading-snug line-clamp-2">
+                    {cat.description || 'No description provided.'}
                   </p>
-
-                  {/* Recommended Equipment & Rentals */}
-                  {cat.recommendedServices && cat.recommendedServices.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-white/10">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-                        <Package className="w-3.5 h-3.5 text-blue-300" />
-                        <span>Recommended Rentals & Fleet:</span>
-                      </div>
-                      <div className="flex flex-wrap gap-1">
-                        {cat.recommendedServices.map((srv, idx) => (
-                          <span
-                            key={idx}
-                            className="px-2 py-0.5 rounded-md bg-[#0E1D35] border border-white/10 text-[10px] text-slate-200 font-medium truncate max-w-[200px]"
-                          >
-                            {srv}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Rental Checklist */}
-                  {cat.rentalChecklist && cat.rentalChecklist.length > 0 && (
-                    <div className="space-y-1.5 pt-2 border-t border-white/10">
-                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
-                        <Wrench className="w-3.5 h-3.5 text-amber-300" />
-                        <span>Dispatch & Rigging Checklist:</span>
-                      </div>
-                      <ul className="space-y-1 text-[11px] text-slate-300">
-                        {cat.rentalChecklist.slice(0, 3).map((item, idx) => (
-                          <li key={idx} className="flex items-start gap-1.5">
-                            <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0 mt-0.5" />
-                            <span className="truncate">{item}</span>
-                          </li>
-                        ))}
-                        {cat.rentalChecklist.length > 3 && (
-                          <li className="text-[10px] text-slate-400 pl-4 font-semibold">
-                            +{cat.rentalChecklist.length - 3} more checklist items
-                          </li>
-                        )}
-                      </ul>
-                    </div>
-                  )}
                 </div>
 
                 {/* Bottom Actions & Linked Bookings */}
-                <div className="pt-4 border-t border-white/10 space-y-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/14 space-y-3">
                   <div className="flex items-center justify-between text-xs">
-                    <div className="flex items-center gap-1.5 text-slate-300">
-                      <Calendar className="w-3.5 h-3.5 text-blue-300" />
+                    <div className="flex items-center gap-1.5 text-[#566085]">
+                      <Calendar className="w-3.5 h-3.5 text-[#4E458E]" />
                       <span>Linked Bookings:</span>
-                      <span className="font-mono font-bold text-white bg-white/10 px-1.5 py-0.5 rounded text-[11px]">
+                      <span className="font-mono font-bold text-[#18203B] tabular-nums">
                         {linkedBookings}
                       </span>
                     </div>
 
                     {onSelectCategoryFilter && linkedBookings > 0 && (
                       <button
+                        type="button"
                         onClick={() => onSelectCategoryFilter(cat.slug)}
-                        className="text-[11px] text-blue-300 hover:text-white font-bold inline-flex items-center gap-0.5 transition-colors"
+                        className="text-xs text-[#4E458E] hover:text-[#18203B] font-bold inline-flex items-center gap-0.5 transition-colors cursor-pointer"
                       >
                         <span>Filter Bookings</span>
-                        <ChevronRight className="w-3 h-3" />
+                        <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
 
                   <div className="flex items-center justify-between gap-2 pt-1">
                     <button
+                      type="button"
                       onClick={() => handleOpenEditModal(cat)}
-                      className="px-3 py-1.5 rounded-xl border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-bold transition-colors flex items-center gap-1"
+                      className="btn-effect-magnetic-outline px-4 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-3.5 h-3.5 text-[#4E458E]" />
                       <span>Edit Category</span>
                     </button>
 
                     <div className="flex items-center gap-1.5">
                       <button
+                        type="button"
                         onClick={() => handleCloneCategory(cat)}
-                        className="p-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white transition-colors"
+                        className="p-2 rounded-xl border border-[#5C6CA8]/18 bg-white hover:bg-[#EBF3FC] text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer"
                         title="Clone Category as Template"
                       >
                         <Copy className="w-3.5 h-3.5" />
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => setDeleteConfirmId(cat.id)}
-                        className="p-1.5 rounded-xl border border-red-500/30 bg-red-500/20 text-red-200 hover:bg-red-500/30 transition-colors"
+                        className="p-2 rounded-xl border border-[#F7B89B]/60 bg-[#FCE4D8] text-[#B55432] hover:bg-[#FAD3BE] transition-colors cursor-pointer"
                         title="Delete Category"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -642,13 +591,11 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
         </div>
       )}
 
-      {/* ========================================================= */}
       {/* MODAL: CREATE / EDIT EVENT CATEGORY */}
-      {/* ========================================================= */}
       <AnimatePresence>
         {isModalOpen && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md overflow-y-auto"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsModalOpen(false);
             }}
@@ -657,51 +604,49 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-2xl w-full rounded-3xl overflow-hidden border border-white/20 bg-[#132644] text-white shadow-2xl my-8 flex flex-col max-h-[90vh]"
+              className="max-w-2xl w-full rounded-3xl overflow-hidden border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)] my-8 flex flex-col max-h-[90vh]"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Header */}
-              <div className="p-5 bg-[#0F1F38] border-b border-white/15 flex items-center justify-between shrink-0">
+              <div className="p-5 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8] border-b border-[#5C6CA8]/14 flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center gap-1 text-xs font-bold border border-white/15 cursor-pointer transition-colors"
+                    className="btn-effect-magnetic-outline px-2.5 py-1.5 flex items-center gap-1 text-xs font-semibold cursor-pointer"
                   >
-                    <ChevronLeft className="w-4 h-4" />
+                    <ChevronLeft className="w-4 h-4 text-[#4E458E]" />
                     <span>Back</span>
                   </button>
                   <div className="flex items-center gap-2.5">
-                    <div className="p-2 rounded-xl bg-white/10 text-white">
-                      <Layers className="w-5 h-5 text-blue-300" />
+                    <div className="p-2 rounded-xl bg-white text-[#4E458E]">
+                      <Layers className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-base font-extrabold font-['Outfit'] text-white">
-                        {editingCategory ? `Edit Event Category: ${editingCategory.name}` : 'Create New Event Category'}
+                      <h3 className="text-base font-extrabold font-['Syne'] text-[#18203B]">
+                        {editingCategory ? `Edit Category: ${editingCategory.name}` : 'Create New Event Category'}
                       </h3>
-                      <p className="text-xs text-slate-300">
-                        Configure category details, theme styling, and recommended fleet equipment.
+                      <p className="text-xs text-[#566085]">
+                        Configure category details and recommended fleet equipment.
                       </p>
                     </div>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors cursor-pointer"
+                  className="p-1.5 rounded-lg bg-white/80 hover:bg-white text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              {/* Scrollable Form Body */}
-              <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto text-xs">
-                {/* Row 1: Name and Slug */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-5 overflow-y-auto text-xs bg-[#F9FBFF]">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white flex items-center justify-between">
+                    <label className="font-bold text-[#18203B] flex items-center justify-between">
                       <span>Category Name *</span>
-                      <span className="text-[10px] text-slate-400 font-normal">e.g. Church Crusades & Rallies</span>
+                      <span className="text-[11px] text-[#566085] font-normal">e.g. Church Crusades</span>
                     </label>
                     <input
                       type="text"
@@ -710,20 +655,20 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                       value={formData.name}
                       onChange={(e) => {
                         const newName = e.target.value;
-                        setFormData(prev => ({
+                        setFormData((prev) => ({
                           ...prev,
                           name: newName,
-                          slug: editingCategory ? prev.slug : newName.toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+                          slug: editingCategory ? prev.slug : newName.toLowerCase().replace(/[^a-z0-9_-]/g, '_'),
                         }));
                       }}
-                      className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-3 text-white placeholder-slate-400 focus:outline-hidden focus:border-white font-medium"
+                      className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-3 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E] font-medium"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white flex items-center justify-between">
+                    <label className="font-bold text-[#18203B] flex items-center justify-between">
                       <span>URL Code / Slug *</span>
-                      <span className="text-[10px] text-slate-400 font-normal">Internal system identifier</span>
+                      <span className="text-[11px] text-[#566085] font-normal">System identifier</span>
                     </label>
                     <input
                       type="text"
@@ -731,16 +676,15 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                       placeholder="e.g. crusades, sports_tournament"
                       value={formData.slug}
                       onChange={(e) => setFormData({ ...formData, slug: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '_') })}
-                      className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-3 text-white placeholder-slate-400 focus:outline-hidden focus:border-white font-mono"
+                      className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-3 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E] font-mono"
                     />
                   </div>
                 </div>
 
-                {/* Row 2: Icon and Color Theme */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white block">Visual Icon</label>
-                    <div className="grid grid-cols-7 gap-1.5 p-2 rounded-xl bg-[#0E1D35] border border-white/20 max-h-28 overflow-y-auto">
+                    <label className="font-bold text-[#18203B] block">Visual Icon</label>
+                    <div className="grid grid-cols-7 gap-1.5 p-2 rounded-xl bg-[#F4F8FE] max-h-28 overflow-y-auto">
                       {AVAILABLE_ICONS.map((iconItem) => {
                         const isSelected = formData.iconName === iconItem.name;
                         const IconComponent = iconItem.icon;
@@ -749,10 +693,10 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                             key={iconItem.name}
                             type="button"
                             onClick={() => setFormData({ ...formData, iconName: iconItem.name })}
-                            className={`p-2 rounded-lg flex items-center justify-center transition-colors ${
+                            className={`p-2 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                               isSelected
-                                ? 'bg-white text-[#0F1F38] shadow-md'
-                                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                                ? 'bg-[#273668] text-white shadow-sm'
+                                : 'text-[#566085] hover:bg-white hover:text-[#18203B]'
                             }`}
                             title={iconItem.label}
                           >
@@ -764,22 +708,22 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white block">Color Accent</label>
-                    <div className="grid grid-cols-4 gap-1.5 p-2 rounded-xl bg-[#0E1D35] border border-white/20">
-                      {COLOR_THEMES.map((theme) => {
-                        const isSelected = formData.color === theme.id;
+                    <label className="font-bold text-[#18203B] block">Badge Accent Style</label>
+                    <div className="grid grid-cols-4 gap-1.5 p-2 rounded-xl bg-[#F4F8FE]">
+                      {COLOR_THEMES.map((item) => {
+                        const isSelected = formData.color === item.id;
                         return (
                           <button
-                            key={theme.id}
+                            key={item.id}
                             type="button"
-                            onClick={() => setFormData({ ...formData, color: theme.id })}
-                            className={`p-2 rounded-lg text-center font-bold text-[11px] transition-all border ${
+                            onClick={() => setFormData({ ...formData, color: item.id })}
+                            className={`p-2 rounded-lg text-center font-bold text-[11px] transition-all border cursor-pointer ${
                               isSelected
-                                ? 'bg-white text-[#0F1F38] border-white shadow-md'
-                                : `${theme.bg} ${theme.text} ${theme.border} hover:opacity-90`
+                                ? 'bg-[#273668] text-white border-[#273668] shadow-sm'
+                                : `${item.bg} ${item.text} ${item.border}`
                             }`}
                           >
-                            {theme.label.split(' ')[0]}
+                            {item.label.split(' ')[0]}
                           </button>
                         );
                       })}
@@ -787,65 +731,62 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                   </div>
                 </div>
 
-                {/* Row 3: Badge, Target Scale, and Default Budget Estimate */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white block">Highlight Badge</label>
+                    <label className="font-bold text-[#18203B] block">Highlight Badge</label>
                     <input
                       type="text"
                       placeholder="e.g. High Demand, VIP"
                       value={formData.badge}
                       onChange={(e) => setFormData({ ...formData, badge: e.target.value })}
-                      className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-2.5 text-white placeholder-slate-400 focus:outline-hidden focus:border-white"
+                      className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-2.5 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="font-bold text-white block">Target Scale / Guests</label>
+                    <label className="font-bold text-[#18203B] block">Target Scale / Guests</label>
                     <input
                       type="text"
                       placeholder="e.g. 500 - 3,000+ Guests"
                       value={formData.targetScale}
                       onChange={(e) => setFormData({ ...formData, targetScale: e.target.value })}
-                      className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-2.5 text-white placeholder-slate-400 focus:outline-hidden focus:border-white"
+                      className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-2.5 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="font-bold text-white block">Package Estimate (UGX)</label>
+                  <div className="space-y-1.5 md:col-span-2">
+                    <label className="font-bold text-[#18203B] block">Package Estimate (UGX)</label>
                     <input
                       type="number"
                       placeholder="e.g. 6500000"
                       value={formData.defaultPackageEstimate}
                       onChange={(e) => setFormData({ ...formData, defaultPackageEstimate: e.target.value })}
-                      className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-2.5 text-white placeholder-slate-400 focus:outline-hidden focus:border-white font-mono"
+                      className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-2.5 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E] font-mono tabular-nums"
                     />
                   </div>
                 </div>
 
-                {/* Description */}
                 <div className="space-y-1.5">
-                  <label className="font-bold text-white block">Category Description & Production Scope</label>
+                  <label className="font-bold text-[#18203B] block">Category Description &amp; Production Scope</label>
                   <textarea
                     rows={3}
                     placeholder="Describe typical client requirements, setup considerations, and recommended production tier..."
                     value={formData.description}
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                    className="w-full bg-[#0E1D35] border border-white/20 rounded-xl p-3 text-white placeholder-slate-400 focus:outline-hidden focus:border-white leading-relaxed resize-none"
+                    className="w-full bg-white border border-[#5C6CA8]/22 rounded-xl p-3 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E] leading-relaxed resize-none"
                   />
                 </div>
 
-                {/* Recommended Fleet Services Multi-select */}
-                <div className="space-y-2 pt-2 border-t border-white/10">
-                  <label className="font-bold text-white flex items-center justify-between">
+                <div className="space-y-2 pt-2 border-t border-[#5C6CA8]/14">
+                  <label className="font-bold text-[#18203B] flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Package className="w-3.5 h-3.5 text-blue-300" />
-                      <span>Recommended Fleet & Rentals (Associate with Catalog)</span>
+                      <Package className="w-3.5 h-3.5 text-[#4E458E]" />
+                      <span>Recommended Fleet &amp; Rentals</span>
                     </span>
-                    <span className="text-[10px] text-slate-400">Click to select equipment</span>
+                    <span className="text-[11px] text-[#566085]">Click to select equipment</span>
                   </label>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-3 rounded-2xl bg-[#0E1D35] border border-white/15 max-h-40 overflow-y-auto">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 p-3 rounded-2xl bg-[#F4F8FE] max-h-40 overflow-y-auto">
                     {services.map((srv) => {
                       const isSelected = formData.recommendedServices.includes(srv.title);
                       return (
@@ -853,16 +794,18 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                           key={srv.id}
                           type="button"
                           onClick={() => handleToggleServiceRecommendation(srv.title)}
-                          className={`p-2 rounded-xl text-left transition-colors flex items-center justify-between text-xs border ${
+                          className={`p-2 rounded-xl text-left transition-colors flex items-center justify-between text-xs border cursor-pointer ${
                             isSelected
-                              ? 'bg-blue-500/20 border-blue-400/40 text-white font-bold'
-                              : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                              ? 'bg-[#273668] border-[#273668] text-white font-bold'
+                              : 'bg-white border-[#5C6CA8]/18 text-[#18203B] hover:bg-[#EFEAF9]/60'
                           }`}
                         >
                           <span className="truncate pr-2">{srv.title}</span>
-                          <div className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
-                            isSelected ? 'bg-blue-500 border-blue-400 text-white' : 'border-white/30'
-                          }`}>
+                          <div
+                            className={`w-4 h-4 rounded flex items-center justify-center shrink-0 border ${
+                              isSelected ? 'bg-white border-white text-[#273668]' : 'border-[#5C6CA8]/30'
+                            }`}
+                          >
                             {isSelected && <Check className="w-3 h-3" />}
                           </div>
                         </button>
@@ -872,13 +815,13 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </div>
 
                 {/* Rigging & Dispatch Checklist */}
-                <div className="space-y-2 pt-2 border-t border-white/10">
-                  <label className="font-bold text-white flex items-center justify-between">
+                <div className="space-y-2 pt-2 border-t border-[#5C6CA8]/14">
+                  <label className="font-bold text-[#18203B] flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
-                      <Wrench className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Dispatch & Rigging Preparation Checklist</span>
+                      <Wrench className="w-3.5 h-3.5 text-[#2B5C8F]" />
+                      <span>Dispatch &amp; Rigging Checklist</span>
                     </span>
-                    <span className="text-[10px] text-slate-400">Required items for field crew</span>
+                    <span className="text-[11px] text-[#566085]">Required items for crew</span>
                   </label>
 
                   <div className="flex gap-2">
@@ -893,29 +836,29 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                           handleAddChecklistItem();
                         }
                       }}
-                      className="flex-1 bg-[#0E1D35] border border-white/20 rounded-xl p-2.5 text-white placeholder-slate-400 focus:outline-hidden focus:border-white"
+                      className="flex-1 bg-white border border-[#5C6CA8]/22 rounded-xl p-2.5 text-[#18203B] placeholder-[#566085]/60 focus:outline-none focus:border-[#4E458E]"
                     />
                     <button
                       type="button"
                       onClick={handleAddChecklistItem}
-                      className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition-colors"
+                      className="btn-effect-shimmer px-4 py-2.5 text-xs font-bold cursor-pointer whitespace-nowrap"
                     >
                       Add Item
                     </button>
                   </div>
 
                   {formData.rentalChecklist.length > 0 && (
-                    <div className="space-y-1.5 p-3 rounded-xl bg-[#0E1D35] border border-white/15 max-h-32 overflow-y-auto">
+                    <div className="space-y-1.5 p-3 rounded-xl bg-[#F4F8FE] max-h-32 overflow-y-auto">
                       {formData.rentalChecklist.map((item, idx) => (
-                        <div key={idx} className="flex items-center justify-between p-1.5 rounded-lg bg-white/5 text-slate-200 text-xs">
+                        <div key={idx} className="flex items-center justify-between p-2 rounded-lg bg-white text-[#18203B] text-xs">
                           <span className="flex items-center gap-2 truncate pr-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#4E458E] shrink-0" />
                             <span className="truncate">{item}</span>
                           </span>
                           <button
                             type="button"
                             onClick={() => handleRemoveChecklistItem(idx)}
-                            className="text-red-300 hover:text-red-100 p-1"
+                            className="text-[#566085] hover:text-[#B55432] p-1 cursor-pointer"
                           >
                             <X className="w-3 h-3" />
                           </button>
@@ -926,11 +869,11 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </div>
 
                 {/* Active Toggle */}
-                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#0E1D35] border border-white/15">
+                <div className="flex items-center justify-between p-3.5 rounded-2xl bg-[#F4F8FE]">
                   <div>
-                    <span className="font-bold text-white block">Category Status</span>
-                    <span className="text-[11px] text-slate-300">
-                      When active, this category is visible in the public booking modal and catalog filters.
+                    <span className="font-bold text-[#18203B] block">Category Status</span>
+                    <span className="text-[11px] text-[#566085]">
+                      Visible in public booking modal and catalog filters when active.
                     </span>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer">
@@ -940,23 +883,23 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                       onChange={(e) => setFormData({ ...formData, active: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-700 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    <div className="w-11 h-6 bg-[#D6DCF0] rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[#4E458E]" />
                   </label>
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/15">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#5C6CA8]/14">
                   <button
                     type="button"
                     onClick={() => setIsModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold transition-colors flex items-center gap-1.5 cursor-pointer border border-white/15"
+                    className="btn-effect-magnetic-outline px-4 py-2.5 font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back / Cancel</span>
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-black shadow-md transition-all flex items-center gap-2 cursor-pointer"
+                    className="tactile-pill-btn px-6 py-2.5 flex items-center gap-2 cursor-pointer whitespace-nowrap"
                   >
                     <Check className="w-4 h-4" />
                     <span>{editingCategory ? 'Save Changes' : 'Create Category'}</span>
@@ -968,13 +911,11 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
         )}
       </AnimatePresence>
 
-      {/* ========================================================= */}
-      {/* MODAL: DELETE CONFIRMATION */}
-      {/* ========================================================= */}
+      {/* MODAL: DELETE CONFIRMATION (Hold-to-Delete) */}
       <AnimatePresence>
         {deleteConfirmId && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md"
             onClick={(e) => {
               if (e.target === e.currentTarget) setDeleteConfirmId(null);
             }}
@@ -983,50 +924,50 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-md w-full rounded-2xl p-6 border border-red-500/30 bg-[#132644] text-white space-y-4 shadow-2xl"
+              className="max-w-md w-full rounded-3xl p-6 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-12 h-12 rounded-full bg-red-500/20 text-red-400 border border-red-400/30 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-[#FCE4D8] text-[#B55432] flex items-center justify-center mx-auto">
                 <AlertCircle className="w-6 h-6" />
               </div>
 
               <div className="text-center space-y-1">
-                <h3 className="text-lg font-bold">Delete Event Category?</h3>
-                <p className="text-xs text-slate-300">
-                  Are you sure you want to delete this event category? Existing bookings will retain their records, but this category will no longer appear in the catalog.
+                <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">Delete Event Category?</h3>
+                <p className="text-xs text-[#566085]">
+                  Existing bookings retain their records, but this category will be removed from the catalog.
                 </p>
               </div>
 
               <div className="flex justify-center gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={() => setDeleteConfirmId(null)}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-white/15"
+                  className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Back / Cancel</span>
+                  <span>Cancel</span>
                 </button>
-                <button
-                  onClick={() => {
+                <HoldToDeleteButton
+                  onConfirmDelete={() => {
                     deleteEventCategory(deleteConfirmId);
                     setDeleteConfirmId(null);
                   }}
-                  className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold cursor-pointer"
-                >
-                  Delete Category
-                </button>
+                  holdDurationMs={1100}
+                  idleLabel="Hold to Delete Category"
+                  holdingLabel="Deleting"
+                  variant="danger"
+                />
               </div>
             </motion.div>
           </div>
         )}
       </AnimatePresence>
 
-      {/* ========================================================= */}
       {/* MODAL: RESET DEFAULTS CONFIRMATION */}
-      {/* ========================================================= */}
       <AnimatePresence>
         {resetConfirmOpen && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/45 backdrop-blur-md"
             onClick={(e) => {
               if (e.target === e.currentTarget) setResetConfirmOpen(false);
             }}
@@ -1035,36 +976,38 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-md w-full rounded-2xl p-6 border border-amber-500/30 bg-[#132644] text-white space-y-4 shadow-2xl"
+              className="max-w-md w-full rounded-3xl p-6 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_32px_80px_-20px_rgba(24,32,59,0.35)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-12 h-12 rounded-full bg-amber-500/20 text-amber-400 border border-amber-400/30 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 rounded-full bg-[#EFEAF9] text-[#4E458E] flex items-center justify-center mx-auto">
                 <RotateCcw className="w-6 h-6" />
               </div>
 
               <div className="text-center space-y-1">
-                <h3 className="text-lg font-bold">Restore Default Categories?</h3>
-                <p className="text-xs text-slate-300">
-                  This will reset your event categories catalogue back to the standard SBL presets (Weddings, Corporate, Concerts, Cultural, Parties, B2B Hire).
+                <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">Clear All Categories?</h3>
+                <p className="text-xs text-[#566085]">
+                  Removes all event categories from the catalogue so you can build fresh ones from scratch.
                 </p>
               </div>
 
               <div className="flex justify-center gap-3 pt-2">
                 <button
+                  type="button"
                   onClick={() => setResetConfirmOpen(false)}
-                  className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer border border-white/15"
+                  className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <ChevronLeft className="w-4 h-4" />
-                  <span>Back / Keep Current</span>
+                  <span>Keep Current</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
                     resetEventCategoriesToDefault();
                     setResetConfirmOpen(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold cursor-pointer"
+                  className="btn-effect-peach px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap"
                 >
-                  Yes, Restore Defaults
+                  Clear All Categories
                 </button>
               </div>
             </motion.div>

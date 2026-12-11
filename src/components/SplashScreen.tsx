@@ -1,74 +1,62 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { COMPANY_CONTACT_INFO } from '../data/mockData';
 import { SblLogo } from './SblLogo';
 import sblWeddingSplashImg from '../assets/images/sbl_wedding_splash_1788000507920.jpg';
-import { 
-  Crown, 
-  Sparkles, 
-  ArrowRight, 
-  Calendar, 
-  Phone, 
-  Film, 
+import {
+  ArrowRight,
+  Calendar,
+  Phone,
+  Film,
   ExternalLink,
-  ShieldCheck,
-  CheckCircle2,
-  Volume2,
   X,
-  Play
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
 export const SplashScreen: React.FC = () => {
   const { isSplashScreenOpen, closeSplashScreen, openBookingModal } = useApp();
-  const [progress, setProgress] = useState(0);
+  const prefersReducedMotion = useReducedMotion();
+  const [isPaused, setIsPaused] = useState(false);
+  const autoCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Auto-progress bar (12 seconds total with auto-entry)
   useEffect(() => {
-    if (!isSplashScreenOpen) return;
+    if (!isSplashScreenOpen) {
+      setIsPaused(false);
+      return;
+    }
 
-    setProgress(0);
-    const startTime = Date.now();
-    const totalDuration = 12000; // 12 seconds total loading
-
-    const timer = setInterval(() => {
-      const elapsed = Date.now() - startTime;
-      const pct = Math.min(100, (elapsed / totalDuration) * 100);
-      setProgress(pct);
-      if (pct >= 100) {
-        clearInterval(timer);
+    if (isPaused) {
+      if (autoCloseTimerRef.current) {
+        clearTimeout(autoCloseTimerRef.current);
+        autoCloseTimerRef.current = null;
       }
-    }, 50);
+      return;
+    }
 
-    const autoCloseTimer = setTimeout(() => {
+    autoCloseTimerRef.current = setTimeout(() => {
       closeSplashScreen();
-    }, totalDuration);
+    }, 3800);
 
     return () => {
-      clearInterval(timer);
-      clearTimeout(autoCloseTimer);
+      if (autoCloseTimerRef.current) {
+        clearTimeout(autoCloseTimerRef.current);
+        autoCloseTimerRef.current = null;
+      }
     };
-  }, [isSplashScreenOpen, closeSplashScreen]);
+  }, [isSplashScreenOpen, isPaused, closeSplashScreen]);
 
-  // Keyboard shortcut listener (ESC or Enter to dismiss)
   useEffect(() => {
     if (!isSplashScreenOpen) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' || e.key === 'Enter') {
         closeSplashScreen();
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isSplashScreenOpen, closeSplashScreen]);
 
-  if (!isSplashScreenOpen) return null;
-
-  const handleEnterApp = () => {
-    closeSplashScreen();
-  };
+  const handleEnterApp = () => closeSplashScreen();
 
   const handleBookNow = () => {
     closeSplashScreen();
@@ -77,175 +65,194 @@ export const SplashScreen: React.FC = () => {
 
   return (
     <AnimatePresence>
-      <motion.div
-        id="sbl-splash-screen"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0, scale: 1.03 }}
-        transition={{ duration: 0.5, ease: 'easeInOut' }}
-        className="fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto bg-[#070F1E] text-white select-none"
-      >
-        {/* Background Image with Cinematic Cover Overlay - Highly Visible & Vibrant */}
-        <div className="absolute inset-0 z-0 overflow-hidden">
-          <motion.img
-            initial={{ scale: 1.05 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 12, ease: 'easeOut' }}
-            src={sblWeddingSplashImg}
-            alt="SBL Luxury Events & Wedding Production"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center filter brightness-[0.72] contrast-105 saturate-110"
-          />
-          {/* Subtle Gradient & Vignette Cover - Lightened for Maximum Visual Detail */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#060D1A]/90 via-[#0A1629]/40 to-black/25" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,rgba(6,13,26,0.6)_100%)]" />
-        </div>
+      {isSplashScreenOpen && (
+        <motion.div
+          id="sbl-splash-screen"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Welcome to SBL Events"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
+          onClick={handleEnterApp}
+          className="fixed inset-0 z-[100] flex flex-col justify-between overflow-y-auto overflow-x-clip overscroll-contain bg-[#EBF3FC] text-[#18203B] select-none"
+        >
+          {/* Atmospheric Backdrop with Powder Blue, Soft Lavender & Sunset Peach Veil */}
+          <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
+            <motion.img
+              initial={prefersReducedMotion ? false : { scale: 1.06, opacity: 0.3 }}
+              animate={{ scale: 1, opacity: 0.42 }}
+              transition={{ duration: 1.4, ease: [0.22, 1, 0.36, 1] }}
+              src={sblWeddingSplashImg}
+              alt="SBL Events Uganda Production"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover object-center"
+            />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#EBF3FC]/82 via-[#EFEAF9]/84 to-[#FCE4D8]/78" />
 
-        {/* Top Header Bar */}
-        <header className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <SblLogo size="md" badge="Official Hub" />
+            {/* Soft Floating Ambient Orbs (Compositor-only transforms) */}
+            {!prefersReducedMotion && (
+              <>
+                <motion.div
+                  animate={{ x: [0, 18, 0], y: [0, -14, 0] }}
+                  transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute -top-20 -left-16 w-80 h-80 rounded-full bg-[#9CC8EC]/45 blur-3xl"
+                />
+                <motion.div
+                  animate={{ x: [0, -20, 0], y: [0, 16, 0] }}
+                  transition={{ duration: 11, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute top-1/4 -right-20 w-96 h-96 rounded-full bg-[#C3B4EE]/40 blur-3xl"
+                />
+                <motion.div
+                  animate={{ x: [0, 14, 0], y: [0, 12, 0] }}
+                  transition={{ duration: 10, repeat: Infinity, ease: 'easeInOut' }}
+                  className="absolute -bottom-24 left-1/3 w-80 h-80 rounded-full bg-[#F7B89B]/40 blur-3xl"
+                />
+              </>
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
-            {/* Direct TikTok Quick Link */}
-            <a
-              href="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-pink-600/90 to-rose-600/90 hover:from-pink-500 hover:to-rose-500 text-white text-xs font-bold shadow-lg border border-white/20 transition-all transform hover:scale-105"
-            >
-              <Film className="w-3.5 h-3.5" />
-              <span>TikTok @sblofficial92</span>
-              <ExternalLink className="w-3 h-3" />
-            </a>
-
-            {/* Skip / Close Button */}
-            <button
-              onClick={handleEnterApp}
-              className="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-semibold backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 cursor-pointer"
-            >
-              <span>Skip Intro</span>
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </header>
-
-        {/* Center Main Stage / Splash Content */}
-        <main className="relative z-10 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6 text-center flex flex-col items-center justify-center space-y-6 sm:space-y-8 my-auto">
-          
-          {/* Motto Pill */}
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15, duration: 0.5 }}
-            className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-gradient-to-r from-amber-500/20 via-amber-400/20 to-amber-500/20 text-amber-200 border border-amber-400/40 text-xs sm:text-sm font-extrabold backdrop-blur-md shadow-2xl"
+          {/* Minimal Top Bar */}
+          <header
+            onClick={(e) => e.stopPropagation()}
+            style={{ paddingTop: 'calc(1.25rem + env(safe-area-inset-top, 0px))' }}
+            className="relative z-10 w-full max-w-[1320px] mx-auto px-5 sm:px-10 sm:pt-7 flex items-center justify-between gap-4 shrink-0"
           >
-            <Crown className="w-4 h-4 text-amber-300 animate-pulse" />
-            <span className="tracking-widest uppercase text-white drop-shadow-sm font-['Outfit']">
-              "We Design Your Dream"
-            </span>
-            <Sparkles className="w-4 h-4 text-amber-300" />
-          </motion.div>
+            <SblLogo size="md" />
 
-          {/* Majestic Heading */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25, duration: 0.6 }}
-            className="space-y-3"
-          >
-            <h1 className="text-3xl sm:text-5xl md:text-6xl font-black text-white tracking-tight leading-tight sm:leading-none font-['Outfit'] drop-shadow-lg">
-              SBL EVENTS <span className="bg-clip-text text-transparent bg-gradient-to-r from-white via-slate-100 to-amber-200">UGANDA</span>
-            </h1>
-            <p className="text-sm sm:text-lg md:text-xl text-slate-200 font-medium max-w-2xl mx-auto leading-relaxed drop-shadow-md">
-              Mega Marquees, Royal Kwanjula & Wedding Stages, Intelligent Lighting, Line Array Audio & Air-Conditioned Mobile Suites.
-            </p>
-          </motion.div>
+            <div className="flex items-center gap-3">
+              <a
+                href="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#4E458E] hover:text-[#18203B] transition-colors font-medium px-3 py-1.5 rounded-full bg-white/60 border border-[#5C6CA8]/18"
+              >
+                <Film className="w-3.5 h-3.5" />
+                <span>@sblofficial92</span>
+                <ExternalLink className="w-3 h-3" />
+              </a>
 
-          {/* Main Action Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.35, duration: 0.5 }}
-            className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full max-w-md pt-2"
-          >
-            {/* Primary Enter Button */}
-            <button
-              id="splash-enter-experience-btn"
-              onClick={handleEnterApp}
-              className="w-full sm:flex-1 py-3.5 px-6 rounded-2xl bg-white hover:bg-slate-100 text-[#0F1F38] font-black text-sm sm:text-base shadow-2xl transition-all duration-300 flex items-center justify-center gap-2 transform hover:scale-[1.02] cursor-pointer"
+              <button
+                type="button"
+                id="splash-skip-btn"
+                onClick={handleEnterApp}
+                className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Skip</span>
+                <X className="w-3.5 h-3.5 text-[#566085]" />
+              </button>
+            </div>
+          </header>
+
+          {/* Architectural Frosted Glass Welcome Card */}
+          <main className="relative z-10 w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 my-auto flex items-center justify-center">
+            <motion.div
+              onClick={(e) => e.stopPropagation()}
+              onMouseEnter={() => setIsPaused(true)}
+              onMouseLeave={() => setIsPaused(false)}
+              onFocusCapture={() => setIsPaused(true)}
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -12, scale: 0.98 }}
+              transition={{ duration: prefersReducedMotion ? 0.15 : 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="luxury-glass-showcase w-full rounded-[32px] p-7 sm:p-11 text-center space-y-6 relative overflow-hidden"
             >
-              <span>Enter SBL Experience</span>
-              <ArrowRight className="w-4 h-4 text-[#0F1F38]" />
-            </button>
+              {/* Soft Inner Sunset Peach Highlight */}
+              <div
+                className="absolute inset-x-0 top-0 h-32 pointer-events-none"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 70% 80% at 50% 0%, rgba(247, 184, 155, 0.34), transparent 75%)',
+                }}
+              />
 
-            {/* Direct Booking Modal Button */}
-            <button
-              id="splash-book-now-btn"
-              onClick={handleBookNow}
-              className="w-full sm:w-auto py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-[#0F1F38] font-extrabold text-sm shadow-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Calendar className="w-4 h-4 text-[#0F1F38]" />
-              <span>Book Event</span>
-            </button>
-          </motion.div>
+              {/* Centered Orbital Emblem */}
+              <div className="relative flex items-center justify-center pt-1">
+                <div className="relative flex items-center justify-center w-24 h-24">
+                  {!prefersReducedMotion && (
+                    <>
+                      <motion.div
+                        animate={{ rotate: 360 }}
+                        transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+                        className="absolute inset-0 rounded-full border border-dashed border-[#8D7AD8]/45"
+                      />
+                      <motion.div
+                        animate={{ rotate: -360 }}
+                        transition={{ duration: 24, repeat: Infinity, ease: 'linear' }}
+                        className="absolute -inset-2 rounded-full border border-[#F4A684]/45"
+                      />
+                    </>
+                  )}
+                  <div className="relative z-10 p-1.5 rounded-2xl bg-white/95 shadow-lg shadow-[#4E458E]/15 border border-[#5C6CA8]/20">
+                    <SblLogo size="lg" showText={false} />
+                  </div>
+                </div>
+              </div>
 
-          {/* Direct TikTok & Phone Links */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.55 }}
-            className="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300 pt-1"
+              {/* Typography Block */}
+              <div className="space-y-3 relative z-10">
+                <p className="text-[11px] sm:text-xs uppercase tracking-[0.26em] text-[#4E458E] font-bold">
+                  We Design Your Dream · Masaka &amp; Uganda
+                </p>
+
+                <h1 className="font-syne text-3xl sm:text-5xl font-extrabold text-[#18203B] tracking-[-0.03em] leading-[1.04]">
+                  Your Event Stage,{' '}
+                  <span className="bg-gradient-to-r from-[#2B5C8F] via-[#5B48A3] to-[#C45E37] bg-clip-text text-transparent">
+                    Perfected
+                  </span>
+                </h1>
+
+                <p className="text-sm sm:text-base text-[#364063] max-w-md mx-auto leading-relaxed">
+                  Clear-span marquees, curved LED screens, concert sound, and tailored staging ready to reserve in seconds.
+                </p>
+              </div>
+
+              {/* Dual Action Buttons */}
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-1 relative z-10">
+                <button
+                  type="button"
+                  id="splash-enter-experience-btn"
+                  onClick={handleEnterApp}
+                  className="tactile-pill-btn w-full sm:flex-1 py-3.5 px-7 text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Enter Website</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  type="button"
+                  id="splash-book-now-btn"
+                  onClick={handleBookNow}
+                  className="btn-effect-peach w-full sm:w-auto py-3.5 px-6 text-sm flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Calendar className="w-4 h-4 text-[#B55432]" />
+                  <span>Book Your Event</span>
+                </button>
+              </div>
+            </motion.div>
+          </main>
+
+          {/* Clean Contact Footer (No Progress Bar / No Countdown) */}
+          <footer
+            onClick={(e) => e.stopPropagation()}
+            style={{ paddingBottom: 'calc(1.5rem + env(safe-area-inset-bottom, 0px))' }}
+            className="relative z-10 w-full max-w-[1320px] mx-auto px-5 sm:px-10 pt-3 flex flex-wrap items-center justify-between gap-3 text-xs text-[#4C567A] shrink-0"
           >
-            <a
-              href="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-pink-300 transition-colors flex items-center gap-1.5 font-semibold text-pink-200"
-            >
-              <Film className="w-3.5 h-3.5 text-pink-400" />
-              <span>TikTok: https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/</span>
-            </a>
-            <span>•</span>
             <a
               href={`tel:${COMPANY_CONTACT_INFO.phone}`}
-              className="hover:text-white transition-colors flex items-center gap-1.5 font-semibold"
+              className="hover:text-[#18203B] transition-colors inline-flex items-center gap-1.5 font-semibold"
             >
-              <Phone className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Hotline: 0752 420 911</span>
+              <Phone className="w-3.5 h-3.5 text-[#4E458E]" />
+              <span>+256 752 420 911</span>
             </a>
-          </motion.div>
 
-        </main>
-
-        {/* Bottom Progress Bar & Footer Bar */}
-        <footer className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-slate-400">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-blue-300" />
-            <span>SBL Events Production & Rental Co. • All rights reserved</span>
-          </div>
-
-          {/* Dynamic Auto-Advance Progress Tracker (12s Loading) */}
-          <div className="w-full sm:w-80 flex items-center gap-3">
-            <span className="text-[10px] text-amber-300 font-mono font-bold whitespace-nowrap">
-              Entering in {Math.max(1, Math.ceil(12 - (progress / 100) * 12))}s ({Math.round(progress)}%)
+            <span className="text-[11px] font-medium text-[#566085]">
+              Tap anywhere or press Enter to continue
             </span>
-            <div className="flex-1 h-2 bg-white/20 rounded-full overflow-hidden border border-white/20">
-              <div 
-                className="h-full bg-gradient-to-r from-amber-400 via-amber-300 to-white transition-all duration-75 rounded-full"
-                style={{ width: `${Math.min(100, progress)}%` }}
-              />
-            </div>
-            <button
-              onClick={handleEnterApp}
-              className="text-white hover:text-amber-300 font-bold whitespace-nowrap cursor-pointer text-[10px] uppercase tracking-wider bg-white/10 hover:bg-white/20 px-2 py-1 rounded-md border border-white/20 transition-all"
-            >
-              Enter Now (Esc)
-            </button>
-          </div>
-        </footer>
-      </motion.div>
+          </footer>
+        </motion.div>
+      )}
     </AnimatePresence>
   );
 };

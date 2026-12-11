@@ -27,13 +27,18 @@
   <FilesMatch "\.(js|css|webp|png|jpg|jpeg|svg|woff2?)$">
     Header set Cache-Control "max-age=31536000, public, immutable"
   </FilesMatch>
-  
-  # Prevent caching of index.html so users always get the latest version
-  <FilesMatch "^index\.html$">
+
+  # Never stale-cache index.html, PWA service worker, or web manifest
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
     Header set Pragma "no-cache"
     Header set Expires 0
   </FilesMatch>
+
+  # Apple iOS Universal Links & Android Asset Links content type
+  <Files "apple-app-site-association">
+    Header set Content-Type "application/json"
+  </Files>
 </IfModule>
 
 # Compression for fast loading across Uganda & global networks

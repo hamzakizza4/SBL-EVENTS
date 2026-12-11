@@ -18,7 +18,6 @@ interface ImageWithSkeletonProps {
   fetchPriority?: 'high' | 'low' | 'auto';
 }
 
-// Global in-memory cache of already loaded image URLs to prevent skeleton flashes
 const loadedImageCache = new Set<string>();
 
 export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
@@ -35,7 +34,6 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
   style,
   loading = 'lazy',
   decoding = 'async',
-  fetchPriority = 'auto',
 }) => {
   const isAlreadyCached = Boolean(src && loadedImageCache.has(src));
   const [isLoaded, setIsLoaded] = useState<boolean>(isAlreadyCached);
@@ -52,13 +50,12 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
       return;
     }
 
-    // Preload and cache
     const img = new Image();
     img.src = src;
     if (decoding === 'async' || decoding === 'auto' || decoding === 'sync') {
       img.decoding = decoding;
     }
-    
+
     if (img.complete) {
       loadedImageCache.add(src);
       setIsLoaded(true);
@@ -80,24 +77,24 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
       {/* SKELETON PLACEHOLDER LAYER */}
       {!isLoaded && !hasError && (
         <div
-          className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-br from-[#0B172A] via-[#10223D] to-[#0A1628] overflow-hidden ${skeletonClassName}`}
+          className={`absolute inset-0 z-10 flex flex-col items-center justify-center bg-gradient-to-br from-[#DCEBF9] via-[#EAE3FA] to-[#FCE4D7] overflow-hidden ${skeletonClassName}`}
         >
-          {/* Ambient Glowing Aura Rings */}
-          <div className="absolute w-40 h-40 rounded-full bg-amber-500/10 filter blur-2xl animate-pulse" />
-          <div className="absolute w-32 h-32 rounded-full bg-blue-500/10 filter blur-xl animate-pulse delay-700" />
+          {/* Ambient Pastel Aura Rings */}
+          <div className="absolute w-40 h-40 rounded-full bg-[#9CC8EC]/35 filter blur-2xl animate-pulse" />
+          <div className="absolute w-32 h-32 rounded-full bg-[#F7B89B]/25 filter blur-xl animate-pulse delay-700" />
 
           {/* Shimmer Wave Effect */}
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent animate-shimmer-sweep pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/55 to-transparent animate-shimmer-sweep pointer-events-none" />
 
           {/* Center Brand Badge & Pulsing Icon */}
           <div className="relative z-20 flex flex-col items-center gap-2 p-3 text-center">
-            <div className="w-10 h-10 rounded-2xl bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-amber-300 shadow-lg animate-bounce duration-1000">
+            <div className="w-10 h-10 rounded-2xl bg-white/90 border border-[#5C6CA8]/20 flex items-center justify-center text-[#4E458E] shadow-md animate-bounce duration-1000">
               {icon || <Crown className="w-5 h-5" />}
             </div>
 
             {showShimmerBadge && (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[10px] font-bold text-amber-200 backdrop-blur-md">
-                <Sparkles className="w-2.5 h-2.5 text-amber-300 animate-spin" />
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/90 border border-[#5C6CA8]/20 text-[10px] font-semibold text-[#18203B]">
+                <Sparkles className="w-2.5 h-2.5 text-[#B55432] animate-spin" />
                 <span>{label || 'Loading SBL Visuals...'}</span>
               </div>
             )}
@@ -107,12 +104,11 @@ export const ImageWithSkeleton: React.FC<ImageWithSkeletonProps> = ({
 
       {/* ERROR FALLBACK */}
       {hasError ? (
-        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#0F1F38] text-slate-400 p-4 text-center">
-          <ImageIcon className="w-8 h-8 mb-2 opacity-50 text-slate-500" />
-          <span className="text-xs font-semibold">{alt || 'SBL Event Image'}</span>
+        <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#EBF3FC] text-[#566085] p-4 text-center border border-[#5C6CA8]/18">
+          <ImageIcon className="w-8 h-8 mb-2 opacity-60 text-[#4E458E]" />
+          <span className="text-xs font-medium text-[#18203B]">{alt || 'SBL Event Image'}</span>
         </div>
       ) : (
-        /* ACTUAL IMAGE */
         <img
           src={src}
           alt={alt}

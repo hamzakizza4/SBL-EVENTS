@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAdminContentSync } from '../context/AdminContentSyncContext';
-import { Cloud, CloudCheck, CloudOff, RefreshCw, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { CloudCheck, CloudOff, RefreshCw, AlertTriangle } from 'lucide-react';
 
 interface CloudSyncBadgeProps {
   compact?: boolean;
@@ -18,7 +18,6 @@ export const CloudSyncBadge: React.FC<CloudSyncBadgeProps> = ({
     isSyncing,
     lastSyncedAt,
     syncError,
-    isCloudConnected,
     pendingSyncCount,
     forceRefreshFromCloud,
   } = useAdminContentSync();
@@ -37,25 +36,21 @@ export const CloudSyncBadge: React.FC<CloudSyncBadgeProps> = ({
     return (
       <div
         id="cloud-sync-badge-compact"
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-md transition-all ${
-          syncStatus === 'syncing'
-            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-            : syncStatus === 'error'
-            ? 'bg-red-500/20 text-red-300 border border-red-500/30'
-            : syncStatus === 'offline'
-            ? 'bg-orange-500/20 text-orange-300 border border-orange-500/30'
-            : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/25'
+        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all border ${
+          syncStatus === 'error'
+            ? 'bg-[#FDF0EB] text-[#B83B28] border-[#E89B82]'
+            : 'bg-white/90 text-[#18203B] border-[#5C6CA8]/20'
         } ${className}`}
         title={syncError || `Cloud Firestore status: ${syncStatus}. All edits persist globally.`}
       >
         {syncStatus === 'syncing' ? (
-          <RefreshCw className="w-3 h-3 animate-spin text-amber-400" />
+          <RefreshCw className="w-3 h-3 animate-spin text-[#4E458E]" />
         ) : syncStatus === 'offline' ? (
-          <CloudOff className="w-3 h-3 text-orange-400" />
+          <CloudOff className="w-3 h-3 text-[#566085]" />
         ) : syncStatus === 'error' ? (
-          <AlertTriangle className="w-3 h-3 text-red-400" />
+          <AlertTriangle className="w-3 h-3 text-[#B83B28]" />
         ) : (
-          <CloudCheck className="w-3 h-3 text-emerald-400" />
+          <CloudCheck className="w-3 h-3 text-[#2B5C8F]" />
         )}
         <span>
           {syncStatus === 'syncing'
@@ -73,34 +68,23 @@ export const CloudSyncBadge: React.FC<CloudSyncBadgeProps> = ({
   return (
     <div
       id="cloud-sync-badge-full"
-      className={`inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-xl border backdrop-blur-md transition-all ${
-        syncStatus === 'syncing'
-          ? 'bg-amber-500/10 border-amber-500/30 text-amber-200'
-          : syncStatus === 'error'
-          ? 'bg-rose-500/10 border-rose-500/30 text-rose-200'
-          : syncStatus === 'offline'
-          ? 'bg-amber-600/15 border-amber-600/30 text-amber-300'
-          : 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-      } ${className}`}
+      className={`inline-flex items-center gap-2.5 px-3.5 py-2 rounded-2xl border transition-all bg-white/90 border-[#5C6CA8]/20 text-[#18203B] ${className}`}
     >
       <div className="relative flex items-center justify-center">
         {syncStatus === 'syncing' ? (
-          <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
+          <RefreshCw className="w-4 h-4 animate-spin text-[#4E458E]" />
         ) : syncStatus === 'offline' ? (
-          <CloudOff className="w-4 h-4 text-amber-400" />
+          <CloudOff className="w-4 h-4 text-[#566085]" />
         ) : syncStatus === 'error' ? (
-          <AlertTriangle className="w-4 h-4 text-rose-400" />
+          <AlertTriangle className="w-4 h-4 text-[#B83B28]" />
         ) : (
-          <>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping absolute opacity-75" />
-            <span className="w-2 h-2 rounded-full bg-emerald-400 relative" />
-          </>
+          <CloudCheck className="w-4 h-4 text-[#2B5C8F]" />
         )}
       </div>
 
       <div className="flex flex-col text-left">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs font-bold uppercase tracking-wider text-white">
+          <span className="text-xs font-semibold uppercase tracking-wider text-[#18203B]">
             {syncStatus === 'syncing'
               ? 'Saving to Cloud Firestore'
               : syncStatus === 'offline'
@@ -109,11 +93,11 @@ export const CloudSyncBadge: React.FC<CloudSyncBadgeProps> = ({
               ? 'Sync Attention'
               : 'Cloud Firestore Live'}
           </span>
-          <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 font-mono text-white/80">
+          <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#EFEAF9] border border-[#C3B4EE] font-mono text-[#4E458E]">
             Realtime
           </span>
         </div>
-        <p className="text-[11px] text-white/70">
+        <p className="text-[11px] text-[#566085]">
           {syncStatus === 'syncing'
             ? 'Propagating edits to all visitors...'
             : syncStatus === 'offline'
@@ -128,7 +112,7 @@ export const CloudSyncBadge: React.FC<CloudSyncBadgeProps> = ({
           type="button"
           onClick={() => forceRefreshFromCloud()}
           disabled={isSyncing}
-          className="ml-1 p-1.5 rounded-lg hover:bg-white/15 active:scale-95 text-white/80 hover:text-white transition-all disabled:opacity-50"
+          className="btn-effect-glass-3d ml-1 p-1.5 text-[#4E458E] disabled:opacity-50 cursor-pointer"
           title="Force refresh data from Firestore database"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />

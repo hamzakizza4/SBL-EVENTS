@@ -1,4 +1,4 @@
-export type Page = 'home' | 'services' | 'gallery' | 'about' | 'calendar' | 'testimonials' | 'contact' | 'admin' | 'stage-planner';
+export type Page = 'home' | 'services' | 'gallery' | 'about' | 'calendar' | 'testimonials' | 'booking' | 'contact' | 'admin' | 'stage-planner';
 
 export interface BookingPrefill {
   serviceId?: string;
@@ -13,17 +13,6 @@ export interface BookingPrefill {
   addons?: BookingAddon[];
   customRequests?: string;
 }
-
-export type ThemeMode = 
-  | 'white-brown'
-  | 'white-brown-light'
-  | 'royal-emerald-gold' 
-  | 'crimson-obsidian' 
-  | 'amethyst-rosegold' 
-  | 'medium-dark-blue' 
-  | 'deep-navy-blue' 
-  | 'slate-dark-blue' 
-  | 'light-luxury';
 
 export type ServiceCategory = 'production' | 'tents' | 'lighting' | 'sound-mc' | 'screens' | 'restrooms' | 'b2b-lending';
 
@@ -161,7 +150,7 @@ export interface AdminLiveAlert {
 
 export type AdminBookingAlert = AdminLiveAlert;
 
-export type ActivityLogCategory = 'booking_change' | 'user_login' | 'settings_update' | 'inventory_change' | 'service_change' | 'system';
+export type ActivityLogCategory = 'booking_change' | 'user_login' | 'settings_update' | 'inventory_change' | 'service_change' | 'deletion' | 'admin_action' | 'system';
 
 export interface ActivityLog {
   id: string;
@@ -351,7 +340,7 @@ export interface AdminUser {
   name: string;
   email: string;
   phone?: string;
-  password: string; // e.g. '123'
+  password: string; // Salted SHA-256 hash
   role: AdminRole;
   roleTitle: string;
   isMajorAdmin: boolean;
@@ -359,6 +348,7 @@ export interface AdminUser {
   permissions: AdminPermissions;
   createdAt: string;
   lastLogin?: string;
+  passwordUpdatedAt?: string;
 }
 
 export type CardEditorType = 'service' | 'category' | 'gallery' | 'reel' | 'testimonial' | 'event';

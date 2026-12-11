@@ -3,46 +3,38 @@ import { useApp } from '../context/AppContext';
 import { BookingStatus, EventType, Booking, InventoryItem, AdminUser, AdminRole, ServiceCategory } from '../types';
 import { 
   buildAllBookingConflictsMap, 
-  BookingConflictDetails, 
-  validateBookingOverlap 
+  BookingConflictDetails
 } from '../utils/bookingConflictValidator';
 import { BookingConflictAlertModal } from './BookingConflictAlertModal';
 import { ConfirmOverlapBookingModal } from './ConfirmOverlapBookingModal';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { getThemeClasses } from '../utils/themeStyles';
-import { formatUGX, formatUGXShort } from '../utils/currencyUtils';
-import { 
-  Lock, 
-  Unlock, 
-  LogOut, 
-  Calendar, 
-  CheckCircle2, 
-  Clock, 
-  XCircle, 
-  TrendingUp, 
-  DollarSign, 
-  Search, 
-  Plus, 
-  Trash2, 
-  Edit3, 
-  Download, 
-  Eye, 
-  EyeOff,
-  ShieldCheck, 
-  Star, 
-  Sparkles, 
+import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { Summary3DPreview } from './Summary3DPreview';
+import { formatUGX } from '../utils/currencyUtils';
+import { downloadBookingsCsv } from '../utils/csvExport';
+import {
+  Lock,
+  Unlock,
+  LogOut,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  TrendingUp,
+  Search,
+  Plus,
+  Trash2,
+  Edit3,
+  Download,
+  Eye,
+  ShieldCheck,
+  Star,
+  Sparkles,
   Boxes,
-  Check,
   Users,
-  UserCheck,
-  UserX,
-  KeyRound,
-  Shield,
   Crown,
   Phone,
   Mail,
   UserPlus,
-  RefreshCw,
   PhoneCall,
   MessageCircle,
   X,
@@ -50,27 +42,23 @@ import {
   ChevronUp,
   ChevronLeft,
   Sliders,
-  Printer,
   FileText,
   Layers,
-  Tent,
-  Volume2,
-  Tv,
   Zap,
-  CalendarRange,
-  Info,
   CreditCard,
   CheckSquare,
   Square,
   MinusSquare,
   Send,
   AlertTriangle,
-  RotateCcw,
   Bell,
   Database,
   Smartphone,
   Table as TableIcon,
-  MoveLeft
+  MoveLeft,
+  Camera,
+  History,
+  KeyRound,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { AdminDashboardAnalytics } from './AdminDashboardAnalytics';
@@ -86,7 +74,6 @@ import { AdminActivityLogsSection } from './AdminActivityLogsSection';
 import { AdminTikTokSection } from './AdminTikTokSection';
 import { SwipeableBookingCard } from './SwipeableBookingCard';
 import { DeleteBookingModal } from './DeleteBookingModal';
-import { Camera, History } from 'lucide-react';
 import { checkAdminLockoutStatus, recordFailedLoginAttempt, resetLoginAttempts } from '../utils/security';
 
 export const AdminDashboard: React.FC = () => {
@@ -96,6 +83,7 @@ export const AdminDashboard: React.FC = () => {
     adminUsers,
     loginAdmin, 
     logoutAdmin, 
+    changeAdminPassword,
     addAdminUser,
     updateAdminUser,
     deleteAdminUser,
@@ -109,10 +97,12 @@ export const AdminDashboard: React.FC = () => {
     addBooking,
     calendarEvents, 
     addCalendarEvent, 
-    deleteCalendarEvent,
     inventory, 
+    addInventoryItem,
     updateInventoryQuantity,
+    deleteInventoryItem,
     testimonials, 
+    addAdminTestimonial,
     approveTestimonial, 
     deleteTestimonial,
     galleryItems,
@@ -121,28 +111,48 @@ export const AdminDashboard: React.FC = () => {
     services,
     bufferDaysBefore,
     bufferDaysAfter,
-    setBufferDaysBefore,
-    setBufferDaysAfter,
     showToast,
     triggerMockEmailConfirmation,
-    theme,
     isBookingsLoading,
     fastSync,
-    simulateFirestoreFetch,
     adminBookingAlerts,
     dismissAdminAlert,
     clearAllAdminAlerts,
-    triggerQuickBookingAlert,
     activityLogs,
-    logActivity
+    wipeAllWorkspaceData,
+    announcement,
+    updateAnnouncement,
   } = useApp();
 
-  const t = getThemeClasses(theme);
+  const [bannerDraft, setBannerDraft] = useState({
+    enabled: announcement.enabled,
+    badge: announcement.badge || 'SBL LIVE',
+    message: announcement.message || '',
+    actionText: announcement.actionText || 'Book Event',
+    actionType: announcement.actionType || 'booking',
+  });
+
+  React.useEffect(() => {
+    setBannerDraft({
+      enabled: announcement.enabled,
+      badge: announcement.badge || 'SBL LIVE',
+      message: announcement.message || '',
+      actionText: announcement.actionText || 'Book Event',
+      actionType: announcement.actionType || 'booking',
+    });
+  }, [announcement]);
 
   // Authentication State
   const [userIdInput, setUserIdInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
-  const [showPasswordInput, setShowPasswordInput] = useState(false);
+
+  // Change Password Modal State
+  const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
+  const [cpTargetUserId, setCpTargetUserId] = useState('');
+  const [cpCurrentPassword, setCpCurrentPassword] = useState('');
+  const [cpNewPassword, setCpNewPassword] = useState('');
+  const [cpConfirmPassword, setCpConfirmPassword] = useState('');
+  const [cpError, setCpError] = useState('');
   
   // Dashboard Navigation Tabs
   const [activeTab, setActiveTab] = useState<'overview' | 'payments' | 'bookings' | 'categories' | 'gallery' | 'services-media' | 'callbacks' | 'employees' | 'calendar' | 'inventory' | 'testimonials' | 'activity_logs' | 'tiktok'>('overview');
@@ -248,60 +258,6 @@ export const AdminDashboard: React.FC = () => {
     showToast('⚡ Fast Synced', 'Live bookings and event schedules refreshed with zero lag.', 'success');
   };
 
-  const handleSimulateQuickBooking = () => {
-    const mockNames = [
-      'Ritah Mukasa',
-      'Dr. Patrick Byaruhanga',
-      'Kembabazi Brenda',
-      'Geoffrey Mugisha',
-      'Nalubega Sarah'
-    ];
-    const mockLocations = [
-      'Speke Resort Munyonyo, Kampala',
-      'Victoria Serena Golf Resort, Kigo',
-      'Kampala Serena Hotel Gardens',
-      'Sheraton Hotel Rwenzori Ballroom, Kampala',
-      'Jinja Nile Resort, Jinja'
-    ];
-    const mockEvents: EventType[] = ['wedding', 'corporate', 'concert', 'introduction', 'birthday'];
-    const randomName = mockNames[Math.floor(Math.random() * mockNames.length)];
-    const randomLoc = mockLocations[Math.floor(Math.random() * mockLocations.length)];
-    const randomEvt = mockEvents[Math.floor(Math.random() * mockEvents.length)];
-
-    const targetDate = new Date();
-    targetDate.setDate(targetDate.getDate() + 14 + Math.floor(Math.random() * 12));
-    const eventDateStr = targetDate.toISOString().split('T')[0];
-
-    const newBooking = addBooking({
-      clientName: randomName,
-      email: `${randomName.toLowerCase().replace(/[^a-z]/g, '')}@gmail.com`,
-      phone: `+256 70${Math.floor(1000000 + Math.random() * 9000000)}`,
-      companyName: randomEvt === 'corporate' ? 'Nile Breweries Ltd' : '',
-      eventType: randomEvt,
-      eventDate: eventDateStr,
-      durationDays: 1,
-      location: randomLoc,
-      venueType: 'outdoor_grass',
-      guestCount: 350,
-      selectedServices: ['srv-dome-tents', 'srv-jbl-sound', 'srv-stage-truss'],
-      addons: [
-        { id: 'add-generator', name: 'Standby Generator 50kVA', price: 650000, quantity: 1 },
-        { id: 'add-moving-heads', name: 'Moving Head Beam Lights', price: 400000, quantity: 4 }
-      ],
-      customRequests: 'Need high-lumen LED screens and dome canopy rigging completed 3 hours before arrival.',
-      isQuickBooking: true,
-      estimatedTotal: 6500000 + Math.floor(Math.random() * 5) * 500000
-    });
-
-    if (newBooking) {
-      showToast(
-        '⚡ Test Quick Booking Simulated',
-        `Simulated incoming request from ${newBooking.clientName} for ${newBooking.eventType}. Ref #${newBooking.referenceNumber}`,
-        'info'
-      );
-    }
-  };
-
   const toggleExpandBooking = (id: string) => {
     setExpandedBookingIds((prev) => {
       const next = new Set(prev);
@@ -328,7 +284,7 @@ export const AdminDashboard: React.FC = () => {
   const [manualEmail, setManualEmail] = useState('');
   const [manualDate, setManualDate] = useState(new Date().toISOString().split('T')[0]);
   const [manualType, setManualType] = useState<EventType>('wedding');
-  const [manualServiceIds] = useState<string[]>(['mega-tents']);
+  const manualServiceIds = services[0]?.id ? [services[0].id] : [];
   const [manualTotal, setManualTotal] = useState(7500000);
 
   // New Calendar Event Form State
@@ -341,11 +297,31 @@ export const AdminDashboard: React.FC = () => {
   const [calIsPublic, setCalIsPublic] = useState(false);
   const [calDesc, setCalDesc] = useState('');
 
-  // Inventory Edit State
+  // Inventory Edit & Add State
   const [editingInvId, setEditingInvId] = useState<string | null>(null);
   const [invAvailable, setInvAvailable] = useState<number>(0);
   const [invTotal, setInvTotal] = useState<number>(0);
   const [invRate, setInvRate] = useState<number>(0);
+  const [isAddInventoryOpen, setIsAddInventoryOpen] = useState(false);
+  const [newInvName, setNewInvName] = useState('');
+  const [newInvCategory, setNewInvCategory] = useState('Mega Tents');
+  const [newInvTotal, setNewInvTotal] = useState(1);
+  const [newInvAvailable, setNewInvAvailable] = useState(1);
+  const [newInvDailyRate, setNewInvDailyRate] = useState(1500000);
+  const [newInvUnit, setNewInvUnit] = useState('Per Unit / Event');
+  const [newInvSpecs, setNewInvSpecs] = useState('');
+  const [newInvB2bEligible, setNewInvB2bEligible] = useState(true);
+  const [newInvImage, setNewInvImage] = useState('');
+
+  // Add New Client Review Modal State
+  const [isAddTestimonialOpen, setIsAddTestimonialOpen] = useState(false);
+  const [newRevAuthor, setNewRevAuthor] = useState('');
+  const [newRevRole, setNewRevRole] = useState('');
+  const [newRevEvent, setNewRevEvent] = useState('');
+  const [newRevType, setNewRevType] = useState<EventType>('wedding');
+  const [newRevRating, setNewRevRating] = useState(5);
+  const [newRevContent, setNewRevContent] = useState('');
+  const [newRevFeatured, setNewRevFeatured] = useState(true);
 
   // Employee / Sub-Admin Modal State
   const [isEmployeeModalOpen, setIsEmployeeModalOpen] = useState(false);
@@ -354,7 +330,7 @@ export const AdminDashboard: React.FC = () => {
   const [empName, setEmpName] = useState('');
   const [empEmail, setEmpEmail] = useState('');
   const [empPhone, setEmpPhone] = useState('');
-  const [empPassword, setEmpPassword] = useState('123');
+  const [empPassword, setEmpPassword] = useState('');
   const [empRole, setEmpRole] = useState<AdminRole>('operations_manager');
   const [empRoleTitle, setEmpRoleTitle] = useState('Operations & Dispatch Lead');
   const [empPerms, setEmpPerms] = useState({
@@ -423,29 +399,12 @@ export const AdminDashboard: React.FC = () => {
   };
 
   const handleExportCSV = () => {
-    const headers = ['Reference', 'Client', 'Phone', 'Email', 'Event Type', 'Date', 'Guest Count', 'Estimated Total (UGX)', 'Status'];
-    const rows = bookings.map((b) => [
-      b.referenceNumber,
-      `"${b.clientName}"`,
-      b.phone,
-      b.email,
-      b.eventType,
-      b.eventDate,
-      b.guestCount,
-      `"UGX ${b.estimatedTotal.toLocaleString()}"`,
-      b.status,
-    ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `SBL_Events_Bookings_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
-    showToast('Export Completed', 'Bookings exported to CSV file.', 'success');
+    if (bookings.length === 0) {
+      showToast('No Bookings to Export', 'There are currently no bookings in state to download.', 'info');
+      return;
+    }
+    const exportedCount = downloadBookingsCsv(bookings);
+    showToast('CSV Download Ready', `Downloaded ${exportedCount} bookings as a CSV file.`, 'success');
   };
 
   // Close modals on Escape key
@@ -453,8 +412,11 @@ export const AdminDashboard: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isEmployeeModalOpen) setIsEmployeeModalOpen(false);
+        if (isChangePasswordModalOpen) setIsChangePasswordModalOpen(false);
         if (isManualBookingOpen) setIsManualBookingOpen(false);
         if (isAddCalEventOpen) setIsAddCalEventOpen(false);
+        if (isAddInventoryOpen) setIsAddInventoryOpen(false);
+        if (isAddTestimonialOpen) setIsAddTestimonialOpen(false);
         if (isBulkDeleteModalOpen) setIsBulkDeleteModalOpen(false);
         if (isBulkEmailModalOpen) setIsBulkEmailModalOpen(false);
         if (selectedBookingDetails) setSelectedBookingDetails(null);
@@ -462,11 +424,55 @@ export const AdminDashboard: React.FC = () => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isEmployeeModalOpen, isManualBookingOpen, isAddCalEventOpen, isBulkDeleteModalOpen, isBulkEmailModalOpen, selectedBookingDetails]);
+  }, [isEmployeeModalOpen, isChangePasswordModalOpen, isManualBookingOpen, isAddCalEventOpen, isAddInventoryOpen, isAddTestimonialOpen, isBulkDeleteModalOpen, isBulkEmailModalOpen, selectedBookingDetails]);
 
   const handleSaveInventory = (item: InventoryItem) => {
     updateInventoryQuantity(item.id, invTotal, invAvailable, invRate);
     setEditingInvId(null);
+  };
+
+  const handleAddInventorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newInvName.trim()) return;
+    const total = Math.max(1, Number(newInvTotal) || 1);
+    const available = Math.max(0, Math.min(total, Number(newInvAvailable) ?? total));
+    addInventoryItem({
+      name: newInvName.trim(),
+      category: newInvCategory.trim() || 'Equipment',
+      totalQuantity: total,
+      availableQuantity: available,
+      dailyRate: Math.max(0, Number(newInvDailyRate) || 0),
+      unit: newInvUnit.trim() || 'Unit',
+      specs: newInvSpecs.trim() || 'Production-grade event equipment',
+      b2bEligible: newInvB2bEligible,
+      image: newInvImage.trim() || undefined,
+    });
+    setNewInvName('');
+    setNewInvSpecs('');
+    setNewInvImage('');
+    setIsAddInventoryOpen(false);
+  };
+
+  const handleAddTestimonialSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newRevAuthor.trim() || !newRevContent.trim()) return;
+    addAdminTestimonial({
+      author: newRevAuthor.trim(),
+      role: newRevRole.trim() || 'Event Client',
+      companyOrEvent: newRevEvent.trim() || 'Verified SBL Production',
+      eventType: newRevType,
+      rating: newRevRating,
+      content: newRevContent.trim(),
+      approved: true,
+      verified: true,
+      featured: newRevFeatured,
+    });
+    setNewRevAuthor('');
+    setNewRevRole('');
+    setNewRevEvent('');
+    setNewRevContent('');
+    setNewRevRating(5);
+    setIsAddTestimonialOpen(false);
   };
 
   const startEditInventory = (item: InventoryItem) => {
@@ -523,6 +529,35 @@ export const AdminDashboard: React.FC = () => {
     setIsAddCalEventOpen(false);
   };
 
+  // Change Password Modal Handlers
+  const openChangePasswordModal = (targetUserId?: string) => {
+    setCpTargetUserId(targetUserId || currentAdminUser?.id || '');
+    setCpCurrentPassword('');
+    setCpNewPassword('');
+    setCpConfirmPassword('');
+    setCpError('');
+    setIsChangePasswordModalOpen(true);
+  };
+
+  const handleChangePasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setCpError('');
+    const result = changeAdminPassword(
+      cpCurrentPassword,
+      cpNewPassword,
+      cpConfirmPassword,
+      cpTargetUserId || undefined
+    );
+    if (result.success) {
+      setCpCurrentPassword('');
+      setCpNewPassword('');
+      setCpConfirmPassword('');
+      setIsChangePasswordModalOpen(false);
+    } else {
+      setCpError(result.message);
+    }
+  };
+
   // Sub-Admin Employee Form Handlers
   const openNewEmployeeModal = () => {
     const nextNum = 1000 + adminUsers.length + 1;
@@ -531,7 +566,7 @@ export const AdminDashboard: React.FC = () => {
     setEmpName('');
     setEmpEmail('');
     setEmpPhone('');
-    setEmpPassword('123');
+    setEmpPassword('');
     setEmpRole('operations_manager');
     setEmpRoleTitle('Operations & Logistics Lead');
     setEmpPerms({
@@ -552,7 +587,7 @@ export const AdminDashboard: React.FC = () => {
     setEmpName(user.name);
     setEmpEmail(user.email);
     setEmpPhone(user.phone || '');
-    setEmpPassword(user.password);
+    setEmpPassword('');
     setEmpRole(user.role);
     setEmpRoleTitle(user.roleTitle);
     setEmpPerms({ ...user.permissions });
@@ -566,24 +601,37 @@ export const AdminDashboard: React.FC = () => {
       return;
     }
 
+    const cleanPassword = empPassword.trim();
+    if (!editingEmployee && cleanPassword.length < 4) {
+      showToast('Validation Error', 'Initial password must be at least 4 characters.', 'warning');
+      return;
+    }
+    if (editingEmployee && cleanPassword.length > 0 && cleanPassword.length < 4) {
+      showToast('Validation Error', 'New password must be at least 4 characters.', 'warning');
+      return;
+    }
+
     if (editingEmployee) {
-      updateAdminUser(editingEmployee.id, {
+      const updates: Partial<AdminUser> = {
         userId: empUserId.trim(),
         name: empName.trim(),
         email: empEmail.trim(),
         phone: empPhone.trim(),
-        password: empPassword.trim() || '123',
         role: empRole,
         roleTitle: empRoleTitle.trim(),
         permissions: empPerms,
-      });
+      };
+      if (cleanPassword.length > 0) {
+        updates.password = cleanPassword;
+      }
+      updateAdminUser(editingEmployee.id, updates);
     } else {
       addAdminUser({
         userId: empUserId.trim(),
         name: empName.trim(),
         email: empEmail.trim(),
         phone: empPhone.trim(),
-        password: empPassword.trim() || '123',
+        password: cleanPassword,
         role: empRole,
         roleTitle: empRoleTitle.trim(),
         isMajorAdmin: false,
@@ -591,6 +639,7 @@ export const AdminDashboard: React.FC = () => {
         permissions: empPerms,
       });
     }
+    setEmpPassword('');
     setIsEmployeeModalOpen(false);
   };
 
@@ -708,75 +757,58 @@ export const AdminDashboard: React.FC = () => {
   // ==========================================
   if (!isAdminLoggedIn) {
     return (
-      <div className="min-h-[85vh] flex items-center justify-center px-4 pt-28 pb-20">
+      <div className="min-h-[85vh] flex items-center justify-center px-4 pt-28 pb-20 pastel-atmosphere-canvas">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full rounded-3xl p-8 sm:p-10 border border-white/20 bg-[#132644] text-white shadow-2xl shadow-[#081225]/80 space-y-6 relative overflow-hidden"
+          className="max-w-md w-full rounded-3xl p-8 sm:p-10 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-[0_24px_70px_-20px_rgba(56,72,128,0.22)] space-y-6 relative overflow-hidden"
         >
-          {/* Top Glow */}
-          <div className="absolute -top-16 -right-16 w-48 h-48 bg-blue-500/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-20 -right-20 w-56 h-56 bg-[#C3B4EE]/25 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="text-center space-y-2">
-            <div className="w-14 h-14 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-center mx-auto text-white shadow-md">
+          <div className="text-center space-y-2 relative">
+            <div className="w-14 h-14 rounded-2xl bg-[#EFEAF9] border border-[#5C6CA8]/20 flex items-center justify-center mx-auto text-[#4E458E] shadow-xs">
               <Lock className="w-7 h-7" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-['Outfit']">
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#18203B] font-['Syne']">
               Admin Portal Login
             </h1>
-            <p className="text-xs text-slate-300">
-              Sign in with your staff credentials
-            </p>
+            <p className="text-xs text-[#566085]">Sign in with your staff credentials</p>
           </div>
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
+          <form onSubmit={handleLoginSubmit} className="space-y-4 relative">
             <div>
-              <label className="block text-xs font-semibold text-slate-200 mb-1">
-                User ID
-              </label>
+              <label className="block text-xs font-semibold text-[#566085] mb-1.5">User ID</label>
               <input
                 type="text"
                 value={userIdInput}
                 onChange={(e) => setUserIdInput(e.target.value)}
                 placeholder="Enter User ID"
-                className="w-full px-4 py-3 rounded-xl border border-white/20 bg-[#0E1D35] text-white text-sm focus:outline-hidden focus:border-white transition-colors placeholder:text-slate-500 font-medium"
+                className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-medium"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-200 mb-1">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPasswordInput ? 'text' : 'password'}
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  placeholder="Enter password"
-                  className="w-full px-4 py-3 pr-11 rounded-xl border border-white/20 bg-[#0E1D35] text-white text-sm focus:outline-hidden focus:border-white transition-colors placeholder:text-slate-500 font-mono"
-                  required
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPasswordInput(!showPasswordInput)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1 transition-colors cursor-pointer"
-                  title={showPasswordInput ? "Hide password" : "Show password"}
-                >
-                  {showPasswordInput ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
+              <label className="block text-xs font-semibold text-[#566085] mb-1.5">Password</label>
+              <input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="Enter password"
+                autoComplete="current-password"
+                className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-mono"
+                required
+              />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3.5 px-4 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-extrabold text-sm shadow-lg shadow-black/30 transition-all flex items-center justify-center gap-2 hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              className="tactile-pill-btn w-full py-3.5 px-4 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
               <Unlock className="w-4 h-4" />
               <span>Sign In to Dashboard</span>
             </button>
           </form>
-
         </motion.div>
       </div>
     );
@@ -786,75 +818,67 @@ export const AdminDashboard: React.FC = () => {
   // VIEW: AUTHENTICATED ADMIN CONSOLE
   // ==========================================
   return (
-    <div id="admin-dashboard-view" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20 space-y-10">
-      
+    <div
+      id="admin-dashboard-view"
+      className="w-full min-w-0 overflow-x-clip max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-20 space-y-10 text-[#18203B]"
+    >
       {/* Top Banner & User Profile Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 p-6 rounded-3xl border border-white/20 bg-[#132644] text-white shadow-xl shadow-[#081225]/40">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-[0_18px_50px_-22px_rgba(56,72,128,0.18)] relative overflow-hidden">
+        <div className="absolute -top-24 -left-16 w-72 h-40 bg-[#9CC8EC]/25 rounded-full blur-3xl pointer-events-none" />
+        <div className="space-y-2 relative">
+          <div className="flex items-center gap-2.5 flex-wrap text-xs">
             {isMajorAdmin ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white text-[#0F1F38] text-xs font-extrabold shadow-sm">
-                <Crown className="w-3.5 h-3.5 text-[#0F1F38]" />
-                Major Admin (Root Superuser)
+              <span className="inline-flex items-center gap-1.5 text-[#4E458E] font-bold">
+                <Crown className="w-3.5 h-3.5 text-[#4E458E]" />
+                <span>Major Admin (Root Superuser)</span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-white border border-white/20 text-xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue-300" />
-                Employee Sub-Admin
+              <span className="inline-flex items-center gap-1.5 text-[#2B5C8F] font-semibold">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#2B5C8F]" />
+                <span>Employee Sub-Admin</span>
               </span>
             )}
-
-            <span className="text-xs text-slate-300 bg-[#0E1D35] px-3 py-1 rounded-full border border-white/15 font-mono">
-              User ID: {currentAdminUser?.userId}
+            <span className="text-[#566085]" aria-hidden="true">·</span>
+            <span className="text-xs text-[#566085] font-mono tabular-nums">
+              User ID: <span className="text-[#18203B] font-semibold">{currentAdminUser?.userId}</span>
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-['Outfit']">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#18203B] font-['Syne']">
             {currentAdminUser?.name}
           </h1>
-          <p className="text-xs text-slate-300">
-            Role: <strong className="text-white">{currentAdminUser?.roleTitle}</strong> • Logged in to SBL Live Production Console
+          <p className="text-xs text-[#566085]">
+            Role: <strong className="text-[#18203B]">{currentAdminUser?.roleTitle}</strong> · SBL Live Production Console
           </p>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
-          {/* Cloud Firestore Global Synchronization Status */}
+        <div className="flex items-center gap-2.5 flex-wrap relative">
           <CloudSyncBadge compact={true} />
 
-          {/* Local High-Speed Database Status */}
-          <div className="flex items-center gap-2 bg-[#0E1D35] px-3 py-2 rounded-xl border border-white/15">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+          <div className="flex items-center gap-2 bg-[#F4F8FE] px-3 py-2 rounded-full border border-[#5C6CA8]/20">
+            <Database className="w-3.5 h-3.5 text-[#2B5C8F]" />
+            <span className="text-[#566085] font-mono text-[11px] hidden sm:inline whitespace-nowrap">
+              Local Store Active
             </span>
-            <div className="flex items-center gap-1.5 text-xs">
-              <Database className="w-3.5 h-3.5 text-emerald-400" />
-              <span className="text-slate-300 font-mono text-[11px] hidden sm:inline">
-                Local Store Active
-              </span>
-            </div>
           </div>
 
-          {/* Fast Sync Button */}
           <button
             type="button"
             onClick={handleRefreshData}
             disabled={isRefreshingData}
-            className={`px-3.5 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-md active:scale-95 disabled:opacity-60 ${
-              justSynced
-                ? 'bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow-emerald-500/30 ring-2 ring-emerald-300/40'
-                : 'bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950'
+            className={`btn-effect-glass-3d px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60 ${
+              justSynced ? 'ring-2 ring-[#4E458E]/30' : ''
             }`}
-            title="Fast refresh bookings, ledger payments, and inventory from local store"
+            title="Fast refresh bookings, ledger payments, and inventory"
           >
             {justSynced ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 text-slate-950" />
-                <span>Synced!</span>
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#2B5C8F]" />
+                <span>Synced</span>
               </>
             ) : (
               <>
-                <Zap className={`w-3.5 h-3.5 ${isRefreshingData ? 'animate-spin text-amber-950' : 'fill-slate-950'}`} />
+                <Zap className={`w-3.5 h-3.5 text-[#4E458E] ${isRefreshingData ? 'animate-spin' : ''}`} />
                 <span>{isRefreshingData ? 'Syncing...' : 'Fast Sync'}</span>
               </>
             )}
@@ -865,75 +889,59 @@ export const AdminDashboard: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsAlertsDropdownOpen(!isAlertsDropdownOpen)}
-              className={`relative px-3 py-2 rounded-xl border text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                adminBookingAlerts.length > 0
-                  ? 'bg-amber-500/20 text-amber-300 border-amber-400/40 hover:bg-amber-500/30 shadow-lg shadow-amber-500/10'
-                  : 'bg-white/10 text-slate-300 border-white/20 hover:bg-white/20 hover:text-white'
+              className={`btn-effect-glass-3d relative px-3.5 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                adminBookingAlerts.length > 0 ? 'border-[#E79E7F] text-[#B55432]' : 'text-[#566085]'
               }`}
               title="Quick Booking Notification Alerts"
             >
-              <Bell className={`w-4 h-4 ${adminBookingAlerts.length > 0 ? 'text-amber-300 animate-bounce' : 'text-slate-400'}`} />
+              <Bell className={`w-4 h-4 ${adminBookingAlerts.length > 0 ? 'text-[#B55432]' : 'text-[#4E458E]'}`} />
               <span className="hidden sm:inline">Alerts</span>
               {adminBookingAlerts.length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px] leading-none">
+                <span className="px-1.5 py-0.5 rounded-full bg-[#B55432] text-white font-bold text-[10px] leading-none font-mono tabular-nums">
                   {adminBookingAlerts.length}
                 </span>
               )}
             </button>
 
-            {/* Notification Center Dropdown */}
             {isAlertsDropdownOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-3xl border border-white/20 bg-[#0A1628]/98 backdrop-blur-2xl p-4 text-white shadow-2xl z-50 space-y-3">
-                <div className="flex items-center justify-between pb-2 border-b border-white/10">
+              <div className="absolute right-0 mt-2 w-72 sm:w-96 rounded-3xl border border-[#5C6CA8]/25 bg-[#F9FBFF] p-4 text-[#18203B] shadow-[0_24px_60px_-15px_rgba(32,44,92,0.28)] z-50 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-[#5C6CA8]/15">
                   <div className="flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-amber-400" />
-                    <h3 className="font-extrabold text-sm text-white">Quick Booking Alerts</h3>
-                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-amber-300">
-                      {adminBookingAlerts.length}
+                    <Zap className="w-4 h-4 text-[#4E458E]" />
+                    <h3 className="font-bold text-sm text-[#18203B] font-['Syne']">Quick Booking Alerts</h3>
+                    <span className="text-[11px] font-mono text-[#4E458E] font-bold tabular-nums">
+                      ({adminBookingAlerts.length})
                     </span>
                   </div>
                   {adminBookingAlerts.length > 0 && (
                     <button
                       type="button"
                       onClick={clearAllAdminAlerts}
-                      className="text-[11px] text-slate-400 hover:text-white transition-colors cursor-pointer"
+                      className="text-[11px] text-[#566085] hover:text-[#18203B] transition-colors cursor-pointer font-semibold"
                     >
                       Clear All
                     </button>
                   )}
                 </div>
 
-                {/* Simulate Quick Booking Test Trigger */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    handleSimulateQuickBooking();
-                    setIsAlertsDropdownOpen(false);
-                  }}
-                  className="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-amber-400/20 to-amber-500/20 hover:from-amber-400/30 hover:to-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Simulate Incoming Quick Booking</span>
-                </button>
-
                 {adminBookingAlerts.length === 0 ? (
-                  <div className="py-6 text-center text-slate-400 text-xs space-y-1">
-                    <p className="font-medium text-slate-300">No pending quick alerts</p>
-                    <p className="text-[11px]">When clients submit quick bookings, live audio chimes and toast alerts will appear here.</p>
+                  <div className="py-6 text-center text-[#566085] text-xs space-y-1">
+                    <p className="font-semibold text-[#18203B]">No pending quick alerts</p>
+                    <p className="text-[11px]">New instant booking alerts appear here in real time.</p>
                   </div>
                 ) : (
-                  <div className="max-h-72 overflow-y-auto space-y-2 pr-1 divide-y divide-white/5">
+                  <div className="max-h-72 overflow-y-auto space-y-2 pr-1 divide-y divide-[#5C6CA8]/12">
                     {adminBookingAlerts.map((alert) => {
                       const b = alert.booking;
                       return (
                         <div key={alert.id} className="pt-2.5 first:pt-0 space-y-1.5">
                           <div className="flex items-center justify-between text-xs">
-                            <span className="font-bold text-white truncate max-w-[170px]">{b.clientName}</span>
-                            <span className="text-[10px] text-slate-400 font-mono">{alert.timestamp}</span>
+                            <span className="font-bold text-[#18203B] truncate max-w-[170px]">{b.clientName}</span>
+                            <span className="text-[10px] text-[#566085] font-mono tabular-nums">{alert.timestamp}</span>
                           </div>
-                          <div className="text-[11px] text-slate-300 flex items-center justify-between">
-                            <span className="capitalize">{b.eventType.replace('_', ' ')} • {b.eventDate}</span>
-                            <span className="font-mono text-amber-300 font-bold">
+                          <div className="text-[11px] text-[#566085] flex items-center justify-between">
+                            <span className="capitalize">{b.eventType.replace('_', ' ')} · {b.eventDate}</span>
+                            <span className="font-mono text-[#4E458E] font-bold tabular-nums">
                               {b.estimatedTotal ? formatUGX(b.estimatedTotal) : 'Standard'}
                             </span>
                           </div>
@@ -947,7 +955,7 @@ export const AdminDashboard: React.FC = () => {
                                 dismissAdminAlert(alert.id);
                                 setIsAlertsDropdownOpen(false);
                               }}
-                              className="text-[11px] px-2 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold transition-colors cursor-pointer"
+                              className="tactile-pill-btn text-[11px] px-2.5 py-1 font-bold cursor-pointer"
                             >
                               Review
                             </button>
@@ -957,14 +965,14 @@ export const AdminDashboard: React.FC = () => {
                                 updateBookingStatus(b.id, 'confirmed');
                                 dismissAdminAlert(alert.id);
                               }}
-                              className="text-[11px] px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 transition-colors cursor-pointer"
+                              className="btn-effect-magnetic-outline text-[11px] px-2.5 py-1 font-semibold cursor-pointer"
                             >
                               Confirm
                             </button>
                             <button
                               type="button"
                               onClick={() => dismissAdminAlert(alert.id)}
-                              className="text-[11px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 transition-colors cursor-pointer ml-auto"
+                              className="text-[11px] px-2 py-1 text-[#566085] hover:text-[#18203B] cursor-pointer ml-auto"
                             >
                               Dismiss
                             </button>
@@ -980,18 +988,16 @@ export const AdminDashboard: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('activity_logs')}
-            className={`px-3.5 py-2.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-              activeTab === 'activity_logs'
-                ? 'bg-emerald-500 text-white border-emerald-400 shadow-md'
-                : 'bg-white/10 hover:bg-white/20 text-slate-200 border-white/20'
+            className={`btn-effect-glass-3d px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+              activeTab === 'activity_logs' ? 'border-[#4E458E] text-[#4E458E]' : ''
             }`}
             title="View Live Activity Logs & Audit Trail"
           >
-            <History className="w-4 h-4 text-emerald-300" />
+            <History className="w-4 h-4 text-[#4E458E]" />
             <span className="hidden sm:inline">Activity Logs</span>
             {activityLogs.length > 0 && (
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-400/30 text-emerald-200 font-bold">
-                {activityLogs.length}
+              <span className="text-[10px] font-bold font-mono tabular-nums text-[#2B5C8F]">
+                ({activityLogs.length})
               </span>
             )}
           </button>
@@ -999,24 +1005,46 @@ export const AdminDashboard: React.FC = () => {
           {isMajorAdmin && (
             <button
               onClick={openNewEmployeeModal}
-              className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-bold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer"
+              className="btn-effect-magnetic-outline px-4 py-2 font-bold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
             >
-              <UserPlus className="w-4 h-4" />
+              <UserPlus className="w-4 h-4 text-[#4E458E]" />
               <span>Add Sub-Admin</span>
             </button>
           )}
 
           <button
+            id="admin-header-download-csv-btn"
+            type="button"
+            onClick={handleExportCSV}
+            className="btn-effect-shimmer px-4 py-2 font-bold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            title="Download all bookings as a CSV file"
+          >
+            <Download className="w-4 h-4" />
+            <span>Download Bookings CSV</span>
+          </button>
+
+          <button
             onClick={() => setIsManualBookingOpen(true)}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="tactile-pill-btn px-4 py-2 font-bold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-4 h-4" />
             <span>New Booking</span>
           </button>
 
           <button
+            id="admin-change-password-btn"
+            type="button"
+            onClick={() => openChangePasswordModal()}
+            className="btn-effect-peach px-4 py-2 font-bold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
+            title="Change your admin login password"
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Change Password</span>
+          </button>
+
+          <button
             onClick={logoutAdmin}
-            className="px-4 py-2.5 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-400/30 font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+            className="btn-effect-magnetic-outline px-4 py-2 text-[#566085] hover:text-[#18203B] font-semibold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
           >
             <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
@@ -1055,104 +1083,104 @@ export const AdminDashboard: React.FC = () => {
         }}
       />
 
-      {/* KPI METRICS OVERVIEW STRIP (Inventory Stock, Live Reviews, Active Schedule, and Unfinished Balances) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      {/* KPI METRICS OVERVIEW STRIP (Strict 2-col grid) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         {/* KPI 1: Fleet Inventory Stock */}
-        <div 
+        <div
           onClick={() => setActiveTab('inventory')}
-          className="p-5 sm:p-6 rounded-2xl border border-white/15 bg-[#132644] hover:bg-[#162d50] text-white shadow-md space-y-1 cursor-pointer transition-all"
+          className="p-5 sm:p-6 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] hover:border-[#4E458E]/40 text-[#18203B] space-y-1.5 cursor-pointer transition-all shadow-xs"
         >
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Fleet Inventory Stock</span>
-            <Boxes className="w-4 h-4 text-blue-300" />
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold">Fleet Inventory Stock</span>
+            <Boxes className="w-4 h-4 text-[#2B5C8F]" />
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-blue-300 tracking-tight font-['Outfit'] block font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#18203B] tracking-[-0.03em] font-['Syne'] block tabular-nums">
             {totalFleetUnits} Units
           </span>
-          <span className="text-[11px] text-slate-300 font-medium block">
-            {availableFleetUnits} Available • {deployedFleetUnits} In Field
+          <span className="text-[11px] text-[#566085] font-medium block tabular-nums">
+            {availableFleetUnits} Available · {deployedFleetUnits} In Field
           </span>
         </div>
 
         {/* KPI 2: Live Customer Reviews */}
-        <div 
+        <div
           onClick={() => setActiveTab('testimonials')}
-          className="p-5 sm:p-6 rounded-2xl border border-white/15 bg-[#132644] hover:bg-[#162d50] text-white shadow-md space-y-1 cursor-pointer transition-all"
+          className="p-5 sm:p-6 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] hover:border-[#4E458E]/40 text-[#18203B] space-y-1.5 cursor-pointer transition-all shadow-xs"
         >
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Customer Satisfaction</span>
-            <Star className="w-4 h-4 text-amber-300 fill-amber-300" />
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold">Customer Satisfaction</span>
+            <Star className="w-4 h-4 text-[#B55432] fill-[#F7B89B]" />
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight font-['Outfit'] block font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#4E458E] tracking-[-0.03em] font-['Syne'] block tabular-nums">
             {averageRating} ★
           </span>
-          <span className="text-[11px] text-slate-300 font-medium block">
+          <span className="text-[11px] text-[#566085] font-medium block tabular-nums">
             {testimonials.length} Reviews ({pendingReviewsCount} Pending)
           </span>
         </div>
 
         {/* KPI 3: Confirmed Events Production */}
-        <div 
+        <div
           onClick={() => setActiveTab('bookings')}
-          className="p-5 sm:p-6 rounded-2xl border border-white/15 bg-[#132644] hover:bg-[#162d50] text-white shadow-md space-y-1 cursor-pointer transition-all"
+          className="p-5 sm:p-6 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] hover:border-[#4E458E]/40 text-[#18203B] space-y-1.5 cursor-pointer transition-all shadow-xs"
         >
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider">Confirmed Events</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-300" />
+          <div className="flex items-center justify-between text-[#566085]">
+            <span className="text-xs font-semibold">Confirmed Events</span>
+            <CheckCircle2 className="w-4 h-4 text-[#2B5C8F]" />
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight font-['Outfit'] block font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#2B5C8F] tracking-[-0.03em] font-['Syne'] block tabular-nums">
             {confirmedCount} Schedules
           </span>
-          <span className="text-[11px] text-emerald-200 font-medium block">
-            {pendingCount} Inquiries • {bookings.filter(b => b.status === 'completed').length} Completed
+          <span className="text-[11px] text-[#566085] font-medium block tabular-nums">
+            {pendingCount} Inquiries · {bookings.filter((b) => b.status === 'completed').length} Completed
           </span>
         </div>
 
         {/* KPI 4: Unfinished Payments & Client Balances */}
-        <div 
+        <div
           onClick={() => setActiveTab('payments')}
-          className="p-5 sm:p-6 rounded-2xl border border-amber-400/30 bg-[#132644] hover:bg-[#162d50] text-white shadow-md space-y-1 cursor-pointer transition-all"
+          className="p-5 sm:p-6 rounded-2xl border border-[#E79E7F]/45 bg-[#FCE4D8]/45 hover:border-[#B55432]/50 text-[#18203B] space-y-1.5 cursor-pointer transition-all shadow-xs"
         >
-          <div className="flex items-center justify-between text-slate-300">
-            <span className="text-xs font-bold uppercase tracking-wider text-amber-300">Unfinished Payments</span>
-            <CreditCard className="w-4 h-4 text-amber-300" />
+          <div className="flex items-center justify-between text-[#B55432]">
+            <span className="text-xs font-semibold">Unfinished Payments</span>
+            <CreditCard className="w-4 h-4 text-[#B55432]" />
           </div>
-          <span className="text-2xl sm:text-3xl font-extrabold text-amber-300 tracking-tight font-['Outfit'] block font-mono">
+          <span className="text-2xl sm:text-3xl font-extrabold text-[#B55432] tracking-[-0.03em] font-['Syne'] block tabular-nums">
             {unpaidBookingsCount} Clients
           </span>
-          <span className="text-[11px] text-amber-200 font-medium block">
-            Pending email reminders & ledger
+          <span className="text-[11px] text-[#566085] font-medium block">
+            Pending email reminders &amp; ledger
           </span>
         </div>
       </div>
 
       {/* NAVIGATION TABS */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar">
         {[
           { id: 'overview', label: 'Dashboard Overview', icon: <TrendingUp className="w-4 h-4" /> },
-          { id: 'payments', label: `Unfinished Payments (${unpaidBookingsCount})`, icon: <CreditCard className="w-4 h-4 text-amber-300" /> },
+          { id: 'payments', label: `Unfinished Payments (${unpaidBookingsCount})`, icon: <CreditCard className="w-4 h-4" /> },
           { id: 'bookings', label: `Bookings (${bookings.length})`, icon: <Calendar className="w-4 h-4" /> },
-          { id: 'categories', label: `Event Categories (${eventCategories.length})`, icon: <Layers className="w-4 h-4 text-amber-300" /> },
-          { id: 'gallery', label: `Events Done (${galleryItems.length})`, icon: <Camera className="w-4 h-4 text-pink-300" /> },
+          { id: 'categories', label: `Event Categories (${eventCategories.length})`, icon: <Layers className="w-4 h-4" /> },
+          { id: 'gallery', label: `Events Done (${galleryItems.length})`, icon: <Camera className="w-4 h-4" /> },
           { id: 'inventory', label: `Fleet Inventory (${totalFleetUnits})`, icon: <Boxes className="w-4 h-4" /> },
-          { id: 'services-media', label: `Services & Media (${services.length})`, icon: <Layers className="w-4 h-4 text-blue-300" /> },
-          { 
-            id: 'callbacks', 
-            label: `Callbacks (${callbackRequests?.filter(c => c.status === 'pending').length || 0} new)`, 
-            icon: <PhoneCall className="w-4 h-4 text-emerald-400" /> 
+          { id: 'services-media', label: `Services & Media (${services.length})`, icon: <Layers className="w-4 h-4" /> },
+          {
+            id: 'callbacks',
+            label: `Callbacks (${callbackRequests?.filter((c) => c.status === 'pending').length || 0} new)`,
+            icon: <PhoneCall className="w-4 h-4" />,
           },
           { id: 'employees', label: `Sub-Admins & Staff (${adminUsers.length})`, icon: <Users className="w-4 h-4" /> },
           { id: 'calendar', label: 'Availability Calendar', icon: <Clock className="w-4 h-4" /> },
-          { id: 'testimonials', label: `Reviews (${pendingReviewsCount} new)`, icon: <Star className="w-4 h-4 text-amber-300" /> },
-          { 
-            id: 'activity_logs', 
-            label: `Activity Logs (${activityLogs.length})`, 
-            icon: <History className="w-4 h-4 text-emerald-400" /> 
+          { id: 'testimonials', label: `Reviews (${pendingReviewsCount} new)`, icon: <Star className="w-4 h-4" /> },
+          {
+            id: 'activity_logs',
+            label: `Activity Logs (${activityLogs.length})`,
+            icon: <History className="w-4 h-4" />,
           },
-          { 
-            id: 'tiktok', 
-            label: 'TikTok Live Hub', 
-            icon: <Sparkles className="w-4 h-4 text-cyan-300" /> 
+          {
+            id: 'tiktok',
+            label: 'TikTok Live Hub',
+            icon: <Sparkles className="w-4 h-4" />,
           },
         ].map((tab) => {
           const isActive = activeTab === tab.id;
@@ -1160,10 +1188,10 @@ export const AdminDashboard: React.FC = () => {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap flex items-center gap-2 border ${
+              className={`px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold transition-all whitespace-nowrap shrink-0 flex items-center gap-2 border cursor-pointer tabular-nums ${
                 isActive
-                  ? 'bg-white text-[#0F1F38] border-white shadow-md'
-                  : 'bg-[#132644] text-slate-200 border-white/15 hover:bg-white/10 hover:text-white'
+                  ? 'bg-[#4E458E] text-white border-[#4E458E] shadow-xs'
+                  : 'bg-[#F9FBFF] text-[#566085] border-[#5C6CA8]/20 hover:text-[#18203B] hover:bg-[#EBF3FC]'
               }`}
             >
               {tab.icon}
@@ -1211,16 +1239,16 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================= */}
       {activeTab === 'employees' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl border border-white/15 bg-[#132644] text-white">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-xs">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-white border border-white/20 text-xs font-bold mb-2">
-                <Crown className="w-3.5 h-3.5 text-blue-300" />
+              <div className="inline-flex items-center gap-1.5 text-[#4E458E] text-xs font-semibold mb-1.5">
+                <Crown className="w-3.5 h-3.5 text-[#4E458E]" />
                 <span>Multi-User Sub-Admin Architecture</span>
               </div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white">
-                Sub-Admin Staff & Employee Management
+              <h2 className="text-xl sm:text-2xl font-extrabold text-[#18203B] font-['Syne'] tracking-[-0.03em]">
+                Sub-Admin Staff &amp; Employee Management
               </h2>
-              <p className="text-xs text-slate-300 mt-1 max-w-2xl">
+              <p className="text-xs text-[#566085] mt-1 max-w-2xl">
                 Manage sub-admin staff accounts, assign departmental roles, and configure system permissions.
               </p>
             </div>
@@ -1228,111 +1256,101 @@ export const AdminDashboard: React.FC = () => {
             {isMajorAdmin ? (
               <button
                 onClick={openNewEmployeeModal}
-                className="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-extrabold text-xs shadow-lg transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                className="btn-effect-shimmer px-5 py-3 font-extrabold text-xs flex items-center justify-center gap-2 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <UserPlus className="w-4 h-4" />
                 <span>Create New Sub-Admin</span>
               </button>
             ) : (
-              <div className="text-xs text-slate-300 bg-[#0E1D35] p-3 rounded-xl border border-white/10">
+              <div className="text-xs text-[#566085] bg-[#F4F8FE] p-3 rounded-xl border border-[#5C6CA8]/20">
                 Staff view mode (Contact Major Admin for permissions)
               </div>
             )}
           </div>
 
-          {/* Employee Cards Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {/* Employee Cards Grid (Strict 2-col layout) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {adminUsers.map((user) => (
               <div
                 key={user.id}
-                className={`p-6 rounded-2xl border flex flex-col justify-between space-y-4 transition-all shadow-md ${
+                className={`p-6 rounded-2xl border flex flex-col justify-between space-y-4 transition-all shadow-xs ${
                   user.isMajorAdmin
-                    ? 'bg-[#183359] border-white/30 ring-1 ring-white/20'
+                    ? 'bg-[#EFEAF9]/75 border-[#4E458E]/35 text-[#18203B]'
                     : user.active
-                    ? 'bg-[#132644] border-white/15'
-                    : 'bg-[#0E1D35] border-red-500/30 opacity-75'
+                    ? 'bg-[#F9FBFF] border-[#5C6CA8]/20 text-[#18203B]'
+                    : 'bg-[#F4F8FE] border-[#5C6CA8]/15 text-[#566085] opacity-80'
                 }`}
               >
                 <div className="space-y-3">
-                  {/* Top Badges */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-mono font-bold px-2.5 py-1 rounded bg-[#0E1D35] text-blue-200 border border-white/15">
-                      {user.userId}
-                    </span>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-mono font-bold text-[#4E458E]">{user.userId}</span>
 
                     <div className="flex items-center gap-1.5">
                       {user.isMajorAdmin ? (
-                        <span className="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-white text-[#0F1F38] uppercase">
-                          Root Admin
-                        </span>
+                        <span className="text-[11px] font-bold text-[#4E458E]">Root Admin</span>
                       ) : user.active ? (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                          Active
-                        </span>
+                        <span className="text-[11px] font-semibold text-[#2B5C8F]">Active</span>
                       ) : (
-                        <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/30">
-                          Suspended
-                        </span>
+                        <span className="text-[11px] font-semibold text-[#B55432]">Suspended</span>
                       )}
                     </div>
                   </div>
 
-                  {/* Name & Role */}
                   <div>
-                    <h3 className="text-base sm:text-lg font-bold text-white flex items-center gap-1.5">
+                    <h3 className="text-base sm:text-lg font-bold text-[#18203B] flex items-center gap-1.5 font-['Syne']">
                       {user.name}
-                      {user.isMajorAdmin && <Crown className="w-4 h-4 text-blue-200" />}
+                      {user.isMajorAdmin && <Crown className="w-4 h-4 text-[#4E458E]" />}
                     </h3>
-                    <p className="text-xs text-blue-300 font-semibold">{user.roleTitle}</p>
+                    <p className="text-xs text-[#2B5C8F] font-medium">{user.roleTitle}</p>
                   </div>
 
-                  {/* Contact info */}
-                  <div className="space-y-1 text-xs text-slate-300 pt-2 border-t border-white/10">
+                  <div className="space-y-1 text-xs text-[#566085] pt-2 border-t border-[#5C6CA8]/15">
                     <div className="flex items-center gap-2">
-                      <Mail className="w-3.5 h-3.5 text-slate-400" />
-                      <span className="truncate">{user.email}</span>
+                      <Mail className="w-3.5 h-3.5 text-[#4E458E]" />
+                      <span className="truncate text-[#18203B]">{user.email}</span>
                     </div>
                     {user.phone && (
                       <div className="flex items-center gap-2">
-                        <Phone className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{user.phone}</span>
+                        <Phone className="w-3.5 h-3.5 text-[#4E458E]" />
+                        <span className="font-mono tabular-nums">{user.phone}</span>
                       </div>
                     )}
                   </div>
 
-                  {/* Permissions Pills */}
                   <div className="pt-2">
-                    <span className="text-[10px] uppercase font-bold text-slate-400 block mb-1">
-                      Granted Permissions:
+                    <span className="text-[11px] font-semibold text-[#566085] block mb-1">
+                      Granted Permissions
                     </span>
-                    <div className="flex flex-wrap gap-1">
-                      {user.permissions.canManageBookings && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200">Bookings</span>
-                      )}
-                      {user.permissions.canManageCalendar && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200">Calendar</span>
-                      )}
-                      {user.permissions.canManageInventory && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200">Inventory</span>
-                      )}
-                      {user.permissions.canManageTestimonials && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-white/10 text-slate-200">Reviews</span>
-                      )}
-                      {user.permissions.canManageSubAdmins && (
-                        <span className="text-[10px] px-2 py-0.5 rounded bg-blue-500/30 text-white font-bold">Sub-Admins</span>
-                      )}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#18203B]">
+                      {[
+                        user.permissions.canManageBookings && 'Bookings',
+                        user.permissions.canManageCalendar && 'Calendar',
+                        user.permissions.canManageInventory && 'Inventory',
+                        user.permissions.canManageTestimonials && 'Reviews',
+                        user.permissions.canManageSubAdmins && 'Sub-Admins',
+                      ]
+                        .filter(Boolean)
+                        .map((perm, idx, arr) => (
+                          <React.Fragment key={String(perm)}>
+                            <span className={perm === 'Sub-Admins' ? 'text-[#4E458E] font-semibold' : ''}>
+                              {perm}
+                            </span>
+                            {idx < arr.length - 1 && (
+                              <span className="text-[#566085]" aria-hidden="true">·</span>
+                            )}
+                          </React.Fragment>
+                        ))}
                     </div>
                   </div>
                 </div>
 
-                {/* Card Actions (Major Admin Only) */}
                 {isMajorAdmin && (
-                  <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                  <div className="pt-3 border-t border-[#5C6CA8]/15 flex items-center justify-between gap-2">
                     <button
                       onClick={() => openEditEmployeeModal(user)}
-                      className="px-3 py-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors flex items-center gap-1"
+                      className="btn-effect-magnetic-outline px-3 py-1.5 text-xs font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap"
                     >
-                      <Edit3 className="w-3.5 h-3.5" />
+                      <Edit3 className="w-3.5 h-3.5 text-[#4E458E]" />
                       <span>Edit</span>
                     </button>
 
@@ -1340,22 +1358,23 @@ export const AdminDashboard: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => toggleAdminUserStatus(user.id)}
-                          className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+                          className={`px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                             user.active
-                              ? 'bg-amber-500/20 text-amber-200 border-amber-400/30 hover:bg-amber-500/30'
-                              : 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30 hover:bg-emerald-500/30'
+                              ? 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/20 hover:text-[#18203B]'
+                              : 'bg-[#4E458E] text-white border-[#4E458E]'
                           }`}
                         >
                           {user.active ? 'Suspend' : 'Activate'}
                         </button>
 
-                        <button
-                          onClick={() => deleteAdminUser(user.id)}
-                          className="p-1.5 rounded-lg border border-red-500/30 bg-red-500/20 text-red-200 hover:bg-red-500/30 transition-colors"
-                          title="Delete Employee"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                        <HoldToDeleteButton
+                          compact
+                          variant="danger"
+                          holdDurationMs={1000}
+                          idleLabel="Hold to Remove"
+                          holdingLabel="Removing"
+                          onConfirmDelete={() => deleteAdminUser(user.id)}
+                        />
                       </div>
                     )}
                   </div>
@@ -1374,19 +1393,19 @@ export const AdminDashboard: React.FC = () => {
       )}
 
       {/* ========================================================= */}
-      {/* TAB 2: OVERVIEW SUMMARY, FLEET & REVIEWS ANALYTICS */}
+      {/* TAB 2: OVERVIEW SUMMARY, FLEET & 3D OPERATIONS */}
       {/* ========================================================= */}
       {activeTab === 'overview' && (
         <div className="space-y-8">
           {/* Universal Event Quick Search Bar */}
-          <div className="p-6 rounded-3xl border border-white/20 bg-[#132644] text-white shadow-xl shadow-[#081225]/40 space-y-4">
+          <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h2 className="text-lg sm:text-xl font-extrabold text-white tracking-tight flex items-center gap-2 font-['Outfit']">
-                  <Search className="w-5 h-5 text-blue-300" />
-                  <span>Search All Events & Client Bookings</span>
+                <h2 className="text-lg sm:text-xl font-extrabold text-[#18203B] tracking-[-0.03em] flex items-center gap-2 font-['Syne']">
+                  <Search className="w-5 h-5 text-[#4E458E]" />
+                  <span>Search All Events &amp; Client Bookings</span>
                 </h2>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#566085]">
                   Filter schedule and orders instantly by client name, date (e.g. 2026-09, Sep), or event type
                 </p>
               </div>
@@ -1394,7 +1413,7 @@ export const AdminDashboard: React.FC = () => {
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto"
+                  className="btn-effect-magnetic-outline px-3 py-1 text-[#4E458E] text-xs font-semibold flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                   <span>Clear Search</span>
@@ -1404,13 +1423,13 @@ export const AdminDashboard: React.FC = () => {
 
             <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
               <div className="relative flex-1">
-                <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-[#566085]" />
                 <input
                   type="text"
-                  placeholder="Filter events by client name, event date (e.g. 2026-09-18 or Sep), event type (wedding, corporate, concert)..."
+                  placeholder="Filter events by client name, event date (e.g. 2026-09-18 or Sep), event type..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-[#0E1D35] border border-white/20 text-sm text-white placeholder:text-slate-400 focus:outline-hidden focus:border-white transition-colors font-medium shadow-inner"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl bg-white border border-[#5C6CA8]/20 text-sm text-[#18203B] placeholder:text-[#566085]/60 focus:outline-hidden focus:border-[#4E458E] transition-colors font-medium"
                 />
               </div>
 
@@ -1418,7 +1437,7 @@ export const AdminDashboard: React.FC = () => {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="px-3.5 py-3 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-amber-200 font-bold focus:outline-hidden"
+                  className="px-3.5 py-3 rounded-xl bg-white border border-[#5C6CA8]/20 text-xs text-[#18203B] font-semibold focus:outline-hidden focus:border-[#4E458E]"
                 >
                   <option value="all">All Event Types</option>
                   {eventCategories.map((cat) => (
@@ -1430,52 +1449,57 @@ export const AdminDashboard: React.FC = () => {
 
                 <button
                   onClick={() => setActiveTab('bookings')}
-                  className="px-4 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-bold text-xs shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap"
+                  className="tactile-pill-btn px-4 py-3 font-bold text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Open Full Bookings Table ({filteredBookings.length})</span>
+                  <span className="tabular-nums">Open Full Bookings ({filteredBookings.length})</span>
                   <ChevronDown className="w-3.5 h-3.5 -rotate-90" />
                 </button>
               </div>
             </div>
 
-            {/* Quick Matching Event Chips when searching */}
+            {/* Quick Matching Event Items when searching (2-col grid) */}
             {searchQuery && (
-              <div className="pt-2 border-t border-white/10 space-y-2">
-                <div className="flex items-center justify-between text-xs text-slate-300">
-                  <span className="font-semibold text-blue-300">
-                    Found {filteredBookings.length} matching event{filteredBookings.length === 1 ? '' : 's'} for "{searchQuery}"
+              <div className="pt-3 border-t border-[#5C6CA8]/15 space-y-2.5">
+                <div className="flex items-center justify-between text-xs text-[#566085]">
+                  <span className="font-semibold text-[#4E458E] tabular-nums">
+                    Found {filteredBookings.length} matching event{filteredBookings.length === 1 ? '' : 's'} for &ldquo;{searchQuery}&rdquo;
                   </span>
-                  <button 
+                  <button
                     onClick={() => setActiveTab('bookings')}
-                    className="text-xs text-blue-300 hover:text-white font-bold"
+                    className="text-xs text-[#2B5C8F] hover:text-[#18203B] font-bold cursor-pointer"
                   >
                     View in Bookings Management →
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-                  {filteredBookings.slice(0, 3).map((b) => (
-                    <div 
-                      key={b.id} 
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {filteredBookings.slice(0, 4).map((b) => (
+                    <div
+                      key={b.id}
                       onClick={() => setSelectedBookingDetails(b)}
-                      className="p-3 rounded-xl bg-[#0E1D35] border border-white/10 hover:border-white/30 cursor-pointer transition-all flex items-center justify-between gap-2"
+                      className="p-3 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 hover:border-[#4E458E]/45 cursor-pointer transition-all flex items-center justify-between gap-2"
                     >
                       <div className="space-y-0.5 truncate">
                         <div className="flex items-center gap-1.5 truncate">
-                          <span className="text-xs font-bold text-white truncate">{b.clientName}</span>
-                          <span className="text-[10px] px-1.5 py-0.2 rounded bg-white/10 text-blue-200 uppercase font-mono">{b.eventType}</span>
+                          <span className="text-xs font-bold text-[#18203B] truncate">{b.clientName}</span>
+                          <span className="text-[11px] text-[#4E458E] capitalize font-mono">{b.eventType}</span>
                         </div>
-                        <p className="text-[11px] text-slate-300 flex items-center gap-1">
-                          <Calendar className="w-3 h-3 text-slate-400" />
-                          <span>{b.eventDate}</span>
-                          <span>•</span>
+                        <p className="text-[11px] text-[#566085] flex items-center gap-1">
+                          <Calendar className="w-3 h-3 text-[#2B5C8F]" />
+                          <span className="tabular-nums">{b.eventDate}</span>
+                          <span aria-hidden="true">·</span>
                           <span className="truncate">{b.location}</span>
                         </p>
                       </div>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase ${
-                        b.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-300' :
-                        b.status === 'pending' ? 'bg-amber-500/20 text-amber-300' : 'bg-slate-500/20 text-slate-300'
-                      }`}>
+                      <span
+                        className={`text-[11px] font-bold capitalize shrink-0 ${
+                          b.status === 'confirmed'
+                            ? 'text-[#2B5C8F]'
+                            : b.status === 'pending'
+                            ? 'text-[#B55432]'
+                            : 'text-[#566085]'
+                        }`}
+                      >
                         {b.status}
                       </span>
                     </div>
@@ -1485,7 +1509,7 @@ export const AdminDashboard: React.FC = () => {
             )}
           </div>
 
-          {/* Redesigned Analytics: Fleet Inventory Stock & Live Reviews (Excludes Money Earned) */}
+          {/* Analytics */}
           {isBookingsLoading ? (
             <AdminAnalyticsSkeleton />
           ) : (
@@ -1493,28 +1517,28 @@ export const AdminDashboard: React.FC = () => {
           )}
 
           {/* Direct Unfinished Client Payments Follow-up Banner */}
-          <div className="p-6 rounded-3xl border border-amber-400/30 bg-[#132644] text-white shadow-xl shadow-[#081225]/40 space-y-4">
+          <div className="p-6 rounded-3xl border border-[#E79E7F]/45 bg-[#FCE4D8]/45 text-[#18203B] space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <div className="w-8 h-8 rounded-xl bg-white border border-[#E79E7F]/45 flex items-center justify-center text-[#B55432]">
                     <CreditCard className="w-4 h-4" />
                   </div>
-                  <h3 className="text-lg font-bold text-white font-['Outfit']">
-                    Unfinished Client Payments & Balance Reminders
+                  <h3 className="text-lg font-bold text-[#18203B] font-['Syne'] tracking-[-0.03em]">
+                    Unfinished Client Payments &amp; Balance Reminders
                   </h3>
-                  <span className="px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold font-mono">
-                    {unpaidBookingsCount} Pending
+                  <span className="text-xs text-[#B55432] font-bold font-mono tabular-nums">
+                    · {unpaidBookingsCount} Pending
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Track clients who have not completed their full payments and send customized payment reminder emails directly with payment ledger updates.
+                <p className="text-xs text-[#566085]">
+                  Track clients who have not completed full payment and send payment reminder emails with invoice balances.
                 </p>
               </div>
 
               <button
                 onClick={() => setActiveTab('payments')}
-                className="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-[#0F1F38] font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap self-start sm:self-auto"
+                className="tactile-pill-btn px-4 py-2.5 font-extrabold text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>Open Payment Reminders Hub →</span>
@@ -1525,15 +1549,15 @@ export const AdminDashboard: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left: Quick Actions & Recent Bookings */}
             <div className="lg:col-span-8 space-y-6">
-              <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white space-y-4">
+              <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-xs">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-bold text-white flex items-center gap-2 font-['Outfit']">
-                    <Clock className="w-4 h-4 text-blue-300" />
+                  <h3 className="text-lg font-bold text-[#18203B] flex items-center gap-2 font-['Syne'] tracking-[-0.03em]">
+                    <Clock className="w-4 h-4 text-[#4E458E]" />
                     <span>Recent Event Production Schedules</span>
                   </h3>
                   <button
                     onClick={() => setActiveTab('bookings')}
-                    className="text-xs font-bold text-blue-300 hover:text-white"
+                    className="text-xs font-bold text-[#4E458E] hover:text-[#18203B] cursor-pointer tabular-nums whitespace-nowrap"
                   >
                     View All ({bookings.length}) →
                   </button>
@@ -1543,19 +1567,17 @@ export const AdminDashboard: React.FC = () => {
                   {bookings.slice(0, 5).map((booking) => (
                     <div
                       key={booking.id}
-                      className="p-4 rounded-xl border border-white/10 bg-[#0E1D35] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="p-4 rounded-xl border border-[#5C6CA8]/15 bg-[#F4F8FE] flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-mono font-bold text-blue-300">
+                          <span className="text-xs font-mono font-bold text-[#4E458E] tabular-nums">
                             {booking.referenceNumber}
                           </span>
-                          <span className="text-xs font-bold text-white">
-                            {booking.clientName}
-                          </span>
+                          <span className="text-xs font-bold text-[#18203B]">{booking.clientName}</span>
                         </div>
-                        <p className="text-[11px] text-slate-300">
-                          {booking.eventType.toUpperCase()} • {booking.eventDate} ({booking.guestCount} guests) • {booking.location}
+                        <p className="text-[11px] text-[#566085] tabular-nums">
+                          <span className="capitalize">{booking.eventType.replace('_', ' ')}</span> · {booking.eventDate} ({booking.guestCount} guests) · {booking.location}
                         </p>
                       </div>
 
@@ -1563,24 +1585,24 @@ export const AdminDashboard: React.FC = () => {
                         <select
                           value={booking.status}
                           onChange={(e) => updateBookingStatus(booking.id, e.target.value as BookingStatus)}
-                          className={`text-xs px-2.5 py-1 rounded-lg border font-bold ${
+                          className={`text-xs px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
                             booking.status === 'confirmed'
-                              ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+                              ? 'bg-[#DCEBF9] text-[#2B5C8F] border-[#9CC8EC]'
                               : booking.status === 'pending'
-                              ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                              ? 'bg-[#FCE4D8] text-[#B55432] border-[#E79E7F]'
                               : booking.status === 'completed'
-                              ? 'bg-blue-500/20 text-blue-200 border-blue-400/30'
-                              : 'bg-red-500/20 text-red-200 border-red-400/30'
+                              ? 'bg-[#EFEAF9] text-[#4E458E] border-[#C3B4EE]'
+                              : 'bg-white text-[#566085] border-[#5C6CA8]/20'
                           }`}
                         >
-                          <option value="pending" className="bg-[#0E1D35] text-white">Pending</option>
-                          <option value="confirmed" className="bg-[#0E1D35] text-white">Confirmed</option>
-                          <option value="completed" className="bg-[#0E1D35] text-white">Completed</option>
-                          <option value="cancelled" className="bg-[#0E1D35] text-white">Cancelled</option>
+                          <option value="pending">Pending</option>
+                          <option value="confirmed">Confirmed</option>
+                          <option value="completed">Completed</option>
+                          <option value="cancelled">Cancelled</option>
                         </select>
                         <button
                           onClick={() => setSelectedBookingDetails(booking)}
-                          className="p-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-white"
+                          className="p-1.5 rounded-lg border border-[#5C6CA8]/20 bg-white hover:border-[#4E458E]/40 text-[#18203B] cursor-pointer"
                           title="View Full Client Order"
                         >
                           <Eye className="w-3.5 h-3.5" />
@@ -1592,26 +1614,43 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
 
-            {/* Right: Quick Operational Fleet Status */}
+            {/* Right: 3D Operations Footprint, Fleet Dispatch & Account Security */}
             <div className="lg:col-span-4 space-y-6">
-              <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white space-y-4">
-                <h3 className="text-base font-bold text-white flex items-center gap-2 font-['Outfit']">
-                  <Boxes className="w-4 h-4 text-blue-300" />
+              {/* Interactive 3D Executive Fleet & Production Summary */}
+              <div className="p-5 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-3 shadow-xs">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold text-[#18203B] font-['Syne']">3D Operations Footprint</span>
+                  <span className="font-mono text-[11px] text-[#4E458E] font-semibold tabular-nums">
+                    {confirmedCount} Active · {availableFleetUnits} Ready
+                  </span>
+                </div>
+                <Summary3DPreview
+                  mode="summary"
+                  scaleFactor={Math.min(1.16, 0.92 + (confirmedCount / 20) * 0.22)}
+                  label="Fleet Dispatch Overview"
+                  sublabel={`${totalFleetUnits} Rig Units`}
+                  heightClass="h-40"
+                />
+              </div>
+
+              <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-xs">
+                <h3 className="text-base font-bold text-[#18203B] flex items-center gap-2 font-['Syne'] tracking-[-0.03em]">
+                  <Boxes className="w-4 h-4 text-[#2B5C8F]" />
                   <span>Fleet Depot Dispatch Status</span>
                 </h3>
 
                 <div className="space-y-3">
                   {inventory.slice(0, 4).map((item) => (
-                    <div key={item.id} className="p-3 rounded-xl border border-white/10 bg-[#0E1D35] text-xs space-y-1">
+                    <div key={item.id} className="p-3 rounded-xl border border-[#5C6CA8]/15 bg-[#F4F8FE] text-xs space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-white truncate">{item.name}</span>
-                        <span className="text-blue-300 font-mono font-bold">
+                        <span className="font-bold text-[#18203B] truncate">{item.name}</span>
+                        <span className="text-[#4E458E] font-mono font-bold tabular-nums">
                           {item.availableQuantity} / {item.totalQuantity}
                         </span>
                       </div>
-                      <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
+                      <div className="w-full bg-[#DCEBF9] rounded-full h-1.5 overflow-hidden">
                         <div
-                          className="bg-blue-400 h-1.5 rounded-full"
+                          className="bg-gradient-to-r from-[#7BAEE2] to-[#8F7CDA] h-1.5 rounded-full"
                           style={{ width: `${(item.availableQuantity / item.totalQuantity) * 100}%` }}
                         />
                       </div>
@@ -1621,12 +1660,202 @@ export const AdminDashboard: React.FC = () => {
 
                 <button
                   onClick={() => setActiveTab('inventory')}
-                  className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition-colors text-center block"
+                  className="btn-effect-magnetic-outline w-full py-2.5 font-semibold text-xs text-center block cursor-pointer"
                 >
                   Manage All Fleet Inventory →
                 </button>
               </div>
+
+              {/* Account Security & Password Quick Card */}
+              <div className="p-6 rounded-3xl border border-[#C3B4EE]/60 bg-[#EFEAF9]/65 text-[#18203B] space-y-3 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-[#18203B] flex items-center gap-2 font-['Syne'] tracking-[-0.03em]">
+                    <KeyRound className="w-4 h-4 text-[#4E458E]" />
+                    <span>Account Security</span>
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#2B5C8F]">Protected</span>
+                </div>
+                <p className="text-xs text-[#566085] leading-relaxed">
+                  All staff passwords are masked and stored using salted hashing. Update your password anytime from this console.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => openChangePasswordModal()}
+                  className="tactile-pill-btn w-full py-2.5 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Change Admin Password</span>
+                </button>
+                {isMajorAdmin && (
+                  <div className="pt-2 border-t border-[#C3B4EE]/40 space-y-1.5">
+                    <p className="text-[11px] text-[#566085]">
+                      Need a completely fresh slate? Hold to erase all business data across the site while keeping your admin login.
+                    </p>
+                    <HoldToDeleteButton
+                      variant="danger"
+                      holdDurationMs={1400}
+                      idleLabel="Hold to Clear All Workspace Data"
+                      holdingLabel="Clearing All Data..."
+                      className="w-full justify-center"
+                      title="Press and hold to wipe all bookings, services, gallery, inventory, reviews, categories, and logs"
+                      onConfirmDelete={() => {
+                        void wipeAllWorkspaceData();
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Site-Wide Live Announcement Broadcast Card */}
+              <div className="p-6 rounded-3xl border border-[#F7B89B]/55 bg-[#FCE4D8]/35 text-[#18203B] space-y-3 shadow-xs">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-base font-bold text-[#18203B] flex items-center gap-2 font-['Syne'] tracking-[-0.03em]">
+                    <Bell className="w-4 h-4 text-[#B55432]" />
+                    <span>Live Site Banner</span>
+                  </h3>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-[11px] font-bold text-[#4E458E]">
+                    <input
+                      type="checkbox"
+                      checked={bannerDraft.enabled}
+                      onChange={(e) => {
+                        const enabled = e.target.checked;
+                        setBannerDraft((prev) => ({ ...prev, enabled }));
+                        updateAnnouncement({
+                          ...bannerDraft,
+                          enabled,
+                        });
+                      }}
+                      className="accent-[#4E458E] rounded cursor-pointer"
+                    />
+                    <span>{bannerDraft.enabled ? 'Visible' : 'Hidden'}</span>
+                  </label>
+                </div>
+                <p className="text-[11px] text-[#566085] leading-relaxed">
+                  Publish an instant top notice (promotions, seasonal tent slots, or urgent updates) seen live by all visitors.
+                </p>
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      value={bannerDraft.badge}
+                      onChange={(e) => setBannerDraft((prev) => ({ ...prev, badge: e.target.value }))}
+                      placeholder="Badge (e.g. SBL LIVE)"
+                      className="px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                    />
+                    <select
+                      value={bannerDraft.actionType}
+                      onChange={(e) => setBannerDraft((prev) => ({ ...prev, actionType: e.target.value as any }))}
+                      className="px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                    >
+                      <option value="booking">Action: Book Event</option>
+                      <option value="calendar">Action: Dates</option>
+                      <option value="gallery">Action: Portfolio</option>
+                      <option value="whatsapp">Action: WhatsApp</option>
+                      <option value="phone">Action: Call</option>
+                    </select>
+                  </div>
+                  <input
+                    type="text"
+                    value={bannerDraft.message}
+                    onChange={(e) => setBannerDraft((prev) => ({ ...prev, message: e.target.value }))}
+                    placeholder="Type live visitor announcement..."
+                    className="w-full px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateAnnouncement({
+                        enabled: bannerDraft.message.trim().length > 0 ? true : bannerDraft.enabled,
+                        badge: bannerDraft.badge.trim() || 'SBL EVENTS',
+                        message: bannerDraft.message.trim(),
+                        actionText: bannerDraft.actionText || 'Book Event',
+                        actionType: bannerDraft.actionType,
+                      })
+                    }
+                    className="btn-effect-peach w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>Publish Banner to All Visitors</span>
+                  </button>
+                </div>
+              </div>
             </div>
+          </div>
+
+          {/* Admin Activity Log Accountability Preview Card */}
+          <div
+            id="overview-admin-activity-log"
+            className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-xs"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#5C6CA8]/15 pb-4">
+              <div>
+                <h3 className="text-lg font-extrabold text-[#18203B] flex items-center gap-2 font-['Syne'] tracking-[-0.03em]">
+                  <History className="w-5 h-5 text-[#4E458E]" />
+                  <span>Admin Activity Log — Recent Critical Edits, Deletions &amp; Actions</span>
+                </h3>
+                <p className="text-xs text-[#566085] mt-0.5">
+                  Live accountability feed recording edits, deletions, staff actions, and password updates with timestamps and user details.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveTab('activity_logs')}
+                className="btn-effect-shimmer px-4 py-2 font-bold text-xs flex items-center gap-1.5 self-start sm:self-auto cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <History className="w-3.5 h-3.5" />
+                <span className="tabular-nums">Open Full Activity Log ({activityLogs.length}) →</span>
+              </button>
+            </div>
+
+            {activityLogs.length === 0 ? (
+              <div className="p-6 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/15 text-center text-xs text-[#566085]">
+                No administrative actions recorded yet. Critical edits, deletions, and security changes will appear here automatically.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {activityLogs.slice(0, 5).map((log) => (
+                  <div
+                    key={log.id}
+                    className="p-3.5 rounded-2xl border border-[#5C6CA8]/15 bg-[#F4F8FE] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap text-[11px] text-[#566085]">
+                        <span
+                          className={`font-bold capitalize ${
+                            log.category === 'deletion'
+                              ? 'text-[#B55432]'
+                              : log.category === 'admin_action'
+                              ? 'text-[#4E458E]'
+                              : 'text-[#2B5C8F]'
+                          }`}
+                        >
+                          {log.category.replace('_', ' ')}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-semibold text-[#4E458E]">{log.action}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          by <strong className="text-[#18203B]">{log.performedBy?.name || 'System'}</strong>{' '}
+                          <span className="font-mono text-[10px] text-[#566085]">
+                            ({log.performedBy?.userId || 'system'} · {log.performedBy?.role || 'Staff'})
+                          </span>
+                        </span>
+                      </div>
+                      <p className="text-xs font-bold text-[#18203B] truncate">{log.title}</p>
+                    </div>
+                    <span className="text-[11px] font-mono text-[#566085] shrink-0 tabular-nums">
+                      {new Date(log.timestamp).toLocaleString('en-GB', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -1637,21 +1866,21 @@ export const AdminDashboard: React.FC = () => {
       {activeTab === 'bookings' && (
         <div className="space-y-6">
           {/* Search & Export Toolbar with Expand/Collapse & Buffer info */}
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-4 rounded-2xl border border-white/15 bg-[#132644] text-white">
+          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 p-4 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-xs">
             <div className="flex items-center gap-3 flex-1 flex-wrap">
               <div className="relative flex-1 min-w-[240px] sm:max-w-sm">
-                <Search className="w-4 h-4 absolute left-3 top-3 text-slate-400" />
+                <Search className="w-4 h-4 absolute left-3 top-3 text-[#566085]" />
                 <input
                   type="text"
                   placeholder="Search client name, event date (e.g. Sep or 2026-09), event type..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-white placeholder:text-slate-400 focus:outline-hidden focus:border-white"
+                  className="w-full pl-9 pr-8 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] placeholder:text-[#566085]/70 focus:outline-hidden focus:border-[#4E458E]"
                 />
                 {searchQuery && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="absolute right-2.5 top-2.5 text-slate-400 hover:text-white"
+                    className="absolute right-2.5 top-2.5 text-[#566085] hover:text-[#18203B] cursor-pointer"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>
@@ -1661,74 +1890,71 @@ export const AdminDashboard: React.FC = () => {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-white font-semibold focus:outline-hidden"
+                className="px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] font-semibold focus:outline-hidden focus:border-[#4E458E]"
               >
-                <option value="all">All Statuses ({bookings.length})</option>
-                <option value="pending">Pending ({bookings.filter(b => b.status === 'pending').length})</option>
-                <option value="confirmed">Confirmed ({bookings.filter(b => b.status === 'confirmed').length})</option>
-                <option value="completed">Completed ({bookings.filter(b => b.status === 'completed').length})</option>
-                <option value="cancelled">Cancelled ({bookings.filter(b => b.status === 'cancelled').length})</option>
+                <option value="all" className="bg-[#F9FBFF] text-[#18203B]">All Statuses ({bookings.length})</option>
+                <option value="pending" className="bg-[#F9FBFF] text-[#18203B]">Pending ({bookings.filter(b => b.status === 'pending').length})</option>
+                <option value="confirmed" className="bg-[#F9FBFF] text-[#18203B]">Confirmed ({bookings.filter(b => b.status === 'confirmed').length})</option>
+                <option value="completed" className="bg-[#F9FBFF] text-[#18203B]">Completed ({bookings.filter(b => b.status === 'completed').length})</option>
+                <option value="cancelled" className="bg-[#F9FBFF] text-[#18203B]">Cancelled ({bookings.filter(b => b.status === 'cancelled').length})</option>
               </select>
 
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-amber-200 font-semibold focus:outline-hidden"
+                className="px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#4E458E] font-semibold focus:outline-hidden focus:border-[#4E458E]"
               >
-                <option value="all">All Categories</option>
+                <option value="all" className="bg-[#F9FBFF] text-[#18203B]">All Categories</option>
                 {eventCategories.map((cat) => (
-                  <option key={cat.id} value={cat.slug}>
+                  <option key={cat.id} value={cat.slug} className="bg-[#F9FBFF] text-[#18203B]">
                     {cat.name}
                   </option>
                 ))}
               </select>
 
-              <div className="flex items-center gap-1.5 border-l border-white/15 pl-3">
+              <div className="flex items-center gap-1.5 border-l border-[#5C6CA8]/20 pl-3">
                 <button
                   onClick={expandAllBookings}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                  className="btn-effect-magnetic-outline px-3 py-1.5 text-[11px] font-semibold flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   title="Expand all orders to view full equipment specifications"
                 >
-                  <ChevronDown className="w-3.5 h-3.5 text-blue-300" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[#4E458E]" />
                   <span>Expand All Orders</span>
                 </button>
                 <button
                   onClick={collapseAllBookings}
-                  className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                  className="btn-effect-magnetic-outline px-3 py-1.5 text-[11px] font-semibold text-[#566085] hover:text-[#18203B] flex items-center gap-1 cursor-pointer whitespace-nowrap shrink-0"
                   title="Collapse all rows"
                 >
-                  <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronUp className="w-3.5 h-3.5 text-[#566085]" />
                   <span>Collapse All</span>
                 </button>
               </div>
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {/* Touch Cards (Swipe-to-Delete) vs Wide Table View Switcher */}
-              <div className="flex items-center p-1 rounded-xl bg-[#0E1D35] border border-white/20">
+              {/* Touch Cards vs Wide Table View Switcher */}
+              <div className="flex items-center p-1 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20">
                 <button
                   type="button"
                   onClick={() => setBookingViewMode('cards')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     bookingViewMode === 'cards'
-                      ? 'bg-amber-400 text-slate-950 shadow-xs'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#4E458E] text-white shadow-xs'
+                      : 'text-[#566085] hover:text-[#18203B]'
                   }`}
                   title="Touch-optimized Cards with Swipe-to-Delete"
                 >
                   <Smartphone className="w-3.5 h-3.5" />
-                  <span>Touch Cards</span>
-                  <span className="text-[9px] font-black uppercase px-1.5 py-0.2 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">
-                    Swipe
-                  </span>
+                  <span>Touch Cards · Swipe</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setBookingViewMode('table')}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap shrink-0 ${
                     bookingViewMode === 'table'
-                      ? 'bg-amber-400 text-slate-950 shadow-xs'
-                      : 'text-slate-300 hover:text-white'
+                      ? 'bg-[#4E458E] text-white shadow-xs'
+                      : 'text-[#566085] hover:text-[#18203B]'
                   }`}
                   title="Standard Wide Table View"
                 >
@@ -1737,27 +1963,29 @@ export const AdminDashboard: React.FC = () => {
                 </button>
               </div>
 
-              {/* Quick Buffer Indicator Pill */}
+              {/* Quick Buffer Indicator */}
               <div 
                 onClick={() => setActiveTab('calendar')}
-                className="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-1.5 rounded-xl bg-[#F4F8FE] hover:border-[#4E458E]/40 border border-[#5C6CA8]/20 text-[#566085] hover:text-[#18203B] text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0"
                 title="Click to adjust unavailable buffer days in Calendar settings"
               >
-                <Sliders className="w-3.5 h-3.5 text-amber-300" />
+                <Sliders className="w-3.5 h-3.5 text-[#4E458E]" />
                 <span>Pre-Event Buffer: {bufferDaysBefore} Days</span>
               </div>
 
               <button
+                id="admin-bookings-export-csv-btn"
+                type="button"
                 onClick={handleExportCSV}
-                className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                className="btn-effect-shimmer px-4 py-2 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export CSV</span>
+                <Download className="w-3.5 h-3.5 text-[#2B5C8F]" />
+                <span>Download All CSV</span>
               </button>
 
               <button
                 onClick={() => setIsManualBookingOpen(true)}
-                className="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-extrabold text-xs shadow-sm transition-all flex items-center justify-center gap-1.5"
+                className="tactile-pill-btn px-4 py-2 font-extrabold text-xs flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>New Booking</span>
@@ -1773,27 +2001,27 @@ export const AdminDashboard: React.FC = () => {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -10, scale: 0.99 }}
                 transition={{ duration: 0.18 }}
-                className="p-4 rounded-3xl border-2 border-amber-400/40 bg-[#0E1D35] text-white shadow-2xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4"
+                className="p-4 rounded-3xl border border-[#4E458E]/35 bg-[#EFEAF9] text-[#18203B] shadow-lg shadow-[#5C6CA8]/15 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-sm shadow-md font-mono">
+                  <div className="w-10 h-10 rounded-2xl bg-[#4E458E] text-white flex items-center justify-center font-extrabold text-sm font-mono tabular-nums">
                     {selectedBookingIds.size}
                   </div>
                   <div>
-                    <h3 className="font-extrabold text-white text-sm flex items-center gap-2">
+                    <h3 className="font-extrabold text-[#18203B] text-sm flex items-center gap-2">
                       <span>{selectedBookingIds.size} Booking{selectedBookingIds.size > 1 ? 's' : ''} Selected</span>
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-300 font-normal">
-                        of {filteredBookings.length} filtered
+                      <span className="text-[11px] text-[#566085] font-normal tabular-nums">
+                        · of {filteredBookings.length} filtered
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">
+                    <p className="text-xs text-[#566085] mt-0.5">
                       {selectedUnpaidBookingsList.length > 0 ? (
-                        <span className="text-amber-300 font-semibold">
+                        <span className="text-[#18203B] font-semibold">
                           {selectedUnpaidBookingsList.length} client{selectedUnpaidBookingsList.length > 1 ? 's' : ''} with unpaid balances totaling{' '}
-                          <strong className="font-mono text-white underline decoration-amber-400">{formatUGX(totalSelectedBalance)}</strong>
+                          <strong className="font-mono text-[#4E458E] underline tabular-nums">{formatUGX(totalSelectedBalance)}</strong>
                         </span>
                       ) : (
-                        <span className="text-slate-400">All selected bookings are settled or fully paid</span>
+                        <span className="text-[#566085]">All selected bookings are settled or fully paid</span>
                       )}
                     </p>
                   </div>
@@ -1809,9 +2037,9 @@ export const AdminDashboard: React.FC = () => {
                       );
                       setIsBulkEmailModalOpen(true);
                     }}
-                    className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5 active:scale-95"
+                    className="tactile-pill-btn px-4 py-2 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Mail className="w-3.5 h-3.5 text-slate-950" />
+                    <Mail className="w-3.5 h-3.5" />
                     <span>Send Bulk Reminders ({selectedUnpaidBookingsList.length > 0 ? selectedUnpaidBookingsList.length : selectedBookingIds.size})</span>
                   </button>
 
@@ -1824,28 +2052,28 @@ export const AdminDashboard: React.FC = () => {
                       }
                     }}
                     defaultValue=""
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-bold transition-all focus:outline-hidden cursor-pointer"
+                    className="px-3 py-2 rounded-xl bg-[#F9FBFF] hover:border-[#4E458E]/40 text-[#18203B] border border-[#5C6CA8]/20 text-xs font-bold transition-all focus:outline-hidden cursor-pointer"
                   >
-                    <option value="" disabled className="bg-[#0E1D35] text-slate-400">Set Status For All...</option>
-                    <option value="confirmed" className="bg-[#0E1D35] text-emerald-300">Mark Confirmed (Place in Calendar)</option>
-                    <option value="completed" className="bg-[#0E1D35] text-blue-300">Mark Completed</option>
-                    <option value="pending" className="bg-[#0E1D35] text-amber-300">Mark Pending</option>
-                    <option value="cancelled" className="bg-[#0E1D35] text-red-300">Mark Cancelled</option>
+                    <option value="" disabled className="bg-[#F9FBFF] text-[#566085]">Set Status For All...</option>
+                    <option value="confirmed" className="bg-[#F9FBFF] text-[#18203B]">Mark Confirmed (Place in Calendar)</option>
+                    <option value="completed" className="bg-[#F9FBFF] text-[#18203B]">Mark Completed</option>
+                    <option value="pending" className="bg-[#F9FBFF] text-[#18203B]">Mark Pending</option>
+                    <option value="cancelled" className="bg-[#F9FBFF] text-[#18203B]">Mark Cancelled</option>
                   </select>
 
                   {/* Bulk Delete Button */}
                   <button
                     onClick={() => setIsBulkDeleteModalOpen(true)}
-                    className="px-3.5 py-2 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-200 border border-red-500/30 text-xs font-bold transition-all flex items-center gap-1.5 active:scale-95"
+                    className="btn-effect-peach px-4 py-2 text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Trash2 className="w-3.5 h-3.5 text-red-300" />
+                    <Trash2 className="w-3.5 h-3.5" />
                     <span>Delete ({selectedBookingIds.size})</span>
                   </button>
 
                   {/* Deselect All */}
                   <button
                     onClick={handleDeselectAll}
-                    className="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white text-xs font-semibold transition-all"
+                    className="btn-effect-magnetic-outline px-3.5 py-2 text-xs font-semibold text-[#566085] hover:text-[#18203B] cursor-pointer"
                   >
                     Deselect
                   </button>
@@ -1854,14 +2082,14 @@ export const AdminDashboard: React.FC = () => {
             )}
           </AnimatePresence>
 
-          {/* Bookings View: Skeleton, Empty State, Touch Cards (with Swipe-to-Delete), or Table View */}
+          {/* Bookings View: Skeleton, Empty State, Touch Cards, or Table View */}
           {isBookingsLoading ? (
             <AdminBookingsTableSkeleton rowCount={6} />
           ) : filteredBookings.length === 0 ? (
-            <div className="p-12 text-center rounded-3xl border border-white/15 bg-[#132644] text-white">
-              <Search className="w-12 h-12 text-slate-400 mx-auto mb-3 opacity-60" />
-              <h3 className="text-lg font-bold text-white">No Bookings Found</h3>
-              <p className="text-xs text-slate-300 mt-1 max-w-sm mx-auto">
+            <div className="p-12 text-center rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B]">
+              <Search className="w-12 h-12 text-[#566085] mx-auto mb-3 opacity-60" />
+              <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">No Bookings Found</h3>
+              <p className="text-xs text-[#566085] mt-1 max-w-sm mx-auto">
                 No event bookings match your current search query or active filter criteria. Try resetting filters or creating a new booking.
               </p>
             </div>
@@ -1869,14 +2097,14 @@ export const AdminDashboard: React.FC = () => {
             <div className="space-y-4">
               {/* Calendar Overlap Warning Banner */}
               {activeOverlapConflictsCount > 0 && (
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3.5 rounded-2xl bg-red-500/15 border border-red-500/35 text-xs text-white shadow-xl animate-fade-in">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3.5 sm:px-4 sm:py-3.5 rounded-2xl bg-[#FCE4D8]/85 border border-[#B55432]/30 text-xs text-[#18203B] animate-fade-in">
                   <div className="flex items-center gap-3">
-                    <span className="w-8 h-8 rounded-xl bg-red-500/25 border border-red-500/40 text-red-300 flex items-center justify-center shrink-0">
-                      <AlertTriangle className="w-4 h-4 text-red-400 animate-bounce" />
+                    <span className="w-8 h-8 rounded-xl bg-white/80 border border-[#B55432]/25 text-[#B55432] flex items-center justify-center shrink-0">
+                      <AlertTriangle className="w-4 h-4" />
                     </span>
                     <div>
-                      <span className="font-black text-red-300">Schedule Overlap Alert:</span>{' '}
-                      <span className="text-slate-200">
+                      <span className="font-bold text-[#B55432]">Schedule Overlap Alert:</span>{' '}
+                      <span className="text-[#566085]">
                         {activeOverlapConflictsCount} pending booking{activeOverlapConflictsCount > 1 ? 's collide' : ' collides'} directly with existing confirmed dates in the calendar.
                       </span>
                     </div>
@@ -1893,7 +2121,7 @@ export const AdminDashboard: React.FC = () => {
                         if (c) handleInspectConflict(firstConflicted, c);
                       }
                     }}
-                    className="px-3 py-1.5 rounded-xl bg-red-500 hover:bg-red-400 text-white font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="tactile-pill-btn px-3.5 py-1.5 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer shrink-0"
                   >
                     <Eye className="w-3.5 h-3.5" />
                     <span>Inspect First Conflict</span>
@@ -1902,26 +2130,26 @@ export const AdminDashboard: React.FC = () => {
               )}
 
               {/* Touch Device Gesture Affordance Banner */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3.5 sm:px-4 sm:py-3 rounded-2xl bg-gradient-to-r from-red-500/15 via-amber-500/10 to-[#0E1D35] border border-red-500/25 text-xs text-white shadow-lg">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 p-3.5 sm:px-4 sm:py-3 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B]">
                 <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-xl bg-red-500/25 border border-red-500/40 text-red-300 flex items-center justify-center shrink-0">
-                    <MoveLeft className="w-4 h-4 animate-pulse" />
+                  <span className="w-7 h-7 rounded-xl bg-[#EFEAF9] border border-[#C3B4EE]/50 text-[#4E458E] flex items-center justify-center shrink-0">
+                    <MoveLeft className="w-4 h-4" />
                   </span>
                   <div>
-                    <span className="font-extrabold text-white">Swipe to Delete Enabled:</span>{' '}
-                    <span className="text-slate-300">
+                    <span className="font-bold text-[#18203B]">Swipe to Delete Enabled:</span>{' '}
+                    <span className="text-[#566085]">
                       On any touch device or mouse, drag a card left to quickly delete with verification. Tap full specs to inspect order equipment.
                     </span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="text-[11px] font-bold text-amber-300 bg-amber-400/10 px-2.5 py-1 rounded-full border border-amber-400/20">
+                  <span className="text-xs font-mono font-bold text-[#4E458E] tabular-nums">
                     {filteredBookings.length} {filteredBookings.length === 1 ? 'Event' : 'Events'}
                   </span>
                 </div>
               </div>
 
-              {/* Grid of Swipeable Booking Cards */}
+              {/* Grid of Swipeable Booking Cards (Strictly 2 per row on desktop) */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {filteredBookings.map((b) => (
                   <SwipeableBookingCard
@@ -1959,38 +2187,38 @@ export const AdminDashboard: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="rounded-3xl border border-white/15 bg-[#132644] overflow-hidden text-white shadow-xl">
+            <div className="rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] overflow-hidden text-[#18203B] shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#0E1D35] border-b border-white/15 text-slate-300 font-semibold uppercase text-[10px] tracking-wider">
+                <thead className="bg-[#EBF3FC] border-b border-[#5C6CA8]/20 text-[#566085] font-semibold uppercase text-[10px] tracking-wider">
                   <tr>
                     <th className="p-4 w-10 text-center" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         onClick={handleToggleSelectAll}
-                        className="p-1 rounded-md text-slate-300 hover:text-white transition-colors"
+                        className="p-1 rounded-md text-[#4E458E] hover:text-[#18203B] transition-colors cursor-pointer"
                         title={isAllFilteredSelected ? "Deselect All" : "Select All Filtered"}
                       >
                         {isAllFilteredSelected ? (
-                          <CheckSquare className="w-4 h-4 text-amber-400" />
+                          <CheckSquare className="w-4 h-4 text-[#4E458E]" />
                         ) : isIndeterminate ? (
-                          <MinusSquare className="w-4 h-4 text-amber-400" />
+                          <MinusSquare className="w-4 h-4 text-[#4E458E]" />
                         ) : (
-                          <Square className="w-4 h-4 text-slate-400" />
+                          <Square className="w-4 h-4 text-[#566085]" />
                         )}
                       </button>
                     </th>
                     <th className="p-4 w-10"></th>
                     <th className="p-4">Reference</th>
-                    <th className="p-4">Client & Contact</th>
+                    <th className="p-4">Client &amp; Contact</th>
                     <th className="p-4">Event Details</th>
-                    <th className="p-4">Date & Location</th>
+                    <th className="p-4">Date &amp; Location</th>
                     <th className="p-4">Total</th>
                     <th className="p-4">Status</th>
                     <th className="p-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/10">
+                <tbody className="divide-y divide-[#5C6CA8]/15">
                   {filteredBookings.map((b) => {
                     const isExpanded = expandedBookingIds.has(b.id);
                     const isSelected = selectedBookingIds.has(b.id);
@@ -2003,10 +2231,10 @@ export const AdminDashboard: React.FC = () => {
                         <tr 
                           className={`transition-colors cursor-pointer ${
                             isSelected 
-                              ? 'bg-amber-500/15 border-l-4 border-l-amber-400 hover:bg-amber-500/20' 
+                              ? 'bg-[#EFEAF9]/80' 
                               : isExpanded 
-                              ? 'bg-white/5 border-l-4 border-l-blue-400' 
-                              : 'hover:bg-white/5'
+                              ? 'bg-[#F4F8FE]' 
+                              : 'hover:bg-[#EBF3FC]/55'
                           }`}
                           onClick={() => toggleExpandBooking(b.id)}
                         >
@@ -2014,12 +2242,12 @@ export const AdminDashboard: React.FC = () => {
                             <button
                               type="button"
                               onClick={(e) => handleToggleSelectOne(b.id, e)}
-                              className="p-1 rounded-md text-slate-300 hover:text-white transition-colors"
+                              className="p-1 rounded-md text-[#4E458E] hover:text-[#18203B] transition-colors cursor-pointer"
                             >
                               {isSelected ? (
-                                <CheckSquare className="w-4 h-4 text-amber-400" />
+                                <CheckSquare className="w-4 h-4 text-[#4E458E]" />
                               ) : (
-                                <Square className="w-4 h-4 text-slate-400" />
+                                <Square className="w-4 h-4 text-[#566085]" />
                               )}
                             </button>
                           </td>
@@ -2030,21 +2258,21 @@ export const AdminDashboard: React.FC = () => {
                                 e.stopPropagation();
                                 toggleExpandBooking(b.id);
                               }}
-                              className="p-1 rounded-md hover:bg-white/20 text-slate-300 transition-colors"
+                              className="p-1 rounded-md hover:bg-[#EFEAF9] text-[#4E458E] transition-colors cursor-pointer"
                               title={isExpanded ? 'Collapse order specs' : 'Expand order specs'}
                             >
                               {isExpanded ? (
-                                <ChevronUp className="w-4 h-4 text-amber-300" />
+                                <ChevronUp className="w-4 h-4 text-[#4E458E]" />
                               ) : (
-                                <ChevronDown className="w-4 h-4 text-slate-400" />
+                                <ChevronDown className="w-4 h-4 text-[#566085]" />
                               )}
                             </button>
                           </td>
-                          <td className="p-4 font-mono font-bold text-blue-300">
+                          <td className="p-4 font-mono font-bold text-[#4E458E] tabular-nums">
                             <div className="flex items-center gap-1.5">
                               <span>{b.referenceNumber}</span>
                             </div>
-                            <span className="text-[10px] text-slate-400 font-normal block mt-0.5">
+                            <span className="text-[10px] text-[#566085] font-normal block mt-0.5 tabular-nums">
                               {b.createdAt}
                             </span>
                             {(() => {
@@ -2059,8 +2287,8 @@ export const AdminDashboard: React.FC = () => {
                                   }}
                                   className={`mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold cursor-pointer transition-transform hover:scale-105 ${
                                     conflict.severity === 'critical'
-                                      ? 'bg-red-500/25 border border-red-500/40 text-red-300 shadow-xs animate-pulse'
-                                      : 'bg-amber-500/25 border border-amber-500/40 text-amber-300'
+                                      ? 'bg-[#FDF0EB] text-[#B83B28] border border-[#E89B82]/50'
+                                      : 'bg-[#FCE4D8] border border-[#B55432]/35 text-[#B55432]'
                                   }`}
                                   title="Click to inspect reservation date conflict"
                                 >
@@ -2071,62 +2299,62 @@ export const AdminDashboard: React.FC = () => {
                             })()}
                           </td>
                           <td className="p-4" onClick={(e) => e.stopPropagation()}>
-                            <span className="font-bold text-white block">{b.clientName}</span>
+                            <span className="font-bold text-[#18203B] block">{b.clientName}</span>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                               <a
                                 href={`tel:${b.phone}`}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-slate-200 text-[11px] font-semibold transition-colors"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#F4F8FE] hover:border-[#4E458E]/40 border border-[#5C6CA8]/20 text-[#18203B] text-[11px] font-semibold transition-colors font-mono tabular-nums"
                                 title="Call Client"
                               >
-                                <Phone className="w-3 h-3 text-blue-300" />
+                                <Phone className="w-3 h-3 text-[#2B5C8F]" />
                                 <span>{b.phone}</span>
                               </a>
                               <a
                                 href={`https://wa.me/${b.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${b.clientName}, this is SBL Events regarding your booking request #${b.referenceNumber} for ${b.eventType.replace('_', ' ')} on ${b.eventDate}.`)}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-bold border border-emerald-500/30 transition-colors"
+                                className="btn-effect-shimmer inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold"
                                 title="WhatsApp Client"
                               >
-                                <MessageCircle className="w-3 h-3" />
+                                <MessageCircle className="w-3 h-3 text-[#2B5C8F]" />
                                 <span>WhatsApp</span>
                               </a>
                             </div>
                             {b.email && (
-                              <a href={`mailto:${b.email}`} className="text-slate-400 text-[10px] hover:text-slate-200 block truncate max-w-[170px] mt-0.5">
+                              <a href={`mailto:${b.email}`} className="text-[#566085] text-[10px] hover:text-[#18203B] block truncate max-w-[170px] mt-0.5">
                                 {b.email}
                               </a>
                             )}
                           </td>
                           <td className="p-4">
-                            <span className="capitalize font-semibold text-white block">{b.eventType.replace('_', ' ')}</span>
-                            <span className="text-[11px] text-slate-400">{b.guestCount} guests • {b.durationDays || 1} day{(b.durationDays || 1) > 1 ? 's' : ''}</span>
+                            <span className="capitalize font-semibold text-[#18203B] block">{b.eventType.replace('_', ' ')}</span>
+                            <span className="text-[11px] text-[#566085] tabular-nums">{b.guestCount} guests · {b.durationDays || 1} day{(b.durationDays || 1) > 1 ? 's' : ''}</span>
                           </td>
                           <td className="p-4">
-                            <span className="font-semibold text-white block">{b.eventDate}</span>
-                            <span className="text-[11px] text-slate-300 truncate max-w-[150px] block">{b.location}</span>
+                            <span className="font-semibold text-[#18203B] block tabular-nums">{b.eventDate}</span>
+                            <span className="text-[11px] text-[#566085] truncate max-w-[150px] block">{b.location}</span>
                           </td>
-                          <td className="p-4 font-mono font-bold text-amber-300 whitespace-nowrap">
+                          <td className="p-4 font-mono font-bold text-[#2B5C8F] whitespace-nowrap tabular-nums">
                             {formatUGX(b.estimatedTotal)}
                           </td>
                           <td className="p-4" onClick={(e) => e.stopPropagation()}>
                             <select
                               value={b.status}
                               onChange={(e) => handleRequestStatusChange(b.id, e.target.value as BookingStatus)}
-                              className={`text-xs px-2.5 py-1 rounded-lg border font-bold ${
+                              className={`text-xs px-2.5 py-1 rounded-lg border font-bold cursor-pointer ${
                                 b.status === 'confirmed'
-                                  ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/30'
+                                  ? 'bg-[#4E458E] text-white border-[#4E458E]'
                                   : b.status === 'pending'
-                                  ? 'bg-amber-500/20 text-amber-200 border-amber-400/30'
+                                  ? 'bg-[#FCE4D8] text-[#B55432] border-[#B55432]/30'
                                   : b.status === 'completed'
-                                  ? 'bg-blue-500/20 text-blue-200 border-blue-400/30'
-                                  : 'bg-red-500/20 text-red-200 border-red-400/30'
+                                  ? 'bg-[#DCEBF9] text-[#2B5C8F] border-[#2B5C8F]/30'
+                                  : 'bg-[#F4F8FE] text-[#566085] border-[#5C6CA8]/20'
                               }`}
                             >
-                              <option value="pending" className="bg-[#0E1D35] text-white">Pending</option>
-                              <option value="confirmed" className="bg-[#0E1D35] text-white">Confirmed</option>
-                              <option value="completed" className="bg-[#0E1D35] text-white">Completed</option>
-                              <option value="cancelled" className="bg-[#0E1D35] text-white">Cancelled</option>
+                              <option value="pending" className="bg-[#F9FBFF] text-[#18203B]">Pending</option>
+                              <option value="confirmed" className="bg-[#F9FBFF] text-[#18203B]">Confirmed</option>
+                              <option value="completed" className="bg-[#F9FBFF] text-[#18203B]">Completed</option>
+                              <option value="cancelled" className="bg-[#F9FBFF] text-[#18203B]">Cancelled</option>
                             </select>
                           </td>
                           <td className="p-4 text-right" onClick={(e) => e.stopPropagation()}>
@@ -2148,49 +2376,55 @@ export const AdminDashboard: React.FC = () => {
                                     createdAt: b.createdAt,
                                   });
                                 }}
-                                className="p-1.5 rounded-lg border border-amber-400/30 bg-amber-500/20 hover:bg-amber-500/30 text-amber-200"
+                                className="btn-effect-magnetic-outline p-1.5 text-[#4E458E] cursor-pointer"
                                 title="View / Resend Client Email Confirmation Receipt"
                               >
                                 <Mail className="w-3.5 h-3.5" />
                               </button>
                               <button
                                 onClick={() => setSelectedBookingDetails(b)}
-                                className="p-1.5 rounded-lg border border-white/20 bg-white/10 hover:bg-white/20 text-white"
+                                className="btn-effect-glass-3d p-1.5 text-[#2B5C8F] cursor-pointer"
                                 title="View Full Booking Modal"
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-                              <button
-                                onClick={() => handleDeleteRequest(b)}
-                                className="p-1.5 rounded-lg border border-red-500/30 bg-red-500/20 hover:bg-red-500/30 text-red-200 cursor-pointer"
-                                title="Delete Booking (Verification Modal)"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                              <HoldToDeleteButton
+                                compact
+                                variant="danger"
+                                holdDurationMs={900}
+                                idleLabel="Hold"
+                                holdingLabel="Del"
+                                title="Press and hold to delete booking permanently"
+                                onConfirmDelete={() => deleteBooking(b.id)}
+                              />
                             </div>
                           </td>
                         </tr>
 
                         {/* EXPANDABLE ROW: EXACT CLIENT ORDER DETAILS */}
                         {isExpanded && (
-                          <tr className="bg-[#0b1626] border-b-2 border-white/20">
-                            <td colSpan={8} className="p-5 sm:p-6 space-y-5">
-                              <div className="flex flex-col lg:flex-row items-start justify-between gap-4 pb-4 border-b border-white/15">
+                          <tr className="bg-[#F4F8FE] border-b border-[#5C6CA8]/20">
+                            <td colSpan={9} className="p-5 sm:p-6 space-y-5">
+                              <div className="flex flex-col lg:flex-row items-start justify-between gap-4 pb-4 border-b border-[#5C6CA8]/15">
                                 <div>
-                                  <div className="flex items-center gap-2">
-                                    <span className="px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-mono font-bold text-xs">
+                                  <div className="flex items-center gap-2.5 text-xs">
+                                    <span className="text-[#4E458E] font-mono font-bold tabular-nums">
                                       {b.referenceNumber}
                                     </span>
-                                    <span className="text-xs text-slate-300 font-semibold">
-                                      Order Specifications & Client Selections
+                                    <span className="text-[#566085]" aria-hidden="true">·</span>
+                                    <span className="text-[#566085] font-semibold">
+                                      Order Specifications &amp; Client Selections
                                     </span>
-                                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                                      b.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                    <span className="text-[#566085]" aria-hidden="true">·</span>
+                                    <span className={`font-bold capitalize ${
+                                      b.status === 'confirmed'
+                                        ? 'text-[#2B5C8F]'
+                                        : 'text-[#B55432]'
                                     }`}>
                                       {b.status}
                                     </span>
                                   </div>
-                                  <h4 className="text-base font-extrabold text-white mt-1">
+                                  <h4 className="text-base font-extrabold text-[#18203B] mt-1 font-['Syne']">
                                     {b.clientName} &bull; <span className="capitalize">{b.eventType.replace('_', ' ')}</span> on {b.eventDate} ({b.durationDays || 1} Day{(b.durationDays || 1) > 1 ? 's' : ''})
                                   </h4>
                                 </div>
@@ -2199,10 +2433,10 @@ export const AdminDashboard: React.FC = () => {
                                   {b.status !== 'confirmed' && (
                                     <button
                                       onClick={() => updateBookingStatus(b.id, 'confirmed')}
-                                      className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm"
+                                      className="tactile-pill-btn px-3.5 py-1.5 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                                     >
                                       <CheckCircle2 className="w-3.5 h-3.5" />
-                                      <span>Confirm & Lock to Calendar</span>
+                                      <span>Confirm &amp; Lock to Calendar</span>
                                     </button>
                                   )}
                                   <a
@@ -2220,42 +2454,42 @@ export const AdminDashboard: React.FC = () => {
                                     )}`}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors"
+                                    className="btn-effect-shimmer px-3.5 py-1.5 text-xs font-bold flex items-center gap-1.5"
                                   >
-                                    <MessageCircle className="w-3.5 h-3.5" />
+                                    <MessageCircle className="w-3.5 h-3.5 text-[#2B5C8F]" />
                                     <span>Send WhatsApp Quote</span>
                                   </a>
                                   <button
                                     onClick={() => setSelectedBookingDetails(b)}
-                                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold flex items-center gap-1.5"
+                                    className="btn-effect-glass-3d px-3.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                                   >
-                                    <FileText className="w-3.5 h-3.5 text-blue-300" />
+                                    <FileText className="w-3.5 h-3.5 text-[#4E458E]" />
                                     <span>Full Specs Modal</span>
                                   </button>
                                 </div>
                               </div>
 
-                              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 {/* Ordered Services & Equipment List */}
-                                <div className="lg:col-span-2 space-y-3">
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                                    <Layers className="w-3.5 h-3.5 text-blue-300" />
-                                    <span>Ordered Services & Equipment Packages ({orderedServicesList.length})</span>
+                                <div className="space-y-3">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#566085] flex items-center gap-1.5">
+                                    <Layers className="w-3.5 h-3.5 text-[#4E458E]" />
+                                    <span>Ordered Services &amp; Equipment Packages ({orderedServicesList.length})</span>
                                   </span>
 
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     {orderedServicesList.map((srv, idx) => (
-                                      <div key={idx} className="p-3.5 rounded-2xl bg-[#132644] border border-white/15 space-y-1.5">
+                                      <div key={idx} className="p-3.5 rounded-2xl bg-[#F9FBFF] border border-[#5C6CA8]/20 space-y-1.5">
                                         <div className="flex items-center justify-between">
-                                          <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-200">
+                                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#4E458E]">
                                             {srv.category}
                                           </span>
-                                          <span className="font-mono font-bold text-amber-300 text-xs">
+                                          <span className="font-mono font-bold text-[#18203B] text-xs tabular-nums">
                                             From {formatUGX(srv.basePrice)}
                                           </span>
                                         </div>
-                                        <h5 className="font-bold text-white text-xs">{srv.title}</h5>
-                                        <p className="text-[11px] text-slate-300 line-clamp-2 leading-relaxed">
+                                        <h5 className="font-bold text-[#18203B] text-xs">{srv.title}</h5>
+                                        <p className="text-[11px] text-[#566085] line-clamp-2 leading-relaxed">
                                           {srv.shortDesc}
                                         </p>
                                       </div>
@@ -2265,12 +2499,12 @@ export const AdminDashboard: React.FC = () => {
                                   {/* Itemized Add-ons */}
                                   {b.addons && b.addons.length > 0 && (
                                     <div className="pt-2">
-                                      <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 block mb-2">
+                                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#566085] block mb-2">
                                         Itemized Extra Add-Ons ({b.addons.length})
                                       </span>
-                                      <div className="rounded-xl border border-white/10 bg-[#132644] overflow-hidden">
+                                      <div className="rounded-xl border border-[#5C6CA8]/20 bg-[#F9FBFF] overflow-hidden">
                                         <table className="w-full text-left text-xs">
-                                          <thead className="bg-[#0E1D35] text-slate-400 text-[10px] uppercase">
+                                          <thead className="bg-[#EBF3FC] text-[#566085] text-[10px] uppercase border-b border-[#5C6CA8]/20">
                                             <tr>
                                               <th className="p-2.5">Item</th>
                                               <th className="p-2.5 text-center">Qty</th>
@@ -2278,13 +2512,13 @@ export const AdminDashboard: React.FC = () => {
                                               <th className="p-2.5 text-right">Subtotal</th>
                                             </tr>
                                           </thead>
-                                          <tbody className="divide-y divide-white/10">
+                                          <tbody className="divide-y divide-[#5C6CA8]/15">
                                             {b.addons.map((add, idx) => (
                                               <tr key={idx}>
-                                                <td className="p-2.5 font-semibold text-white">{add.name}</td>
-                                                <td className="p-2.5 text-center font-mono">{add.quantity}</td>
-                                                <td className="p-2.5 text-right font-mono text-slate-300">{formatUGX(add.price)}</td>
-                                                <td className="p-2.5 text-right font-mono font-bold text-amber-300">{formatUGX(add.price * add.quantity)}</td>
+                                                <td className="p-2.5 font-semibold text-[#18203B]">{add.name}</td>
+                                                <td className="p-2.5 text-center font-mono text-[#566085] tabular-nums">{add.quantity}</td>
+                                                <td className="p-2.5 text-right font-mono text-[#566085] tabular-nums">{formatUGX(add.price)}</td>
+                                                <td className="p-2.5 text-right font-mono font-bold text-[#2B5C8F] tabular-nums">{formatUGX(add.price * add.quantity)}</td>
                                               </tr>
                                             ))}
                                           </tbody>
@@ -2295,55 +2529,55 @@ export const AdminDashboard: React.FC = () => {
                                 </div>
 
                                 {/* Event & Logistics Configuration Details */}
-                                <div className="p-4 rounded-2xl bg-[#132644] border border-white/15 space-y-3">
-                                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                                    <Sliders className="w-3.5 h-3.5 text-amber-300" />
-                                    <span>Logistics & Venue Setup</span>
+                                <div className="p-4 rounded-2xl bg-[#F9FBFF] border border-[#5C6CA8]/20 space-y-3">
+                                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#566085] flex items-center gap-1.5">
+                                    <Sliders className="w-3.5 h-3.5 text-[#4E458E]" />
+                                    <span>Logistics &amp; Venue Setup</span>
                                   </span>
 
-                                  <div className="space-y-2 text-xs divide-y divide-white/10">
+                                  <div className="space-y-2 text-xs divide-y divide-[#5C6CA8]/15">
                                     <div className="flex justify-between items-center pt-1">
-                                      <span className="text-slate-400">Venue Surface:</span>
-                                      <span className="font-semibold text-white capitalize">{b.venueType?.replace('_', ' ') || 'Outdoor grass'}</span>
+                                      <span className="text-[#566085]">Venue Surface:</span>
+                                      <span className="font-semibold text-[#18203B] capitalize">{b.venueType?.replace('_', ' ') || 'Outdoor grass'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Guest Capacity:</span>
-                                      <span className="font-semibold text-white">{b.guestCount} attendees</span>
+                                      <span className="text-[#566085]">Guest Capacity:</span>
+                                      <span className="font-semibold text-[#18203B] tabular-nums">{b.guestCount} attendees</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Tent Requirements:</span>
-                                      <span className="font-semibold text-white">{b.tentSizeNeeded || 'Standard Marquee'}</span>
+                                      <span className="text-[#566085]">Tent Requirements:</span>
+                                      <span className="font-semibold text-[#18203B]">{b.tentSizeNeeded || 'Standard Marquee'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Lighting Profile:</span>
-                                      <span className="font-semibold text-white">{b.lightingStyle || 'Warm Wash & Uplighting'}</span>
+                                      <span className="text-[#566085]">Lighting Profile:</span>
+                                      <span className="font-semibold text-[#18203B]">{b.lightingStyle || 'Warm Wash & Uplighting'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Power Source:</span>
-                                      <span className="font-semibold text-white capitalize">{b.powerRequirement?.replace('_', ' ') || 'Generator Needed'}</span>
+                                      <span className="text-[#566085]">Power Source:</span>
+                                      <span className="font-semibold text-[#18203B] capitalize">{b.powerRequirement?.replace('_', ' ') || 'Generator Needed'}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Duration:</span>
-                                      <span className="font-semibold text-white">{b.durationDays || 1} Full Day{(b.durationDays || 1) > 1 ? 's' : ''}</span>
+                                      <span className="text-[#566085]">Duration:</span>
+                                      <span className="font-semibold text-[#18203B] tabular-nums">{b.durationDays || 1} Full Day{(b.durationDays || 1) > 1 ? 's' : ''}</span>
                                     </div>
                                     <div className="flex justify-between items-center pt-2">
-                                      <span className="text-slate-400">Pre-Event Buffer:</span>
-                                      <span className="font-bold text-amber-300">{bufferDaysBefore} Days Reserved</span>
+                                      <span className="text-[#566085]">Pre-Event Buffer:</span>
+                                      <span className="font-bold text-[#4E458E] tabular-nums">{bufferDaysBefore} Days Reserved</span>
                                     </div>
                                   </div>
 
                                   {b.customRequests && (
-                                    <div className="pt-2 border-t border-white/10">
-                                      <span className="text-[10px] text-slate-400 block mb-1">Client Special Instructions:</span>
-                                      <p className="text-xs text-slate-200 bg-[#0E1D35] p-2.5 rounded-xl border border-white/10 leading-relaxed italic">
-                                        "{b.customRequests}"
+                                    <div className="pt-2 border-t border-[#5C6CA8]/15">
+                                      <span className="text-[10px] text-[#566085] block mb-1">Client Special Instructions:</span>
+                                      <p className="text-xs text-[#18203B]/85 bg-[#F4F8FE] p-2.5 rounded-xl border border-[#5C6CA8]/15 leading-relaxed italic">
+                                        &ldquo;{b.customRequests}&rdquo;
                                       </p>
                                     </div>
                                   )}
 
-                                  <div className="pt-3 border-t border-white/15 flex items-center justify-between">
-                                    <span className="font-bold text-white text-xs">Total Order Value:</span>
-                                    <span className="font-mono font-extrabold text-amber-300 text-sm">
+                                  <div className="pt-3 border-t border-[#5C6CA8]/15 flex items-center justify-between">
+                                    <span className="font-bold text-[#18203B] text-xs">Total Order Value:</span>
+                                    <span className="font-mono font-extrabold text-[#2B5C8F] text-sm tabular-nums">
                                       {formatUGX(b.estimatedTotal)}
                                     </span>
                                   </div>
@@ -2379,98 +2613,138 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================= */}
       {activeTab === 'inventory' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white">
-            <h2 className="text-xl font-extrabold text-white">Equipment Fleet & B2B Sub-Rental Inventory</h2>
-            <p className="text-xs text-slate-300 mt-1">Adjust available quantities and day rates for wholesale equipment leasing.</p>
+          <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-extrabold text-[#18203B] font-['Syne'] tracking-[-0.03em]">Equipment Fleet &amp; B2B Sub-Rental Inventory</h2>
+              <p className="text-xs text-[#566085] mt-1">Add equipment, adjust available quantities, and set day rates for wholesale leasing.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsAddInventoryOpen(true)}
+              className="tactile-pill-btn px-4 py-2.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Equipment</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {inventory.map((item) => (
-              <div 
-                key={item.id} 
-                className="p-5 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative group"
+          {inventory.length === 0 ? (
+            <div className="p-10 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-center space-y-3">
+              <Boxes className="w-9 h-9 text-[#4E458E] mx-auto" />
+              <h3 className="text-base font-bold text-[#18203B] font-['Syne']">No Equipment Added Yet</h3>
+              <p className="text-xs text-[#566085] max-w-md mx-auto">
+                Add your tents, stage trusses, LED walls, sound rigs, and generators to make them visible to clients and B2B partners.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsAddInventoryOpen(true)}
+                className="tactile-pill-btn px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <div>
-                  <div className="flex items-center justify-between gap-1 mb-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider bg-blue-600 text-white px-2 py-0.5 rounded-md shadow-xs">
-                      {item.category}
-                    </span>
-                    <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md">
-                      Verified Asset
-                    </span>
+                <Plus className="w-4 h-4" />
+                <span>Add First Equipment Item</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {inventory.map((item) => (
+                <div 
+                  key={item.id} 
+                  className="p-5 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] hover:border-[#4E458E]/40 transition-all flex flex-col justify-between relative group shadow-xs"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-1 mb-2 text-[11px]">
+                      <span className="font-bold uppercase tracking-wider text-[#4E458E]">
+                        {item.category}
+                      </span>
+                      <span className="font-medium text-[#566085]">
+                        {item.b2bEligible ? 'B2B Hire Ready' : 'Managed Fleet'}
+                      </span>
+                    </div>
+                    <h4 className="font-extrabold text-sm text-[#18203B] line-clamp-1 group-hover:text-[#4E458E] transition-colors font-['Syne']">{item.name}</h4>
+                    {item.specs && <p className="text-[11px] text-[#566085] line-clamp-1 mt-1">{item.specs}</p>}
                   </div>
-                  <h4 className="font-extrabold text-sm text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">{item.name}</h4>
-                </div>
-                
-                {editingInvId === item.id ? (
-                  <div className="space-y-2 pt-3 border-t border-slate-100 text-xs">
-                    <div>
-                      <label className="text-[10px] text-slate-500 font-bold">Available / Total</label>
-                      <div className="flex items-center gap-2 mt-0.5">
+                  
+                  {editingInvId === item.id ? (
+                    <div className="space-y-2 pt-3 border-t border-[#5C6CA8]/15 text-xs mt-3">
+                      <div>
+                        <label className="text-[10px] text-[#566085] font-bold">Available / Total</label>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <input
+                            type="number"
+                            value={invAvailable}
+                            onChange={(e) => setInvAvailable(Number(e.target.value))}
+                            className="w-20 px-2 py-1 rounded-lg bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono font-bold tabular-nums focus:outline-hidden focus:border-[#4E458E]"
+                          />
+                          <span className="text-[#566085]">/</span>
+                          <input
+                            type="number"
+                            value={invTotal}
+                            onChange={(e) => setInvTotal(Number(e.target.value))}
+                            className="w-20 px-2 py-1 rounded-lg bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono font-bold tabular-nums focus:outline-hidden focus:border-[#4E458E]"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="text-[10px] text-[#566085] font-bold">Day Rate (UGX)</label>
                         <input
                           type="number"
-                          value={invAvailable}
-                          onChange={(e) => setInvAvailable(Number(e.target.value))}
-                          className="w-16 px-2 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-900 font-mono font-bold"
+                          value={invRate}
+                          onChange={(e) => setInvRate(Number(e.target.value))}
+                          className="w-full px-2 py-1 rounded-lg bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono font-bold tabular-nums mt-0.5 focus:outline-hidden focus:border-[#4E458E]"
                         />
-                        <span className="text-slate-400">/</span>
-                        <input
-                          type="number"
-                          value={invTotal}
-                          onChange={(e) => setInvTotal(Number(e.target.value))}
-                          className="w-16 px-2 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-900 font-mono font-bold"
+                      </div>
+                      <div className="flex gap-2 pt-1">
+                        <button
+                          onClick={() => handleSaveInventory(item)}
+                          className="tactile-pill-btn flex-1 py-1.5 font-bold text-xs cursor-pointer"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={() => setEditingInvId(null)}
+                          className="btn-effect-magnetic-outline px-3 py-1.5 text-[#566085] hover:text-[#18203B] font-semibold text-xs cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5 pt-3 border-t border-[#5C6CA8]/15 text-xs mt-3">
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#566085]">In Stock:</span>
+                        <span className="font-bold text-[#18203B] font-mono tabular-nums">
+                          {item.availableQuantity} of {item.totalQuantity}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-[#566085]">Daily Rate:</span>
+                        <span className="font-black text-[#2B5C8F] font-mono text-sm tabular-nums">
+                          {formatUGX(item.dailyRate)}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          onClick={() => startEditInventory(item)}
+                          className="btn-effect-glass-3d flex-1 py-2 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                          <span>Edit Stock &amp; Pricing</span>
+                        </button>
+                        <HoldToDeleteButton
+                          compact
+                          variant="danger"
+                          holdDurationMs={900}
+                          idleLabel="Delete"
+                          holdingLabel="Removing"
+                          title="Press and hold to remove equipment item"
+                          onConfirmDelete={() => deleteInventoryItem(item.id)}
                         />
                       </div>
                     </div>
-                    <div>
-                      <label className="text-[10px] text-slate-500 font-bold">Day Rate (UGX)</label>
-                      <input
-                        type="number"
-                        value={invRate}
-                        onChange={(e) => setInvRate(Number(e.target.value))}
-                        className="w-full px-2 py-1 rounded-lg bg-slate-50 border border-slate-300 text-slate-900 font-mono font-bold mt-0.5"
-                      />
-                    </div>
-                    <div className="flex gap-2 pt-1">
-                      <button
-                        onClick={() => handleSaveInventory(item)}
-                        className="flex-1 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-xs cursor-pointer"
-                      >
-                        Save
-                      </button>
-                      <button
-                        onClick={() => setEditingInvId(null)}
-                        className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-xs hover:bg-slate-200 cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-2 pt-3 border-t border-slate-100 text-xs">
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">In Stock:</span>
-                      <span className="font-bold text-slate-800 font-mono bg-slate-100 px-2 py-0.5 rounded text-[11px]">
-                        {item.availableQuantity} of {item.totalQuantity}
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-slate-500">Daily Rate:</span>
-                      <span className="font-black text-blue-600 font-mono text-sm">
-                        {formatUGX(item.dailyRate)}
-                      </span>
-                    </div>
-                    <button
-                      onClick={() => startEditInventory(item)}
-                      className="w-full py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <span>Edit Stock & Pricing</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -2479,55 +2753,86 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================= */}
       {activeTab === 'testimonials' && (
         <div className="space-y-6">
-          <div className="p-6 rounded-3xl border border-white/15 bg-[#132644] text-white">
-            <h2 className="text-xl font-extrabold text-white">Client Reviews Moderation</h2>
-            <p className="text-xs text-slate-300 mt-1">Approve client feedback before it displays on the public website.</p>
+          <div className="p-6 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-extrabold text-[#18203B] font-['Syne'] tracking-[-0.03em]">Client Reviews Moderation</h2>
+              <p className="text-xs text-[#566085] mt-1">Approve client feedback or add verified client reviews to publish on your website.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsAddTestimonialOpen(true)}
+              className="tactile-pill-btn px-4 py-2.5 text-xs font-bold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto shrink-0"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Client Review</span>
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {testimonials.map((test) => (
-              <div key={test.id} className="p-6 rounded-2xl border border-white/15 bg-[#132644] text-white space-y-4 flex flex-col justify-between">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1 text-amber-300">
-                      {[...Array(test.rating)].map((_, i) => (
-                        <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                      ))}
+          {testimonials.length === 0 ? (
+            <div className="p-10 rounded-3xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-center space-y-3">
+              <Star className="w-9 h-9 text-[#B55432] mx-auto" />
+              <h3 className="text-base font-bold text-[#18203B] font-['Syne']">No Client Reviews Yet</h3>
+              <p className="text-xs text-[#566085] max-w-md mx-auto">
+                Add verified client testimonials here or approve incoming feedback submitted by visitors.
+              </p>
+              <button
+                type="button"
+                onClick={() => setIsAddTestimonialOpen(true)}
+                className="tactile-pill-btn px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add First Review</span>
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {testimonials.map((test) => (
+                <div key={test.id} className="p-6 rounded-2xl border border-[#5C6CA8]/20 bg-[#F9FBFF] text-[#18203B] space-y-4 flex flex-col justify-between shadow-xs">
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1 text-[#B55432]">
+                        {[...Array(test.rating)].map((_, i) => (
+                          <Star key={i} className="w-3.5 h-3.5 fill-[#F7B89B] text-[#B55432]" />
+                        ))}
+                      </div>
+                      <span className={`text-[11px] font-bold ${
+                        test.approved ? 'text-[#2B5C8F]' : 'text-[#B55432]'
+                      }`}>
+                        {test.approved ? 'Published' : 'Needs Approval'}
+                      </span>
                     </div>
-                    <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase ${
-                      test.approved ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
-                    }`}>
-                      {test.approved ? 'Published' : 'Needs Approval'}
-                    </span>
+
+                    <p className="text-xs italic text-[#18203B]/85 leading-relaxed">&ldquo;{test.content}&rdquo;</p>
+                    <div className="pt-2">
+                      <strong className="text-[#18203B] text-xs block">{test.author}</strong>
+                      <span className="text-[#566085] text-[11px]">{test.companyOrEvent}</span>
+                    </div>
                   </div>
 
-                  <p className="text-xs italic text-slate-200 leading-relaxed">"{test.content}"</p>
-                  <div className="pt-2">
-                    <strong className="text-white text-xs block">{test.author}</strong>
-                    <span className="text-blue-300 text-[11px]">{test.companyOrEvent}</span>
+                  <div className="pt-3 border-t border-[#5C6CA8]/15 flex items-center justify-between gap-2">
+                    {!test.approved && (
+                      <button
+                        onClick={() => approveTestimonial(test.id)}
+                        className="tactile-pill-btn flex-1 py-1.5 font-bold text-xs cursor-pointer"
+                      >
+                        Approve &amp; Publish
+                      </button>
+                    )}
+                    <HoldToDeleteButton
+                      compact
+                      variant="danger"
+                      holdDurationMs={900}
+                      idleLabel="Hold to Delete"
+                      holdingLabel="Removing"
+                      className="ml-auto"
+                      title="Press and hold to delete review permanently"
+                      onConfirmDelete={() => deleteTestimonial(test.id)}
+                    />
                   </div>
                 </div>
-
-                <div className="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
-                  {!test.approved && (
-                    <button
-                      onClick={() => approveTestimonial(test.id)}
-                      className="flex-1 py-1.5 rounded-lg bg-white text-[#0F1F38] font-bold text-xs hover:bg-slate-100"
-                    >
-                      Approve & Publish
-                    </button>
-                  )}
-                  <button
-                    onClick={() => deleteTestimonial(test.id)}
-                    className="p-1.5 rounded-lg bg-red-500/20 text-red-200 hover:bg-red-500/30"
-                    title="Delete Review"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -2561,7 +2866,7 @@ export const AdminDashboard: React.FC = () => {
       <AnimatePresence>
         {isEmployeeModalOpen && (
           <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm overflow-y-auto"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsEmployeeModalOpen(false);
             }}
@@ -2570,38 +2875,38 @@ export const AdminDashboard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-lg w-full rounded-3xl p-6 sm:p-8 border border-white/20 bg-[#132644] text-white shadow-2xl space-y-6 my-8"
+              className="max-w-lg w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 space-y-6 my-8"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-4">
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-4">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setIsEmployeeModalOpen(false)}
-                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center gap-1 text-xs font-bold transition-colors cursor-pointer border border-white/15"
+                    className="btn-effect-magnetic-outline px-3 py-1.5 flex items-center gap-1 text-xs font-bold cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back</span>
                   </button>
                   <div className="flex items-center gap-2">
-                    <UserPlus className="w-5 h-5 text-blue-300" />
-                    <h3 className="text-lg font-bold text-white">
+                    <UserPlus className="w-5 h-5 text-[#4E458E]" />
+                    <h3 className="text-lg font-bold text-[#18203B] font-['Syne']">
                       {editingEmployee ? 'Edit Sub-Admin Employee' : 'Create New Sub-Admin Staff'}
                     </h3>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsEmployeeModalOpen(false)}
-                  className="p-1 rounded-full text-slate-400 hover:text-white"
+                  className="p-1.5 rounded-full text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleSaveEmployee} className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                       User ID (Login Username)
                     </label>
                     <input
@@ -2609,28 +2914,29 @@ export const AdminDashboard: React.FC = () => {
                       value={empUserId}
                       onChange={(e) => setEmpUserId(e.target.value)}
                       placeholder="e.g. sbl 1005"
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs font-mono focus:outline-hidden focus:border-[#4E458E]"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
-                      Initial Password
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
+                      {editingEmployee ? 'Reset Password (optional)' : 'Initial Password'}
                     </label>
                     <input
-                      type="text"
+                      type="password"
                       value={empPassword}
                       onChange={(e) => setEmpPassword(e.target.value)}
-                      placeholder="e.g. 123"
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs font-mono"
-                      required
+                      placeholder={editingEmployee ? 'Leave blank to keep current password' : 'Minimum 4 characters'}
+                      autoComplete="new-password"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs font-mono focus:outline-hidden focus:border-[#4E458E]"
+                      required={!editingEmployee}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-200 mb-1">
+                  <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                     Employee Full Name
                   </label>
                   <input
@@ -2638,14 +2944,14 @@ export const AdminDashboard: React.FC = () => {
                     value={empName}
                     onChange={(e) => setEmpName(e.target.value)}
                     placeholder="e.g. Valerie Sserwadda"
-                    className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs focus:outline-hidden focus:border-[#4E458E]"
                     required
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                       Email Address
                     </label>
                     <input
@@ -2653,13 +2959,13 @@ export const AdminDashboard: React.FC = () => {
                       value={empEmail}
                       onChange={(e) => setEmpEmail(e.target.value)}
                       placeholder="employee@sblevents.com"
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs focus:outline-hidden focus:border-[#4E458E]"
                       required
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                       Phone Contact
                     </label>
                     <input
@@ -2667,14 +2973,14 @@ export const AdminDashboard: React.FC = () => {
                       value={empPhone}
                       onChange={(e) => setEmpPhone(e.target.value)}
                       placeholder="+256 700 000 000"
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs font-mono focus:outline-hidden focus:border-[#4E458E]"
                     />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                       Departmental Role
                     </label>
                     <select
@@ -2689,90 +2995,90 @@ export const AdminDashboard: React.FC = () => {
                         if (r === 'booking_coordinator') setEmpRoleTitle('Senior Booking Coordinator');
                         if (r === 'finance_invoicing') setEmpRoleTitle('Finance & Billing Officer');
                       }}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs focus:outline-hidden focus:border-[#4E458E]"
                     >
-                      <option value="operations_manager">Operations Manager</option>
-                      <option value="tent_rigging_lead">Tent & Stage Lead</option>
-                      <option value="av_sound_engineer">Sound & Audio Engineer</option>
-                      <option value="lighting_visuals_lead">Lighting & LED Tech</option>
-                      <option value="booking_coordinator">Booking Coordinator</option>
-                      <option value="finance_invoicing">Finance & Invoicing</option>
+                      <option value="operations_manager" className="bg-[#F9FBFF]">Operations Manager</option>
+                      <option value="tent_rigging_lead" className="bg-[#F9FBFF]">Tent &amp; Stage Lead</option>
+                      <option value="av_sound_engineer" className="bg-[#F9FBFF]">Sound &amp; Audio Engineer</option>
+                      <option value="lighting_visuals_lead" className="bg-[#F9FBFF]">Lighting &amp; LED Tech</option>
+                      <option value="booking_coordinator" className="bg-[#F9FBFF]">Booking Coordinator</option>
+                      <option value="finance_invoicing" className="bg-[#F9FBFF]">Finance &amp; Invoicing</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-200 mb-1">
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
                       Custom Role Title
                     </label>
                     <input
                       type="text"
                       value={empRoleTitle}
                       onChange={(e) => setEmpRoleTitle(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white text-xs"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] text-xs focus:outline-hidden focus:border-[#4E458E]"
                     />
                   </div>
                 </div>
 
                 {/* Custom Permissions Toggles */}
-                <div className="space-y-2 pt-2 border-t border-white/15">
-                  <span className="text-xs font-bold text-white block">
+                <div className="space-y-2 pt-2 border-t border-[#5C6CA8]/15">
+                  <span className="text-xs font-bold text-[#18203B] block">
                     Assigned Administrative Permissions:
                   </span>
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E1D35] border border-white/10 cursor-pointer">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+                    <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 cursor-pointer hover:border-[#4E458E]/40">
                       <input
                         type="checkbox"
                         checked={empPerms.canManageBookings}
                         onChange={(e) => setEmpPerms({ ...empPerms, canManageBookings: e.target.checked })}
-                        className="accent-blue-500 rounded"
+                        className="accent-[#4E458E] rounded"
                       />
                       <span>Manage Bookings</span>
                     </label>
 
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E1D35] border border-white/10 cursor-pointer">
+                    <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 cursor-pointer hover:border-[#4E458E]/40">
                       <input
                         type="checkbox"
                         checked={empPerms.canManageCalendar}
                         onChange={(e) => setEmpPerms({ ...empPerms, canManageCalendar: e.target.checked })}
-                        className="accent-blue-500 rounded"
+                        className="accent-[#4E458E] rounded"
                       />
                       <span>Manage Calendar</span>
                     </label>
 
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E1D35] border border-white/10 cursor-pointer">
+                    <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 cursor-pointer hover:border-[#4E458E]/40">
                       <input
                         type="checkbox"
                         checked={empPerms.canManageInventory}
                         onChange={(e) => setEmpPerms({ ...empPerms, canManageInventory: e.target.checked })}
-                        className="accent-blue-500 rounded"
+                        className="accent-[#4E458E] rounded"
                       />
                       <span>Manage Inventory</span>
                     </label>
 
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-[#0E1D35] border border-white/10 cursor-pointer">
+                    <label className="flex items-center gap-2 p-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 cursor-pointer hover:border-[#4E458E]/40">
                       <input
                         type="checkbox"
                         checked={empPerms.canManageTestimonials}
                         onChange={(e) => setEmpPerms({ ...empPerms, canManageTestimonials: e.target.checked })}
-                        className="accent-blue-500 rounded"
+                        className="accent-[#4E458E] rounded"
                       />
                       <span>Approve Reviews</span>
                     </label>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-white/15">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#5C6CA8]/15">
                   <button
                     type="button"
                     onClick={() => setIsEmployeeModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-white/10 text-slate-200 text-xs font-semibold hover:bg-white/20 flex items-center gap-1.5 cursor-pointer border border-white/15"
+                    className="btn-effect-magnetic-outline px-4 py-2 text-[#566085] hover:text-[#18203B] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back / Cancel</span>
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-extrabold text-xs shadow-md cursor-pointer"
+                    className="tactile-pill-btn px-6 py-2 font-extrabold text-xs cursor-pointer"
                   >
                     {editingEmployee ? 'Save Changes' : 'Register Sub-Admin'}
                   </button>
@@ -2787,7 +3093,7 @@ export const AdminDashboard: React.FC = () => {
       <AnimatePresence>
         {isManualBookingOpen && (
           <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsManualBookingOpen(false);
             }}
@@ -2796,69 +3102,80 @@ export const AdminDashboard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-white/20 bg-[#132644] text-white shadow-2xl space-y-4"
+              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-3">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsManualBookingOpen(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center gap-1 text-xs font-bold border border-white/15 cursor-pointer"
+                    className="btn-effect-magnetic-outline px-2.5 py-1 flex items-center gap-1 text-xs font-bold cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
                   </button>
-                  <h3 className="text-base font-bold text-white">Manual Event Entry</h3>
+                  <h3 className="text-base font-bold text-[#18203B] font-['Syne']">Manual Event Entry</h3>
                 </div>
-                <button onClick={() => setIsManualBookingOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                <button onClick={() => setIsManualBookingOpen(false)} className="text-[#566085] hover:text-[#18203B] cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleManualBookingSubmit} className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-slate-300 mb-1">Client Full Name</label>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Client Full Name</label>
                   <input
                     type="text"
                     value={manualClient}
                     onChange={(e) => setManualClient(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                     required
                   />
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Phone Number</label>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Phone Number</label>
                   <input
                     type="tel"
                     value={manualPhone}
                     onChange={(e) => setManualPhone(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono focus:outline-hidden focus:border-[#4E458E]"
                     required
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-300 mb-1">Event Category</label>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Event Category</label>
                     <select
                       value={manualType}
                       onChange={(e) => setManualType(e.target.value as any)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                     >
-                      {eventCategories.map((cat) => (
-                        <option key={cat.id} value={cat.slug}>
-                          {cat.name}
-                        </option>
-                      ))}
+                      {eventCategories.length > 0 ? (
+                        eventCategories.map((cat) => (
+                          <option key={cat.id} value={cat.slug} className="bg-[#F9FBFF]">
+                            {cat.name}
+                          </option>
+                        ))
+                      ) : (
+                        <>
+                          <option value="wedding" className="bg-[#F9FBFF]">Wedding &amp; Kwanjula</option>
+                          <option value="corporate" className="bg-[#F9FBFF]">Corporate Gala</option>
+                          <option value="concert_festival" className="bg-[#F9FBFF]">Concert &amp; Festival</option>
+                          <option value="cultural_religious" className="bg-[#F9FBFF]">Cultural / Religious</option>
+                          <option value="private_party" className="bg-[#F9FBFF]">Private Celebration</option>
+                          <option value="tent_lending_b2b" className="bg-[#F9FBFF]">B2B Equipment Hire</option>
+                        </>
+                      )}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">Total (UGX)</label>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Total (UGX)</label>
                     <input
                       type="number"
                       value={manualTotal}
                       onChange={(e) => setManualTotal(Number(e.target.value))}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white font-mono"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono tabular-nums focus:outline-hidden focus:border-[#4E458E]"
                     />
                   </div>
                 </div>
@@ -2866,14 +3183,14 @@ export const AdminDashboard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsManualBookingOpen(false)}
-                    className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1 border border-white/15 cursor-pointer"
+                    className="btn-effect-magnetic-outline py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-bold shadow-md cursor-pointer"
+                    className="tactile-pill-btn flex-1 py-2.5 font-bold cursor-pointer"
                   >
                     Create Booking Entry
                   </button>
@@ -2888,7 +3205,7 @@ export const AdminDashboard: React.FC = () => {
       <AnimatePresence>
         {isAddCalEventOpen && (
           <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm"
             onClick={(e) => {
               if (e.target === e.currentTarget) setIsAddCalEventOpen(false);
             }}
@@ -2897,80 +3214,80 @@ export const AdminDashboard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-white/20 bg-[#132644] text-white shadow-2xl space-y-4"
+              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-3">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => setIsAddCalEventOpen(false)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center gap-1 text-xs font-bold border border-white/15 cursor-pointer"
+                    className="btn-effect-magnetic-outline px-2.5 py-1 flex items-center gap-1 text-xs font-bold cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
                   </button>
-                  <h3 className="text-base font-bold text-white">Add Schedule Slot</h3>
+                  <h3 className="text-base font-bold text-[#18203B] font-['Syne']">Add Schedule Slot</h3>
                 </div>
-                <button onClick={() => setIsAddCalEventOpen(false)} className="text-slate-400 hover:text-white cursor-pointer">
+                <button onClick={() => setIsAddCalEventOpen(false)} className="text-[#566085] hover:text-[#18203B] cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <form onSubmit={handleAddCalEventSubmit} className="space-y-3 text-xs">
                 <div>
-                  <label className="block text-slate-300 mb-1">Event Title</label>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Event Title</label>
                   <input
                     type="text"
                     value={calTitle}
                     onChange={(e) => setCalTitle(e.target.value)}
                     placeholder="e.g. VIP Gala: State Banquet"
-                    className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                     required
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-slate-300 mb-1">Start Date</label>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Start Date</label>
                     <input
                       type="date"
                       value={calStartDate}
                       onChange={(e) => setCalStartDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] [color-scheme:light] focus:outline-hidden focus:border-[#4E458E]"
                       required
                     />
                   </div>
                   <div>
-                    <label className="block text-slate-300 mb-1">End Date</label>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">End Date</label>
                     <input
                       type="date"
                       value={calEndDate}
                       onChange={(e) => setCalEndDate(e.target.value)}
-                      className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] [color-scheme:light] focus:outline-hidden focus:border-[#4E458E]"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-slate-300 mb-1">Location</label>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Location</label>
                   <input
                     type="text"
                     value={calLocation}
                     onChange={(e) => setCalLocation(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-[#0E1D35] border border-white/20 text-white"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                   />
                 </div>
                 <div className="flex items-center gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setIsAddCalEventOpen(false)}
-                    className="py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold flex items-center justify-center gap-1 border border-white/15 cursor-pointer"
+                    className="btn-effect-magnetic-outline py-2.5 px-4 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                     <span>Back</span>
                   </button>
                   <button
                     type="submit"
-                    className="flex-1 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-[#0F1F38] font-bold shadow-md cursor-pointer"
+                    className="tactile-pill-btn flex-1 py-2.5 font-bold cursor-pointer"
                   >
                     Save to Schedule
                   </button>
@@ -2985,7 +3302,7 @@ export const AdminDashboard: React.FC = () => {
       <AnimatePresence>
         {selectedBookingDetails && (
           <div 
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm overflow-y-auto"
             onClick={(e) => {
               if (e.target === e.currentTarget) setSelectedBookingDetails(null);
             }}
@@ -2994,49 +3311,61 @@ export const AdminDashboard: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="max-w-2xl w-full rounded-3xl p-6 sm:p-8 border border-white/20 bg-[#132644] text-white shadow-2xl space-y-5 my-8 max-h-[90vh] overflow-y-auto"
+              className="max-w-2xl w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 space-y-5 my-8 max-h-[90vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between border-b border-white/15 pb-3">
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-3">
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedBookingDetails(null)}
-                    className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white flex items-center gap-1 text-xs font-bold border border-white/15 cursor-pointer"
+                    className="btn-effect-magnetic-outline px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                     <span>Back</span>
                   </button>
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-bold text-blue-300">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-mono font-bold text-[#4E458E] tabular-nums">
                         {selectedBookingDetails.referenceNumber}
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded uppercase ${
-                        selectedBookingDetails.status === 'confirmed' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                      <span className="text-[#566085]" aria-hidden="true">·</span>
+                      <span className={`font-bold capitalize ${
+                        selectedBookingDetails.status === 'confirmed'
+                          ? 'text-[#2B5C8F]'
+                          : 'text-[#B55432]'
                       }`}>
                         {selectedBookingDetails.status}
                       </span>
                     </div>
-                    <h3 className="text-xl font-bold text-white mt-0.5">
+                    <h3 className="text-xl font-bold text-[#18203B] mt-0.5 font-['Syne']">
                       {selectedBookingDetails.clientName}
                     </h3>
                   </div>
                 </div>
-                <button onClick={() => setSelectedBookingDetails(null)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-white/10 cursor-pointer">
+                <button onClick={() => setSelectedBookingDetails(null)} className="text-[#566085] hover:text-[#18203B] p-1.5 rounded-lg hover:bg-[#EBF3FC] cursor-pointer">
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               <div className="space-y-4 text-xs">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#0E1D35] border border-white/10">
+                {/* 3D Event Rigging & Pavilion Summary */}
+                <Summary3DPreview
+                  mode={selectedBookingDetails.eventType}
+                  scaleFactor={Math.min(1.16, 0.9 + ((selectedBookingDetails.guestCount || 300) / 1800) * 0.25)}
+                  label="Event Rigging 3D Summary"
+                  sublabel={selectedBookingDetails.referenceNumber}
+                  heightClass="h-44"
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Client Phone / Direct Contact:</span>
-                    <div className="flex items-center gap-2 mt-1">
-                      <span className="font-semibold text-white">{selectedBookingDetails.phone}</span>
+                    <span className="text-[#566085] block text-[10px]">Client Phone / Direct Contact:</span>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      <span className="font-semibold text-[#18203B] font-mono tabular-nums">{selectedBookingDetails.phone}</span>
                       <a
                         href={`tel:${selectedBookingDetails.phone}`}
-                        className="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-blue-300 flex items-center gap-1 font-semibold"
+                        className="px-2 py-0.5 rounded bg-[#F9FBFF] hover:border-[#4E458E]/40 text-[#2B5C8F] border border-[#5C6CA8]/20 flex items-center gap-1 font-semibold"
                         title="Call"
                       >
                         <Phone className="w-3 h-3" />
@@ -3046,52 +3375,52 @@ export const AdminDashboard: React.FC = () => {
                         href={`https://wa.me/${selectedBookingDetails.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hello ${selectedBookingDetails.clientName}, this is SBL Events regarding booking #${selectedBookingDetails.referenceNumber}.`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30 flex items-center gap-1 font-bold border border-emerald-500/30"
+                        className="btn-effect-shimmer px-2.5 py-0.5 flex items-center gap-1 font-bold"
                         title="WhatsApp"
                       >
-                        <MessageCircle className="w-3 h-3" />
+                        <MessageCircle className="w-3 h-3 text-[#2B5C8F]" />
                         <span>WhatsApp</span>
                       </a>
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Email Address:</span>
-                    <span className="font-semibold text-white truncate block mt-1">{selectedBookingDetails.email || 'None Provided'}</span>
+                    <span className="text-[#566085] block text-[10px]">Email Address:</span>
+                    <span className="font-semibold text-[#18203B] truncate block mt-1">{selectedBookingDetails.email || 'None Provided'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Event Date & Duration:</span>
-                    <span className="font-semibold text-white mt-1 block">
+                    <span className="text-[#566085] block text-[10px]">Event Date &amp; Duration:</span>
+                    <span className="font-semibold text-[#18203B] mt-1 block tabular-nums">
                       {selectedBookingDetails.eventDate} ({selectedBookingDetails.durationDays || 1} Full Day{(selectedBookingDetails.durationDays || 1) > 1 ? 's' : ''})
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Location & Expected Guests:</span>
-                    <span className="font-semibold text-white mt-1 block">
-                      {selectedBookingDetails.location} • {selectedBookingDetails.guestCount} attendees
+                    <span className="text-[#566085] block text-[10px]">Location &amp; Expected Guests:</span>
+                    <span className="font-semibold text-[#18203B] mt-1 block tabular-nums">
+                      {selectedBookingDetails.location} · {selectedBookingDetails.guestCount} attendees
                     </span>
                   </div>
                 </div>
 
                 {/* Ordered Services & Specifications */}
                 <div>
-                  <span className="text-slate-300 font-bold uppercase tracking-wider text-[11px] block mb-2">
-                    Ordered Services & Equipment Packages ({selectedBookingDetails.selectedServices.length})
+                  <span className="text-[#566085] font-bold uppercase tracking-wider text-[11px] block mb-2">
+                    Ordered Services &amp; Equipment Packages ({selectedBookingDetails.selectedServices.length})
                   </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                     {selectedBookingDetails.selectedServices.map((sId) => {
                       const s = services.find((srv) => srv.id === sId);
                       return (
-                        <div key={sId} className="p-3 rounded-xl bg-[#0E1D35] border border-white/10 space-y-1">
+                        <div key={sId} className="p-3 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 space-y-1">
                           <div className="flex items-center justify-between">
-                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.2 rounded bg-blue-500/20 text-blue-300">
+                            <span className="text-[10px] font-bold uppercase text-[#4E458E]">
                               {s?.category || 'Equipment'}
                             </span>
-                            <span className="font-mono font-bold text-amber-300 text-xs">
+                            <span className="font-mono font-bold text-[#18203B] text-xs tabular-nums">
                               {s ? `From ${formatUGX(s.basePrice)}` : ''}
                             </span>
                           </div>
-                          <h6 className="font-bold text-white text-xs">{s ? s.title : sId}</h6>
-                          <p className="text-[11px] text-slate-300 line-clamp-2">{s?.shortDesc}</p>
+                          <h6 className="font-bold text-[#18203B] text-xs">{s ? s.title : sId}</h6>
+                          <p className="text-[11px] text-[#566085] line-clamp-2">{s?.shortDesc}</p>
                         </div>
                       );
                     })}
@@ -3101,12 +3430,12 @@ export const AdminDashboard: React.FC = () => {
                 {/* Add-ons Breakdown if any */}
                 {selectedBookingDetails.addons && selectedBookingDetails.addons.length > 0 && (
                   <div>
-                    <span className="text-slate-300 font-bold uppercase tracking-wider text-[11px] block mb-1.5">
-                      Selected Add-Ons & Extras
+                    <span className="text-[#566085] font-bold uppercase tracking-wider text-[11px] block mb-1.5">
+                      Selected Add-Ons &amp; Extras
                     </span>
-                    <div className="rounded-xl border border-white/10 bg-[#0E1D35] overflow-hidden">
+                    <div className="rounded-xl border border-[#5C6CA8]/20 bg-[#F4F8FE] overflow-hidden">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-black/20 text-slate-400 text-[10px] uppercase">
+                        <thead className="bg-[#EBF3FC] text-[#566085] text-[10px] uppercase border-b border-[#5C6CA8]/20">
                           <tr>
                             <th className="p-2.5">Item</th>
                             <th className="p-2.5 text-center">Quantity</th>
@@ -3114,13 +3443,13 @@ export const AdminDashboard: React.FC = () => {
                             <th className="p-2.5 text-right">Subtotal</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/10">
+                        <tbody className="divide-y divide-[#5C6CA8]/15">
                           {selectedBookingDetails.addons.map((add, idx) => (
                             <tr key={idx}>
-                              <td className="p-2.5 font-semibold text-white">{add.name}</td>
-                              <td className="p-2.5 text-center font-mono">{add.quantity}</td>
-                              <td className="p-2.5 text-right font-mono text-slate-300">{formatUGX(add.price)}</td>
-                              <td className="p-2.5 text-right font-mono font-bold text-amber-300">{formatUGX(add.price * add.quantity)}</td>
+                              <td className="p-2.5 font-semibold text-[#18203B]">{add.name}</td>
+                              <td className="p-2.5 text-center font-mono text-[#566085] tabular-nums">{add.quantity}</td>
+                              <td className="p-2.5 text-right font-mono text-[#566085] tabular-nums">{formatUGX(add.price)}</td>
+                              <td className="p-2.5 text-right font-mono font-bold text-[#2B5C8F] tabular-nums">{formatUGX(add.price * add.quantity)}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -3129,44 +3458,44 @@ export const AdminDashboard: React.FC = () => {
                   </div>
                 )}
 
-                {/* Venue & Logistics */}
-                <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                {/* Venue & Logistics (2-Column Grid) */}
+                <div className="p-3.5 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20 grid grid-cols-1 md:grid-cols-2 gap-3 text-[11px]">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Surface:</span>
-                    <span className="font-semibold text-white capitalize">{selectedBookingDetails.venueType?.replace('_', ' ') || 'Outdoor grass'}</span>
+                    <span className="text-[#566085] block text-[10px]">Surface:</span>
+                    <span className="font-semibold text-[#18203B] capitalize">{selectedBookingDetails.venueType?.replace('_', ' ') || 'Outdoor grass'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Tent Style:</span>
-                    <span className="font-semibold text-white">{selectedBookingDetails.tentSizeNeeded || 'Standard Marquee'}</span>
+                    <span className="text-[#566085] block text-[10px]">Tent Style:</span>
+                    <span className="font-semibold text-[#18203B]">{selectedBookingDetails.tentSizeNeeded || 'Standard Marquee'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Lighting:</span>
-                    <span className="font-semibold text-white">{selectedBookingDetails.lightingStyle || 'Warm Wash'}</span>
+                    <span className="text-[#566085] block text-[10px]">Lighting:</span>
+                    <span className="font-semibold text-[#18203B]">{selectedBookingDetails.lightingStyle || 'Warm Wash'}</span>
                   </div>
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Power Generator:</span>
-                    <span className="font-semibold text-white capitalize">{selectedBookingDetails.powerRequirement?.replace('_', ' ') || 'Included'}</span>
+                    <span className="text-[#566085] block text-[10px]">Power Generator:</span>
+                    <span className="font-semibold text-[#18203B] capitalize">{selectedBookingDetails.powerRequirement?.replace('_', ' ') || 'Included'}</span>
                   </div>
                 </div>
 
                 {selectedBookingDetails.customRequests && (
                   <div>
-                    <span className="text-slate-400 block mb-1 text-[11px] font-bold">Custom Client Special Requests:</span>
-                    <p className="p-3 rounded-xl bg-[#0E1D35] text-slate-200 border border-white/10 leading-relaxed italic">
-                      "{selectedBookingDetails.customRequests}"
+                    <span className="text-[#566085] block mb-1 text-[11px] font-bold">Custom Client Special Requests:</span>
+                    <p className="p-3 rounded-xl bg-[#F4F8FE] text-[#18203B]/85 border border-[#5C6CA8]/15 leading-relaxed italic">
+                      &ldquo;{selectedBookingDetails.customRequests}&rdquo;
                     </p>
                   </div>
                 )}
 
-                <div className="pt-4 border-t border-white/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div>
-                    <span className="text-slate-400 block text-[10px]">Calendar Logistics Status:</span>
-                    <span className={`inline-flex items-center gap-1 font-bold px-2.5 py-0.5 rounded-full text-xs mt-0.5 ${
+                    <span className="text-[#566085] block text-[10px]">Calendar Logistics Status:</span>
+                    <span className={`inline-flex items-center gap-1.5 font-bold text-xs mt-1 ${
                       selectedBookingDetails.status === 'confirmed' 
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                        ? 'text-[#2B5C8F]'
+                        : 'text-[#B55432]'
                     }`}>
-                      <Calendar className="w-3 h-3" />
+                      <Calendar className="w-3.5 h-3.5" />
                       <span>{selectedBookingDetails.status === 'confirmed' ? 'Placed in Public Calendar (Pre-Event Buffer Active)' : 'Pending Confirmation'}</span>
                     </span>
                   </div>
@@ -3189,9 +3518,9 @@ export const AdminDashboard: React.FC = () => {
                           createdAt: selectedBookingDetails.createdAt,
                         });
                       }}
-                      className="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-[#0E1D35] hover:bg-[#152a4a] text-amber-300 border border-amber-400/30 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md cursor-pointer"
+                      className="btn-effect-glass-3d flex-1 sm:flex-none px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Mail className="w-3.5 h-3.5" />
+                      <Mail className="w-3.5 h-3.5 text-[#4E458E]" />
                       <span>Email Receipt</span>
                     </button>
 
@@ -3201,15 +3530,15 @@ export const AdminDashboard: React.FC = () => {
                           updateBookingStatus(selectedBookingDetails.id, 'confirmed');
                           setSelectedBookingDetails({ ...selectedBookingDetails, status: 'confirmed' });
                         }}
-                        className="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md"
+                        className="tactile-pill-btn flex-1 sm:flex-none px-4 py-2.5 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Confirm & Place in Calendar</span>
+                        <span>Confirm &amp; Place in Calendar</span>
                       </button>
                     )}
                     <div className="text-right ml-auto sm:ml-2">
-                      <span className="text-[10px] text-slate-400 block">Estimated Total</span>
-                      <span className="text-lg font-extrabold text-amber-300 font-mono">
+                      <span className="text-[10px] text-[#566085] block">Estimated Total</span>
+                      <span className="text-lg font-extrabold text-[#2B5C8F] font-mono tabular-nums">
                         {formatUGX(selectedBookingDetails.estimatedTotal)}
                       </span>
                     </div>
@@ -3226,38 +3555,38 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================= */}
       <AnimatePresence>
         {isBulkDeleteModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="w-full max-w-lg rounded-3xl border border-red-500/40 bg-[#132644] text-white shadow-2xl p-6 space-y-5"
+              className="w-full max-w-lg rounded-3xl border border-[#B83B28]/30 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 p-6 space-y-5"
             >
-              <div className="flex items-center gap-3 text-red-400">
-                <div className="w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500/30 flex items-center justify-center">
+              <div className="flex items-center gap-3 text-[#18203B]">
+                <div className="w-12 h-12 rounded-2xl bg-[#FDF0EB] border border-[#E89B82]/50 text-[#B83B28] flex items-center justify-center">
                   <AlertTriangle className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-extrabold text-white">Confirm Bulk Deletion</h3>
-                  <p className="text-xs text-slate-300">This action will permanently delete multiple event orders.</p>
+                  <h3 className="text-lg font-extrabold text-[#18203B] font-['Syne']">Confirm Bulk Deletion</h3>
+                  <p className="text-xs text-[#566085]">This action will permanently delete multiple event orders.</p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-2">
-                <p className="text-xs text-slate-200">
-                  You are about to delete <strong className="text-amber-300 font-mono text-sm">{selectedBookingIds.size}</strong> selected booking record{selectedBookingIds.size > 1 ? 's' : ''}:
+              <div className="p-4 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20 space-y-2">
+                <p className="text-xs text-[#566085]">
+                  You are about to delete <strong className="text-[#18203B] font-mono text-sm tabular-nums">{selectedBookingIds.size}</strong> selected booking record{selectedBookingIds.size > 1 ? 's' : ''}:
                 </p>
-                <div className="max-h-40 overflow-y-auto space-y-1 pr-1 divide-y divide-white/5 text-[11px]">
+                <div className="max-h-40 overflow-y-auto space-y-1 pr-1 divide-y divide-[#5C6CA8]/15 text-[11px]">
                   {selectedBookingsList.map((b) => (
-                    <div key={b.id} className="pt-1.5 flex items-center justify-between text-slate-300">
-                      <span className="font-bold text-white truncate max-w-[200px]">{b.clientName}</span>
-                      <span className="font-mono text-blue-300">{b.referenceNumber}</span>
-                      <span className="text-slate-400">{b.eventDate}</span>
+                    <div key={b.id} className="pt-1.5 flex items-center justify-between text-[#566085]">
+                      <span className="font-bold text-[#18203B] truncate max-w-[200px]">{b.clientName}</span>
+                      <span className="font-mono text-[#4E458E] tabular-nums">{b.referenceNumber}</span>
+                      <span className="text-[#566085] tabular-nums">{b.eventDate}</span>
                     </div>
                   ))}
                 </div>
-                <p className="text-[11px] text-red-300/90 pt-2 border-t border-white/10">
-                  ⚠️ Any associated public calendar reservations will also be removed immediately.
+                <p className="text-[11px] text-[#B55432] font-semibold pt-2 border-t border-[#5C6CA8]/15">
+                  Any associated public calendar reservations will also be removed immediately.
                 </p>
               </div>
 
@@ -3265,18 +3594,18 @@ export const AdminDashboard: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsBulkDeleteModalOpen(false)}
-                  className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-semibold text-xs transition-colors"
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-[#566085] hover:text-[#18203B] font-semibold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmBulkDelete}
-                  className="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs shadow-lg transition-all flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>Permanently Delete ({selectedBookingIds.size})</span>
-                </button>
+                <HoldToDeleteButton
+                  variant="danger"
+                  holdDurationMs={1200}
+                  idleLabel={`Hold to Delete (${selectedBookingIds.size})`}
+                  holdingLabel="Deleting"
+                  title="Press and hold to permanently delete all selected bookings"
+                  onConfirmDelete={handleConfirmBulkDelete}
+                />
               </div>
             </motion.div>
           </div>
@@ -3288,57 +3617,57 @@ export const AdminDashboard: React.FC = () => {
       {/* ========================================================= */}
       <AnimatePresence>
         {isBulkEmailModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm">
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 10 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
-              className="w-full max-w-xl rounded-3xl border border-amber-400/40 bg-[#132644] text-white shadow-2xl p-6 space-y-5"
+              className="w-full max-w-xl rounded-3xl border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 p-6 space-y-5"
             >
-              <div className="flex items-center justify-between pb-3 border-b border-white/15">
-                <div className="flex items-center gap-3 text-amber-300">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center">
+              <div className="flex items-center justify-between pb-3 border-b border-[#5C6CA8]/15">
+                <div className="flex items-center gap-3 text-[#4E458E]">
+                  <div className="w-12 h-12 rounded-2xl bg-[#EFEAF9] border border-[#C3B4EE]/50 flex items-center justify-center">
                     <Mail className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-lg font-extrabold text-white">Bulk Payment Reminder Dispatch</h3>
-                    <p className="text-xs text-slate-300">
+                    <h3 className="text-lg font-extrabold text-[#18203B] font-['Syne']">Bulk Payment Reminder Dispatch</h3>
+                    <p className="text-xs text-[#566085]">
                       Send personalized payment reminders to clients with outstanding balances.
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setIsBulkEmailModalOpen(false)}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+                  className="p-1.5 rounded-lg text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC] transition-colors cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               {/* Target Recipients List */}
-              <div className="p-3.5 rounded-2xl bg-[#0E1D35] border border-white/10 space-y-2">
+              <div className="p-3.5 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20 space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-white">
+                  <span className="font-bold text-[#18203B] tabular-nums">
                     Recipients ({selectedBookingsList.length})
                   </span>
-                  <span className="font-mono text-amber-300 font-bold">
+                  <span className="font-mono text-[#4E458E] font-bold tabular-nums">
                     Total Balance: {formatUGX(totalSelectedBalance)}
                   </span>
                 </div>
-                <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1 divide-y divide-white/5 text-[11px]">
+                <div className="max-h-32 overflow-y-auto space-y-1.5 pr-1 divide-y divide-[#5C6CA8]/15 text-[11px]">
                   {selectedBookingsList.map((b) => {
                     const balance = b.balanceDue !== undefined ? b.balanceDue : (b.estimatedTotal || 0) - (b.amountPaid || 0);
                     return (
-                      <div key={b.id} className="pt-1.5 flex items-center justify-between text-slate-300">
+                      <div key={b.id} className="pt-1.5 flex items-center justify-between text-[#566085]">
                         <div>
-                          <span className="font-bold text-white block">{b.clientName}</span>
-                          <span className="text-[10px] text-slate-400">{b.email || 'No email (SMS/Call default)'} • {b.phone}</span>
+                          <span className="font-bold text-[#18203B] block">{b.clientName}</span>
+                          <span className="text-[10px] text-[#566085]">{b.email || 'No email (SMS/Call default)'} · {b.phone}</span>
                         </div>
                         <div className="text-right">
-                          <span className={`font-mono font-bold block ${balance > 0 ? 'text-amber-300' : 'text-emerald-300'}`}>
+                          <span className={`font-mono font-bold block tabular-nums ${balance > 0 ? 'text-[#B55432]' : 'text-[#2B5C8F]'}`}>
                             {balance > 0 ? `Due: ${formatUGX(balance)}` : 'Fully Paid'}
                           </span>
-                          <span className="text-[9px] text-slate-400 font-mono">#{b.referenceNumber}</span>
+                          <span className="text-[9px] text-[#566085] font-mono tabular-nums">#{b.referenceNumber}</span>
                         </div>
                       </div>
                     );
@@ -3348,18 +3677,18 @@ export const AdminDashboard: React.FC = () => {
 
               {/* Email Subject */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-200 block">Email Subject</label>
+                <label className="text-xs font-bold text-[#18203B]/80 block">Email Subject</label>
                 <input
                   type="text"
                   value={bulkEmailSubject}
                   onChange={(e) => setBulkEmailSubject(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-white focus:outline-hidden focus:border-amber-400"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                 />
               </div>
 
               {/* Email Body / Custom Note */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-200 block">
+                <label className="text-xs font-bold text-[#18203B]/80 block">
                   Reminder Message (Included with invoice breakdown)
                 </label>
                 <textarea
@@ -3367,29 +3696,29 @@ export const AdminDashboard: React.FC = () => {
                   value={bulkEmailCustomMessage}
                   onChange={(e) => setBulkEmailCustomMessage(e.target.value)}
                   placeholder="Enter custom reminder note for clients..."
-                  className="w-full p-3 rounded-xl bg-[#0E1D35] border border-white/20 text-xs text-white focus:outline-hidden focus:border-amber-400 leading-relaxed resize-none"
+                  className="w-full p-3 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E] leading-relaxed resize-none"
                 />
               </div>
 
-              <div className="flex items-center justify-between pt-2 border-t border-white/15">
-                <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              <div className="flex items-center justify-between pt-2 border-t border-[#5C6CA8]/15">
+                <div className="text-[11px] text-[#566085] flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#4E458E]" />
                   <span>Dispatches through SBL verified notification gateway</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setIsBulkEmailModalOpen(false)}
-                    className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 font-semibold text-xs transition-colors"
+                    className="btn-effect-magnetic-outline px-4 py-2 text-[#566085] hover:text-[#18203B] font-semibold text-xs cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="button"
                     onClick={handleConfirmBulkSendEmail}
-                    className="px-5 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shadow-md transition-all flex items-center gap-1.5"
+                    className="tactile-pill-btn px-5 py-2.5 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
                   >
-                    <Send className="w-4 h-4 text-slate-950" />
+                    <Send className="w-4 h-4" />
                     <span>Send Reminders to All</span>
                   </button>
                 </div>
@@ -3439,6 +3768,410 @@ export const AdminDashboard: React.FC = () => {
         }}
         onProceedAnyway={handleForceConfirmOverlap}
       />
+
+      {/* ========================================================= */}
+      {/* MODAL: CHANGE ADMIN PASSWORD (Strictly Masked Inputs) */}
+      {/* ========================================================= */}
+      <AnimatePresence>
+        {isChangePasswordModalOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsChangePasswordModalOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 10 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="w-full max-w-md rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl shadow-[#5C6CA8]/20 space-y-5"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-[#FCE4D8] border border-[#F7B89B]/60 text-[#B55432] flex items-center justify-center">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-extrabold text-[#18203B] font-['Syne']">Change Admin Password</h3>
+                    <p className="text-xs text-[#566085]">All password fields stay masked for security</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setIsChangePasswordModalOpen(false)}
+                  className="p-1.5 rounded-full text-[#566085] hover:text-[#18203B] hover:bg-[#EBF3FC] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+                {isMajorAdmin && (
+                  <div>
+                    <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
+                      Target Staff Account
+                    </label>
+                    <select
+                      value={cpTargetUserId}
+                      onChange={(e) => setCpTargetUserId(e.target.value)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs font-semibold text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                    >
+                      {adminUsers.map((u) => (
+                        <option key={u.id} value={u.id} className="bg-[#F9FBFF] text-[#18203B]">
+                          {u.name} ({u.userId}) {u.id === currentAdminUser?.id ? '— Your Account' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
+                    {cpTargetUserId && cpTargetUserId !== currentAdminUser?.id
+                      ? 'Your Current Major Admin Password'
+                      : 'Current Password'}
+                  </label>
+                  <input
+                    type="password"
+                    value={cpCurrentPassword}
+                    onChange={(e) => setCpCurrentPassword(e.target.value)}
+                    placeholder="Enter current password"
+                    autoComplete="current-password"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] font-mono focus:outline-hidden focus:border-[#4E458E]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
+                    New Password
+                  </label>
+                  <input
+                    type="password"
+                    value={cpNewPassword}
+                    onChange={(e) => setCpNewPassword(e.target.value)}
+                    placeholder="Minimum 4 characters"
+                    autoComplete="new-password"
+                    minLength={4}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] font-mono focus:outline-hidden focus:border-[#4E458E]"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#18203B]/80 mb-1">
+                    Confirm New Password
+                  </label>
+                  <input
+                    type="password"
+                    value={cpConfirmPassword}
+                    onChange={(e) => setCpConfirmPassword(e.target.value)}
+                    placeholder="Re-enter new password"
+                    autoComplete="new-password"
+                    minLength={4}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-xs text-[#18203B] font-mono focus:outline-hidden focus:border-[#4E458E]"
+                    required
+                  />
+                </div>
+
+                {cpError && (
+                  <div className="p-3 rounded-xl bg-[#FDF0EB] border border-[#E89B82]/50 text-xs font-semibold text-[#B83B28] flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#B83B28] shrink-0" />
+                    <span>{cpError}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#5C6CA8]/15">
+                  <button
+                    type="button"
+                    onClick={() => setIsChangePasswordModalOpen(false)}
+                    className="btn-effect-magnetic-outline px-4 py-2.5 text-[#566085] hover:text-[#18203B] text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="tactile-pill-btn px-5 py-2.5 font-extrabold text-xs flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>Save New Password</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: ADD EQUIPMENT INVENTORY ITEM */}
+      <AnimatePresence>
+        {isAddInventoryOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsAddInventoryOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl space-y-4 my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-3">
+                <h3 className="text-base font-bold text-[#18203B] font-['Syne']">Add Equipment to Fleet</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsAddInventoryOpen(false)}
+                  className="text-[#566085] hover:text-[#18203B] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleAddInventorySubmit} className="space-y-3 text-xs">
+                <div>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Equipment Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newInvName}
+                    onChange={(e) => setNewInvName(e.target.value)}
+                    placeholder="e.g. 20m x 40m Clear-Span Marquee"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                  />
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Category *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newInvCategory}
+                      onChange={(e) => setNewInvCategory(e.target.value)}
+                      placeholder="e.g. Mega Tents, Audio, LED"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Unit Label</label>
+                    <input
+                      type="text"
+                      value={newInvUnit}
+                      onChange={(e) => setNewInvUnit(e.target.value)}
+                      placeholder="e.g. Complete Rig / Event"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Total Qty</label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={newInvTotal}
+                      onChange={(e) => setNewInvTotal(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Available</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newInvAvailable}
+                      onChange={(e) => setNewInvAvailable(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Rate (UGX)</label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={newInvDailyRate}
+                      onChange={(e) => setNewInvDailyRate(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Technical Specs</label>
+                  <textarea
+                    rows={2}
+                    value={newInvSpecs}
+                    onChange={(e) => setNewInvSpecs(e.target.value)}
+                    placeholder="Dimensions, power rating, rigging accessories..."
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] resize-none focus:outline-hidden focus:border-[#4E458E]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Photo URL (Optional)</label>
+                  <input
+                    type="url"
+                    value={newInvImage}
+                    onChange={(e) => setNewInvImage(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] font-mono focus:outline-hidden focus:border-[#4E458E]"
+                  />
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#18203B]">
+                  <input
+                    type="checkbox"
+                    checked={newInvB2bEligible}
+                    onChange={(e) => setNewInvB2bEligible(e.target.checked)}
+                    className="accent-[#4E458E]"
+                  />
+                  <span>Available for B2B Dry-Hire</span>
+                </label>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddInventoryOpen(false)}
+                    className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="tactile-pill-btn flex-1 py-2.5 font-bold cursor-pointer">
+                    Save Equipment
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL: ADD CLIENT REVIEW */}
+      <AnimatePresence>
+        {isAddTestimonialOpen && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-sm overflow-y-auto"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setIsAddTestimonialOpen(false);
+            }}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="max-w-md w-full rounded-3xl p-6 sm:p-8 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-2xl space-y-4 my-auto"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between border-b border-[#5C6CA8]/15 pb-3">
+                <h3 className="text-base font-bold text-[#18203B] font-['Syne']">Add Published Client Review</h3>
+                <button
+                  type="button"
+                  onClick={() => setIsAddTestimonialOpen(false)}
+                  className="text-[#566085] hover:text-[#18203B] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleAddTestimonialSubmit} className="space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Client Name *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newRevAuthor}
+                      onChange={(e) => setNewRevAuthor(e.target.value)}
+                      placeholder="e.g. Sarah Nakato"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Role / Title</label>
+                    <input
+                      type="text"
+                      value={newRevRole}
+                      onChange={(e) => setNewRevRole(e.target.value)}
+                      placeholder="e.g. Bride / Event Coordinator"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B]"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Event / Company</label>
+                    <input
+                      type="text"
+                      value={newRevEvent}
+                      onChange={(e) => setNewRevEvent(e.target.value)}
+                      placeholder="e.g. Masaka Royal Kwanjula"
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[#18203B]/80 font-semibold mb-1">Event Category</label>
+                    <select
+                      value={newRevType}
+                      onChange={(e) => setNewRevType(e.target.value as EventType)}
+                      className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B]"
+                    >
+                      <option value="wedding">Wedding / Kwanjula</option>
+                      <option value="corporate">Corporate Gala</option>
+                      <option value="concert_festival">Concert / Festival</option>
+                      <option value="tent_lending_b2b">B2B Equipment Hire</option>
+                      <option value="private">Private Celebration</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Rating</label>
+                  <div className="flex items-center gap-1.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <button
+                        type="button"
+                        key={s}
+                        onClick={() => setNewRevRating(s)}
+                        className="p-1 cursor-pointer"
+                      >
+                        <Star className={`w-5 h-5 ${s <= newRevRating ? 'fill-[#E27B58] text-[#E27B58]' : 'text-[#5C6CA8]/25'}`} />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[#18203B]/80 font-semibold mb-1">Review Quote *</label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={newRevContent}
+                    onChange={(e) => setNewRevContent(e.target.value)}
+                    placeholder="Client feedback quote..."
+                    className="w-full px-3 py-2 rounded-xl bg-[#F4F8FE] border border-[#5C6CA8]/20 text-[#18203B] resize-none"
+                  />
+                </div>
+                <label className="flex items-center gap-2 cursor-pointer font-semibold text-[#18203B]">
+                  <input
+                    type="checkbox"
+                    checked={newRevFeatured}
+                    onChange={(e) => setNewRevFeatured(e.target.checked)}
+                    className="accent-[#4E458E]"
+                  />
+                  <span>Feature on Home Page</span>
+                </label>
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddTestimonialOpen(false)}
+                    className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button type="submit" className="tactile-pill-btn flex-1 py-2.5 font-bold cursor-pointer">
+                    Publish Review
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
     </div>
   );

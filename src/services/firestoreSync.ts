@@ -1,6 +1,7 @@
 import { 
   collection, 
   doc, 
+  getDoc,
   setDoc, 
   deleteDoc, 
   updateDoc, 
@@ -8,6 +9,8 @@ import {
   getDocs,
   writeBatch
 } from 'firebase/firestore';
+import { LEGACY_DEMO_DOC_IDS, INITIAL_ADMIN_USERS } from '../data/mockData';
+import { APP_ENV } from '../config/env';
 import { db, auth } from '../lib/firebase';
 import { 
   CalendarEvent, 
@@ -21,7 +24,8 @@ import {
   SiteAnnouncement,
   ActivityLog,
   VideoReel,
-  TikTokSectionConfig
+  TikTokSectionConfig,
+  AdminUser
 } from '../types';
 
 export const COLLECTIONS = {
@@ -100,124 +104,158 @@ export const cleanData = <T extends any>(data: T): T => {
   return data;
 };
 
+export interface SnapshotMeta {
+  hasPendingWrites: boolean;
+  fromCache: boolean;
+}
+
 // --- Live Real-Time Listeners ---
 
-export const subscribeToCalendarEvents = (callback: (events: CalendarEvent[]) => void) => {
+export const subscribeToCalendarEvents = (callback: (events: CalendarEvent[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.CALENDAR_EVENTS);
   return onSnapshot(colRef, (snapshot) => {
     const events: CalendarEvent[] = [];
-    snapshot.forEach((doc) => {
-      events.push({ id: doc.id, ...(doc.data() as Omit<CalendarEvent, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      events.push({ id: docSnap.id, ...(docSnap.data() as Omit<CalendarEvent, 'id'>) });
     });
-    callback(events);
+    callback(events, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Calendar events sync listener notice:', err.message);
   });
 };
 
-export const subscribeToBookings = (callback: (bookings: Booking[]) => void) => {
+export const subscribeToBookings = (callback: (bookings: Booking[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.BOOKINGS);
   return onSnapshot(colRef, (snapshot) => {
     const bookings: Booking[] = [];
-    snapshot.forEach((doc) => {
-      bookings.push({ id: doc.id, ...(doc.data() as Omit<Booking, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      bookings.push({ id: docSnap.id, ...(docSnap.data() as Omit<Booking, 'id'>) });
     });
-    callback(bookings);
+    callback(bookings, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Bookings sync listener notice:', err.message);
   });
 };
 
-export const subscribeToServices = (callback: (services: Service[]) => void) => {
+export const subscribeToServices = (callback: (services: Service[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.SERVICES);
   return onSnapshot(colRef, (snapshot) => {
     const services: Service[] = [];
-    snapshot.forEach((doc) => {
-      services.push({ id: doc.id, ...(doc.data() as Omit<Service, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      services.push({ id: docSnap.id, ...(docSnap.data() as Omit<Service, 'id'>) });
     });
-    callback(services);
+    callback(services, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Services sync listener notice:', err.message);
   });
 };
 
-export const subscribeToGallery = (callback: (items: GalleryItem[]) => void) => {
+export const subscribeToGallery = (callback: (items: GalleryItem[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.GALLERY);
   return onSnapshot(colRef, (snapshot) => {
     const items: GalleryItem[] = [];
-    snapshot.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<GalleryItem, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      items.push({ id: docSnap.id, ...(docSnap.data() as Omit<GalleryItem, 'id'>) });
     });
-    callback(items);
+    callback(items, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Gallery sync listener notice:', err.message);
   });
 };
 
-export const subscribeToCategories = (callback: (categories: EventCategoryItem[]) => void) => {
+export const subscribeToCategories = (callback: (categories: EventCategoryItem[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.CATEGORIES);
   return onSnapshot(colRef, (snapshot) => {
     const items: EventCategoryItem[] = [];
-    snapshot.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<EventCategoryItem, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      items.push({ id: docSnap.id, ...(docSnap.data() as Omit<EventCategoryItem, 'id'>) });
     });
-    callback(items);
+    callback(items, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Categories sync listener notice:', err.message);
   });
 };
 
-export const subscribeToCallbacks = (callback: (callbacks: CallbackRequest[]) => void) => {
+export const subscribeToCallbacks = (callback: (callbacks: CallbackRequest[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.CALLBACKS);
   return onSnapshot(colRef, (snapshot) => {
     const items: CallbackRequest[] = [];
-    snapshot.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<CallbackRequest, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      items.push({ id: docSnap.id, ...(docSnap.data() as Omit<CallbackRequest, 'id'>) });
     });
-    callback(items);
+    callback(items, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Callbacks sync listener notice:', err.message);
   });
 };
 
-export const subscribeToTestimonials = (callback: (testimonials: Testimonial[]) => void) => {
+export const subscribeToTestimonials = (callback: (testimonials: Testimonial[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.TESTIMONIALS);
   return onSnapshot(colRef, (snapshot) => {
     const items: Testimonial[] = [];
-    snapshot.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<Testimonial, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      items.push({ id: docSnap.id, ...(docSnap.data() as Omit<Testimonial, 'id'>) });
     });
-    callback(items);
+    callback(items, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Testimonials sync listener notice:', err.message);
   });
 };
 
-export const subscribeToInventory = (callback: (inventory: InventoryItem[]) => void) => {
+export const subscribeToInventory = (callback: (inventory: InventoryItem[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.INVENTORY);
   return onSnapshot(colRef, (snapshot) => {
     const items: InventoryItem[] = [];
-    snapshot.forEach((doc) => {
-      items.push({ id: doc.id, ...(doc.data() as Omit<InventoryItem, 'id'>) });
+    snapshot.forEach((docSnap) => {
+      items.push({ id: docSnap.id, ...(docSnap.data() as Omit<InventoryItem, 'id'>) });
     });
-    callback(items);
+    callback(items, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Inventory sync listener notice:', err.message);
   });
 };
 
-export const subscribeToSiteSettings = (callback: (settings: { bufferDaysBefore?: number; bufferDaysAfter?: number; announcement?: SiteAnnouncement }) => void) => {
+export const subscribeToSiteSettings = (
+  callback: (settings: { bufferDaysBefore?: number; bufferDaysAfter?: number; announcement?: SiteAnnouncement }, meta: SnapshotMeta) => void
+) => {
   const docRef = doc(db, COLLECTIONS.SETTINGS, 'global_config');
   return onSnapshot(docRef, (snapshot) => {
     if (snapshot.exists()) {
-      callback(snapshot.data() as any);
+      callback(snapshot.data() as any, {
+        hasPendingWrites: snapshot.metadata.hasPendingWrites,
+        fromCache: snapshot.metadata.fromCache,
+      });
     }
   }, (err) => {
     console.warn('[Firestore] Site settings sync listener notice:', err.message);
   });
 };
 
-export const subscribeToActivityLogs = (callback: (logs: ActivityLog[]) => void) => {
+export const subscribeToActivityLogs = (callback: (logs: ActivityLog[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.ACTIVITY_LOGS);
   return onSnapshot(colRef, (snapshot) => {
     const logs: ActivityLog[] = [];
@@ -226,30 +264,39 @@ export const subscribeToActivityLogs = (callback: (logs: ActivityLog[]) => void)
     });
     // Sort descending by timestamp (newest first)
     logs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
-    callback(logs);
+    callback(logs, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Activity logs sync listener notice:', err.message);
   });
 };
 
-export const subscribeToVideoReels = (callback: (reels: VideoReel[]) => void) => {
+export const subscribeToVideoReels = (callback: (reels: VideoReel[], meta: SnapshotMeta) => void) => {
   const colRef = collection(db, COLLECTIONS.VIDEO_REELS);
   return onSnapshot(colRef, (snapshot) => {
     const reels: VideoReel[] = [];
     snapshot.forEach((docSnap) => {
       reels.push({ id: docSnap.id, ...(docSnap.data() as Omit<VideoReel, 'id'>) });
     });
-    callback(reels);
+    callback(reels, {
+      hasPendingWrites: snapshot.metadata.hasPendingWrites,
+      fromCache: snapshot.metadata.fromCache,
+    });
   }, (err) => {
     console.warn('[Firestore] Video reels sync listener notice:', err.message);
   });
 };
 
-export const subscribeToTikTokConfig = (callback: (config: TikTokSectionConfig) => void) => {
+export const subscribeToTikTokConfig = (callback: (config: TikTokSectionConfig, meta: SnapshotMeta) => void) => {
   const docRef = doc(db, COLLECTIONS.SETTINGS, 'tiktok_section');
   return onSnapshot(docRef, (snapshot) => {
     if (snapshot.exists()) {
-      callback(snapshot.data() as TikTokSectionConfig);
+      callback(snapshot.data() as TikTokSectionConfig, {
+        hasPendingWrites: snapshot.metadata.hasPendingWrites,
+        fromCache: snapshot.metadata.fromCache,
+      });
     }
   }, (err) => {
     console.warn('[Firestore] TikTok config sync listener notice:', err.message);
@@ -262,9 +309,9 @@ export const subscribeToTikTokConfig = (callback: (config: TikTokSectionConfig) 
 export const saveCalendarEventToFirestore = async (event: CalendarEvent) => {
   try {
     const docRef = doc(db, COLLECTIONS.CALENDAR_EVENTS, event.id);
-    await setDoc(docRef, cleanData(event), { merge: true });
+    await setDoc(docRef, cleanData(event));
   } catch (err) {
-    console.error('Error saving calendar event to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.CALENDAR_EVENTS}/${event.id}`);
   }
 };
 
@@ -273,7 +320,7 @@ export const deleteCalendarEventFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.CALENDAR_EVENTS, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting calendar event from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CALENDAR_EVENTS}/${id}`);
   }
 };
 
@@ -281,9 +328,9 @@ export const deleteCalendarEventFromFirestore = async (id: string) => {
 export const saveBookingToFirestore = async (booking: Booking) => {
   try {
     const docRef = doc(db, COLLECTIONS.BOOKINGS, booking.id);
-    await setDoc(docRef, cleanData(booking), { merge: true });
+    await setDoc(docRef, cleanData(booking));
   } catch (err) {
-    console.error('Error saving booking to Firestore:', err);
+    handleFirestoreError(err, OperationType.CREATE, `${COLLECTIONS.BOOKINGS}/${booking.id}`);
   }
 };
 
@@ -292,7 +339,7 @@ export const updateBookingInFirestore = async (id: string, updates: Partial<Book
     const docRef = doc(db, COLLECTIONS.BOOKINGS, id);
     await updateDoc(docRef, cleanData(updates));
   } catch (err) {
-    console.error('Error updating booking in Firestore:', err);
+    handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.BOOKINGS}/${id}`);
   }
 };
 
@@ -301,7 +348,7 @@ export const deleteBookingFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.BOOKINGS, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting booking from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.BOOKINGS}/${id}`);
   }
 };
 
@@ -311,13 +358,12 @@ export const bulkDeleteBookingsFromFirestore = async (ids: string[]) => {
     ids.forEach((id) => {
       const docRef = doc(db, COLLECTIONS.BOOKINGS, id);
       batch.delete(docRef);
-      // Also delete corresponding calendar event if any
       const calDocRef = doc(db, COLLECTIONS.CALENDAR_EVENTS, `cal-evt-${id}`);
       batch.delete(calDocRef);
     });
     await batch.commit();
   } catch (err) {
-    console.error('Error in bulk deleting bookings from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, COLLECTIONS.BOOKINGS);
   }
 };
 
@@ -325,10 +371,10 @@ export const bulkDeleteBookingsFromFirestore = async (ids: string[]) => {
 export const saveServiceToFirestore = async (service: Service): Promise<boolean> => {
   try {
     const docRef = doc(db, COLLECTIONS.SERVICES, service.id);
-    await setDoc(docRef, cleanData(service), { merge: true });
+    await setDoc(docRef, cleanData(service));
     return true;
   } catch (err) {
-    console.error('[Firestore] Error saving service to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.SERVICES}/${service.id}`);
     throw err;
   }
 };
@@ -339,7 +385,7 @@ export const deleteServiceFromFirestore = async (id: string): Promise<boolean> =
     await deleteDoc(docRef);
     return true;
   } catch (err) {
-    console.error('[Firestore] Error deleting service from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.SERVICES}/${id}`);
     throw err;
   }
 };
@@ -348,10 +394,10 @@ export const deleteServiceFromFirestore = async (id: string): Promise<boolean> =
 export const saveGalleryItemToFirestore = async (item: GalleryItem): Promise<boolean> => {
   try {
     const docRef = doc(db, COLLECTIONS.GALLERY, item.id);
-    await setDoc(docRef, cleanData(item), { merge: true });
+    await setDoc(docRef, cleanData(item));
     return true;
   } catch (err) {
-    console.error('[Firestore] Error saving gallery item to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.GALLERY}/${item.id}`);
     throw err;
   }
 };
@@ -362,7 +408,7 @@ export const deleteGalleryItemFromFirestore = async (id: string): Promise<boolea
     await deleteDoc(docRef);
     return true;
   } catch (err) {
-    console.error('[Firestore] Error deleting gallery item from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.GALLERY}/${id}`);
     throw err;
   }
 };
@@ -371,9 +417,9 @@ export const deleteGalleryItemFromFirestore = async (id: string): Promise<boolea
 export const saveEventCategoryToFirestore = async (category: EventCategoryItem) => {
   try {
     const docRef = doc(db, COLLECTIONS.CATEGORIES, category.id);
-    await setDoc(docRef, cleanData(category), { merge: true });
+    await setDoc(docRef, cleanData(category));
   } catch (err) {
-    console.error('Error saving event category to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.CATEGORIES}/${category.id}`);
   }
 };
 
@@ -382,7 +428,7 @@ export const deleteEventCategoryFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.CATEGORIES, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting event category from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CATEGORIES}/${id}`);
   }
 };
 
@@ -390,9 +436,9 @@ export const deleteEventCategoryFromFirestore = async (id: string) => {
 export const saveCallbackRequestToFirestore = async (req: CallbackRequest) => {
   try {
     const docRef = doc(db, COLLECTIONS.CALLBACKS, req.id);
-    await setDoc(docRef, cleanData(req), { merge: true });
+    await setDoc(docRef, cleanData(req));
   } catch (err) {
-    console.error('Error saving callback to Firestore:', err);
+    handleFirestoreError(err, OperationType.CREATE, `${COLLECTIONS.CALLBACKS}/${req.id}`);
   }
 };
 
@@ -401,7 +447,7 @@ export const updateCallbackRequestInFirestore = async (id: string, updates: Part
     const docRef = doc(db, COLLECTIONS.CALLBACKS, id);
     await updateDoc(docRef, cleanData(updates));
   } catch (err) {
-    console.error('Error updating callback in Firestore:', err);
+    handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.CALLBACKS}/${id}`);
   }
 };
 
@@ -410,7 +456,7 @@ export const deleteCallbackRequestFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.CALLBACKS, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting callback from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CALLBACKS}/${id}`);
   }
 };
 
@@ -418,9 +464,9 @@ export const deleteCallbackRequestFromFirestore = async (id: string) => {
 export const saveTestimonialToFirestore = async (testimonial: Testimonial) => {
   try {
     const docRef = doc(db, COLLECTIONS.TESTIMONIALS, testimonial.id);
-    await setDoc(docRef, cleanData(testimonial), { merge: true });
+    await setDoc(docRef, cleanData(testimonial));
   } catch (err) {
-    console.error('Error saving testimonial to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.TESTIMONIALS}/${testimonial.id}`);
   }
 };
 
@@ -429,7 +475,7 @@ export const deleteTestimonialFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.TESTIMONIALS, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting testimonial from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.TESTIMONIALS}/${id}`);
   }
 };
 
@@ -437,9 +483,9 @@ export const deleteTestimonialFromFirestore = async (id: string) => {
 export const saveInventoryItemToFirestore = async (item: InventoryItem) => {
   try {
     const docRef = doc(db, COLLECTIONS.INVENTORY, item.id);
-    await setDoc(docRef, cleanData(item), { merge: true });
+    await setDoc(docRef, cleanData(item));
   } catch (err) {
-    console.error('Error saving inventory item to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.INVENTORY}/${item.id}`);
   }
 };
 
@@ -448,7 +494,7 @@ export const deleteInventoryItemFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.INVENTORY, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting inventory item from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.INVENTORY}/${id}`);
   }
 };
 
@@ -458,7 +504,7 @@ export const saveSiteSettingsToFirestore = async (settings: { bufferDaysBefore?:
     const docRef = doc(db, COLLECTIONS.SETTINGS, 'global_config');
     await setDoc(docRef, cleanData(settings), { merge: true });
   } catch (err) {
-    console.error('Error saving site settings to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.SETTINGS}/global_config`);
   }
 };
 
@@ -472,10 +518,10 @@ export const saveActivityLogToFirestore = async (log: Omit<ActivityLog, 'id'> & 
       id: logId,
       createdAt: log.createdAt || new Date().toISOString()
     });
-    await setDoc(docRef, payload, { merge: true });
+    await setDoc(docRef, payload);
     return logId;
   } catch (err) {
-    console.error('Error saving activity log to Firestore:', err);
+    handleFirestoreError(err, OperationType.CREATE, COLLECTIONS.ACTIVITY_LOGS);
     return null;
   }
 };
@@ -485,7 +531,7 @@ export const deleteActivityLogFromFirestore = async (id: string) => {
     const docRef = doc(db, COLLECTIONS.ACTIVITY_LOGS, id);
     await deleteDoc(docRef);
   } catch (err) {
-    console.error('Error deleting activity log from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.ACTIVITY_LOGS}/${id}`);
   }
 };
 
@@ -498,7 +544,7 @@ export const clearAllActivityLogsFromFirestore = async (logIds: string[]) => {
     });
     await batch.commit();
   } catch (err) {
-    console.error('Error clearing activity logs from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, COLLECTIONS.ACTIVITY_LOGS);
   }
 };
 
@@ -506,10 +552,10 @@ export const clearAllActivityLogsFromFirestore = async (logIds: string[]) => {
 export const saveVideoReelToFirestore = async (reel: VideoReel): Promise<boolean> => {
   try {
     const docRef = doc(db, COLLECTIONS.VIDEO_REELS, reel.id);
-    await setDoc(docRef, cleanData(reel), { merge: true });
+    await setDoc(docRef, cleanData(reel));
     return true;
   } catch (err) {
-    console.error('[Firestore] Error saving video reel to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.VIDEO_REELS}/${reel.id}`);
     throw err;
   }
 };
@@ -520,7 +566,7 @@ export const deleteVideoReelFromFirestore = async (id: string): Promise<boolean>
     await deleteDoc(docRef);
     return true;
   } catch (err) {
-    console.error('[Firestore] Error deleting video reel from Firestore:', err);
+    handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.VIDEO_REELS}/${id}`);
     throw err;
   }
 };
@@ -528,119 +574,176 @@ export const deleteVideoReelFromFirestore = async (id: string): Promise<boolean>
 export const saveTikTokConfigToFirestore = async (config: TikTokSectionConfig): Promise<boolean> => {
   try {
     const docRef = doc(db, COLLECTIONS.SETTINGS, 'tiktok_section');
-    await setDoc(docRef, cleanData(config), { merge: true });
+    await setDoc(docRef, cleanData(config));
     return true;
   } catch (err) {
-    console.error('[Firestore] Error saving TikTok section config to Firestore:', err);
+    handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.SETTINGS}/tiktok_section`);
     throw err;
   }
 };
 
-// --- Initial Database Seed Helper ---
-// Seeds initial data if Firestore collections are empty, ensuring all data is persisted in the cloud
-export const seedInitialDataIfEmpty = async (
-  initialData: {
-    calendarEvents: CalendarEvent[];
-    bookings: Booking[];
-    services: Service[];
-    galleryItems: GalleryItem[];
-    eventCategories: EventCategoryItem[];
-    testimonials: Testimonial[];
-    inventory: InventoryItem[];
-    callbackRequests: CallbackRequest[];
-    announcement: SiteAnnouncement;
-    bufferDaysBefore: number;
-    bufferDaysAfter: number;
-    activityLogs?: ActivityLog[];
-  }
-) => {
-  try {
-    // 1. Services Check & Seed
-    const srvSnapshot = await getDocs(collection(db, COLLECTIONS.SERVICES));
-    if (srvSnapshot.empty && initialData.services?.length > 0) {
-      console.log('[Firestore] Bootstrapping services collection to Cloud Firestore...');
-      const srvBatch = writeBatch(db);
-      initialData.services.forEach((srv) => {
-        srvBatch.set(doc(db, COLLECTIONS.SERVICES, srv.id), cleanData(srv));
-      });
-      await srvBatch.commit();
-    }
-
-    // 2. Gallery Check & Seed
-    const galSnapshot = await getDocs(collection(db, COLLECTIONS.GALLERY));
-    if (galSnapshot.empty && initialData.galleryItems?.length > 0) {
-      console.log('[Firestore] Bootstrapping gallery collection to Cloud Firestore...');
-      const galBatch = writeBatch(db);
-      initialData.galleryItems.forEach((gal) => {
-        galBatch.set(doc(db, COLLECTIONS.GALLERY, gal.id), cleanData(gal));
-      });
-      await galBatch.commit();
-    }
-
-    // 3. Categories Check & Seed
-    const catSnapshot = await getDocs(collection(db, COLLECTIONS.CATEGORIES));
-    if (catSnapshot.empty && initialData.eventCategories?.length > 0) {
-      console.log('[Firestore] Bootstrapping event categories to Cloud Firestore...');
-      const catBatch = writeBatch(db);
-      initialData.eventCategories.forEach((cat) => {
-        catBatch.set(doc(db, COLLECTIONS.CATEGORIES, cat.id), cleanData(cat));
-      });
-      await catBatch.commit();
-    }
-
-    // 4. Inventory Check & Seed
-    const invSnapshot = await getDocs(collection(db, COLLECTIONS.INVENTORY));
-    if (invSnapshot.empty && initialData.inventory?.length > 0) {
-      console.log('[Firestore] Bootstrapping inventory to Cloud Firestore...');
-      const invBatch = writeBatch(db);
-      initialData.inventory.forEach((inv) => {
-        invBatch.set(doc(db, COLLECTIONS.INVENTORY, inv.id), cleanData(inv));
-      });
-      await invBatch.commit();
-    }
-
-    // 5. Testimonials Check & Seed
-    const testSnapshot = await getDocs(collection(db, COLLECTIONS.TESTIMONIALS));
-    if (testSnapshot.empty && initialData.testimonials?.length > 0) {
-      const testBatch = writeBatch(db);
-      initialData.testimonials.forEach((test) => {
-        testBatch.set(doc(db, COLLECTIONS.TESTIMONIALS, test.id), cleanData(test));
-      });
-      await testBatch.commit();
-    }
-
-    // 6. Calendar Events Check & Seed
-    const calSnapshot = await getDocs(collection(db, COLLECTIONS.CALENDAR_EVENTS));
-    if (calSnapshot.empty && initialData.calendarEvents?.length > 0) {
-      const calBatch = writeBatch(db);
-      initialData.calendarEvents.forEach((evt) => {
-        calBatch.set(doc(db, COLLECTIONS.CALENDAR_EVENTS, evt.id), cleanData(evt));
-      });
-      await calBatch.commit();
-    }
-
-    // 7. Site Settings Check & Seed
-    const settingsSnap = await getDocs(collection(db, COLLECTIONS.SETTINGS));
-    if (settingsSnap.empty) {
-      const settingsRef = doc(db, COLLECTIONS.SETTINGS, 'global_config');
-      await setDoc(settingsRef, cleanData({
-        bufferDaysBefore: initialData.bufferDaysBefore,
-        bufferDaysAfter: initialData.bufferDaysAfter,
-        announcement: initialData.announcement
-      }));
-    }
-
-    // 8. Activity Logs Check & Seed
-    if (initialData.activityLogs && initialData.activityLogs.length > 0) {
-      const logsSnapshot = await getDocs(collection(db, COLLECTIONS.ACTIVITY_LOGS));
-      if (logsSnapshot.empty) {
-        const logBatch = writeBatch(db);
-        initialData.activityLogs.forEach((log) => {
-          logBatch.set(doc(db, COLLECTIONS.ACTIVITY_LOGS, log.id), cleanData(log));
-        });
-        await logBatch.commit();
+// 12. Admin Credentials (Hashed Only) Sync
+export const subscribeToAdminCredentials = (callback: (users: AdminUser[]) => void) => {
+  const docRef = doc(db, COLLECTIONS.SETTINGS, 'admin_credentials');
+  return onSnapshot(docRef, (snapshot) => {
+    if (snapshot.exists()) {
+      const data = snapshot.data() as { users?: AdminUser[] };
+      if (Array.isArray(data?.users) && data.users.length > 0) {
+        callback(data.users);
       }
     }
+  }, (err) => {
+    console.warn('[Firestore] Admin credentials sync listener notice:', err.message);
+  });
+};
+
+export const saveAdminCredentialsToFirestore = async (users: AdminUser[]): Promise<boolean> => {
+  try {
+    const docRef = doc(db, COLLECTIONS.SETTINGS, 'admin_credentials');
+    await setDoc(docRef, cleanData({
+      users,
+      updatedAt: new Date().toISOString()
+    }), { merge: true });
+    return true;
+  } catch (err) {
+    console.error('[Firestore] Error saving admin credentials to Firestore:', err);
+    return false;
+  }
+};
+
+// --- One-Time Legacy Demo Cleanup + Owner Credential Bootstrap ---
+export const runOneTimeLegacyCleanup = async (): Promise<boolean> => {
+  try {
+    const markerRef = doc(db, COLLECTIONS.SETTINGS, 'clean_slate_v1');
+    const markerSnap = await getDoc(markerRef);
+    if (markerSnap.exists()) {
+      return false;
+    }
+
+    const batch = writeBatch(db);
+
+    LEGACY_DEMO_DOC_IDS.services.forEach((id) => batch.delete(doc(db, COLLECTIONS.SERVICES, id)));
+    LEGACY_DEMO_DOC_IDS.gallery_items.forEach((id) => batch.delete(doc(db, COLLECTIONS.GALLERY, id)));
+    LEGACY_DEMO_DOC_IDS.video_reels.forEach((id) => batch.delete(doc(db, COLLECTIONS.VIDEO_REELS, id)));
+    LEGACY_DEMO_DOC_IDS.calendar_events.forEach((id) => batch.delete(doc(db, COLLECTIONS.CALENDAR_EVENTS, id)));
+    LEGACY_DEMO_DOC_IDS.event_categories.forEach((id) => batch.delete(doc(db, COLLECTIONS.CATEGORIES, id)));
+    LEGACY_DEMO_DOC_IDS.testimonials.forEach((id) => batch.delete(doc(db, COLLECTIONS.TESTIMONIALS, id)));
+    LEGACY_DEMO_DOC_IDS.inventory.forEach((id) => batch.delete(doc(db, COLLECTIONS.INVENTORY, id)));
+    LEGACY_DEMO_DOC_IDS.bookings.forEach((id) => {
+      batch.delete(doc(db, COLLECTIONS.BOOKINGS, id));
+      batch.delete(doc(db, COLLECTIONS.CALENDAR_EVENTS, `cal-evt-${id}`));
+    });
+    LEGACY_DEMO_DOC_IDS.callback_requests.forEach((id) => batch.delete(doc(db, COLLECTIONS.CALLBACKS, id)));
+    LEGACY_DEMO_DOC_IDS.activity_logs.forEach((id) => batch.delete(doc(db, COLLECTIONS.ACTIVITY_LOGS, id)));
+
+    // Clean legacy sub-admins and old placeholder email from admin_credentials while preserving Major Admin password
+    const credsRef = doc(db, COLLECTIONS.SETTINGS, 'admin_credentials');
+    const credsSnap = await getDoc(credsRef);
+    if (credsSnap.exists()) {
+      const data = credsSnap.data() as { users?: AdminUser[] };
+      const existingUsers = Array.isArray(data?.users) ? data.users : [];
+      const legacySubSet = new Set<string>(LEGACY_DEMO_DOC_IDS.subAdminIds);
+      const cleanedUsers = existingUsers
+        .filter((u) => !legacySubSet.has(u.id))
+        .map((u) => ({
+          ...u,
+          email: u.email === 'najibshafiq@sblevents.com' ? APP_ENV.contactEmail : u.email,
+          name: u.id === 'admin-major-1000' && u.name.includes('SBL General Director') ? 'Major Admin' : u.name,
+        }));
+      batch.set(
+        credsRef,
+        cleanData({
+          users: cleanedUsers.length > 0 ? cleanedUsers : INITIAL_ADMIN_USERS,
+          updatedAt: new Date().toISOString(),
+        }),
+        { merge: true }
+      );
+    } else {
+      batch.set(
+        credsRef,
+        cleanData({
+          users: INITIAL_ADMIN_USERS,
+          updatedAt: new Date().toISOString(),
+        })
+      );
+    }
+
+    // Ensure global announcement starts disabled until admin configures it
+    batch.set(
+      doc(db, COLLECTIONS.SETTINGS, 'global_config'),
+      cleanData({
+        bufferDaysBefore: 2,
+        bufferDaysAfter: 0,
+        announcement: {
+          enabled: false,
+          badge: 'SBL EVENTS',
+          message: '',
+          actionText: 'Get Quote',
+          actionType: 'booking',
+          urgent: false,
+        },
+      }),
+      { merge: true }
+    );
+
+    batch.set(markerRef, {
+      cleanedAt: new Date().toISOString(),
+      version: 1,
+    });
+
+    await batch.commit();
+    return true;
+  } catch (err) {
+    console.warn('[Firestore] Legacy cleanup notice:', err);
+    return false;
+  }
+};
+
+export const wipeAllWorkspaceDataFromFirestore = async (): Promise<void> => {
+  const collectionNames = [
+    COLLECTIONS.SERVICES,
+    COLLECTIONS.GALLERY,
+    COLLECTIONS.VIDEO_REELS,
+    COLLECTIONS.CALENDAR_EVENTS,
+    COLLECTIONS.CATEGORIES,
+    COLLECTIONS.TESTIMONIALS,
+    COLLECTIONS.INVENTORY,
+    COLLECTIONS.BOOKINGS,
+    COLLECTIONS.CALLBACKS,
+    COLLECTIONS.ACTIVITY_LOGS,
+  ];
+
+  const batch = writeBatch(db);
+  for (const colName of collectionNames) {
+    const snap = await getDocs(collection(db, colName));
+    snap.forEach((docSnap) => {
+      batch.delete(docSnap.ref);
+    });
+  }
+
+  batch.set(
+    doc(db, COLLECTIONS.SETTINGS, 'global_config'),
+    cleanData({
+      bufferDaysBefore: 2,
+      bufferDaysAfter: 0,
+      announcement: {
+        enabled: false,
+        badge: 'SBL EVENTS',
+        message: '',
+        actionText: 'Get Quote',
+        actionType: 'booking',
+        urgent: false,
+      },
+    })
+  );
+
+  await batch.commit();
+};
+
+// Minimal bootstrap: never writes demo items; only runs one-time legacy cleanup & ensures Major Admin credential doc exists
+export const seedInitialDataIfEmpty = async (_initialData?: any) => {
+  try {
+    await runOneTimeLegacyCleanup();
   } catch (err) {
     console.warn('[Firestore] Note on bootstrapping:', err);
   }

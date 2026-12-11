@@ -15,7 +15,6 @@ import {
 
 export const STORAGE_KEYS = {
   SERVICES: 'sbl_events_services_v3',
-  THEME: 'sbl_events_theme_v4',
   BOOKINGS: 'sbl_events_bookings_v2',
   CALENDAR: 'sbl_events_calendar_v2',
   TESTIMONIALS: 'sbl_events_testimonials_v2',
@@ -346,7 +345,7 @@ export const saveTikTokConfigToStore = async (config: TikTokSectionConfig): Prom
   setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, config);
 };
 
-// --- Initial Data Seeding Helper ---
+// --- Minimal Settings Initialization (Zero demo/mock data seeding) ---
 export const seedInitialDataIfEmpty = (
   initialData: {
     calendarEvents: CalendarEvent[];
@@ -364,30 +363,6 @@ export const seedInitialDataIfEmpty = (
   }
 ): void => {
   try {
-    if (!localStorage.getItem(STORAGE_KEYS.BOOKINGS)) {
-      setLocalItem(STORAGE_KEYS.BOOKINGS, initialData.bookings);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.SERVICES)) {
-      setLocalItem(STORAGE_KEYS.SERVICES, initialData.services);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CALENDAR)) {
-      setLocalItem(STORAGE_KEYS.CALENDAR, initialData.calendarEvents);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.GALLERY)) {
-      setLocalItem(STORAGE_KEYS.GALLERY, initialData.galleryItems);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CATEGORIES)) {
-      setLocalItem(STORAGE_KEYS.CATEGORIES, initialData.eventCategories);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.TESTIMONIALS)) {
-      setLocalItem(STORAGE_KEYS.TESTIMONIALS, initialData.testimonials);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.INVENTORY)) {
-      setLocalItem(STORAGE_KEYS.INVENTORY, initialData.inventory);
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.CALLBACKS)) {
-      setLocalItem(STORAGE_KEYS.CALLBACKS, initialData.callbackRequests);
-    }
     if (!localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENT)) {
       setLocalItem(STORAGE_KEYS.ANNOUNCEMENT, initialData.announcement);
     }
@@ -397,10 +372,31 @@ export const seedInitialDataIfEmpty = (
     if (localStorage.getItem(STORAGE_KEYS.BUFFER_AFTER) === null) {
       localStorage.setItem(STORAGE_KEYS.BUFFER_AFTER, initialData.bufferDaysAfter.toString());
     }
-    if (initialData.activityLogs && !localStorage.getItem(STORAGE_KEYS.ACTIVITY_LOGS)) {
-      setLocalItem(STORAGE_KEYS.ACTIVITY_LOGS, initialData.activityLogs);
-    }
   } catch (err) {
-    console.warn('[LocalStore] Seeding notice:', err);
+    console.warn('[LocalStore] Settings initialization notice:', err);
+  }
+};
+
+export const clearWorkspaceLocalCache = (): void => {
+  try {
+    const keysToResetEmpty = [
+      STORAGE_KEYS.SERVICES,
+      STORAGE_KEYS.BOOKINGS,
+      STORAGE_KEYS.CALENDAR,
+      STORAGE_KEYS.TESTIMONIALS,
+      STORAGE_KEYS.INVENTORY,
+      STORAGE_KEYS.GALLERY,
+      STORAGE_KEYS.CALLBACKS,
+      STORAGE_KEYS.CATEGORIES,
+      STORAGE_KEYS.ACTIVITY_LOGS,
+      STORAGE_KEYS.VIDEO_REELS,
+      'sbl_services_catalog_v2',
+      'sbl_gallery_showcase_v2',
+      'sbl_video_reels_v2',
+      'sbl_pending_content_sync_queue',
+    ];
+    keysToResetEmpty.forEach((k) => localStorage.removeItem(k));
+  } catch (err) {
+    console.warn('[LocalStore] Cache clear notice:', err);
   }
 };

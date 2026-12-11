@@ -2,32 +2,79 @@
 
 @layer base {
   :root {
-    --font-heading: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-display: 'Syne', 'Outfit', sans-serif;
-    --font-serif: 'Playfair Display', Georgia, serif;
+    --font-heading: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-body: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+
+    /* Powder Blue, Soft Lavender & Warm Sunset Peach Palette */
+    --canvas-bg: #EBF3FC;
+    --canvas-secondary: #EFEAF9;
+    --card-surface: #F9FBFF;
+    --card-surface-lavender: #F3EFFC;
+    --hairline-border: rgba(92, 108, 168, 0.16);
+    --hairline-border-strong: rgba(92, 108, 168, 0.28);
+    --twilight-ink: #18203B;
+    --slate-muted: #566085;
+    --powder-blue: #9CC8EC;
+    --powder-blue-deep: #2B5C8F;
+    --soft-lavender: #C3B4EE;
+    --soft-lavender-deep: #5B48A3;
+    --sunset-peach: #F7B89B;
+    --sunset-peach-soft: #FDE2D4;
+    --sunset-peach-deep: #B55432;
+  }
+
+  html {
+    background-color: #EBF3FC;
+    color: #18203B;
+    color-scheme: light;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
   }
 
   body {
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    background-color: #060E1E;
-    color: #FFFFFF;
+    background-color: #EBF3FC;
+    color: #18203B;
+    letter-spacing: -0.01em;
+    overflow-x: clip;
+    max-width: 100%;
+    overscroll-behavior-x: none;
+  }
+
+  #root {
+    min-height: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-heading);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
-  .font-syne {
+  .font-syne,
+  .font-display,
+  [class*="font-['Syne']"] {
     font-family: var(--font-display);
+    letter-spacing: -0.025em;
   }
 
-  .font-serif-display {
-    font-family: var(--font-serif);
+  .font-inter,
+  .font-body {
+    font-family: var(--font-body);
   }
 
   .font-mono-code {
@@ -35,23 +82,334 @@
   }
 }
 
-/* Custom smooth medium dark blue scrollbar */
+/* Soft Atmospheric Powder Blue, Lavender & Whisper Sunset Peach Canvas */
+.obsidian-radial-top,
+.pastel-atmosphere-canvas {
+  background-color: #EBF3FC;
+  background-image:
+    radial-gradient(ellipse 78% 48% at 15% 0%, rgba(156, 200, 236, 0.42) 0%, transparent 65%),
+    radial-gradient(ellipse 68% 44% at 85% 4%, rgba(195, 180, 238, 0.36) 0%, transparent 65%),
+    radial-gradient(ellipse 52% 36% at 50% 12%, rgba(247, 184, 155, 0.2) 0%, transparent 72%);
+}
+
+/* Elevated Frosted Card Surface & Hairline Border */
+.obsidian-card,
+.pastel-card {
+  background-color: rgba(250, 252, 255, 0.88);
+  border: 1px solid rgba(92, 108, 168, 0.16);
+}
+
+.obsidian-card-interactive {
+  background-color: rgba(250, 252, 255, 0.9);
+  border: 1px solid rgba(92, 108, 168, 0.18);
+  transition:
+    border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.obsidian-card-interactive:hover {
+  border-color: rgba(132, 114, 212, 0.42);
+  transform: translateY(-2px);
+  box-shadow:
+    0 24px 56px -24px rgba(56, 72, 128, 0.22),
+    0 0 28px -12px rgba(247, 184, 155, 0.32);
+}
+
+/* Sleek Glassmorphic Showcase Frame (exterior frame only, never over WebGL canvas) */
+.luxury-glass-showcase {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(235, 243, 253, 0.86) 52%,
+    rgba(241, 234, 252, 0.88) 100%
+  );
+  border: 1px solid rgba(114, 130, 192, 0.24);
+  box-shadow:
+    0 28px 72px -22px rgba(54, 72, 128, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 0 60px -24px rgba(247, 184, 155, 0.35);
+}
+
+/* ================================
+   DISTINCT TACTILE BUTTON EFFECTS
+   ================================ */
+
+/* 1. Bloom Tactile Pill CTA (Primary Hero & Major Conversion Buttons) */
+.tactile-pill-btn,
+.btn-effect-bloom {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #273668 0%, #4E458E 55%, #37669C 100%);
+  color: #FFFFFF;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  transition:
+    transform 230ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 230ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 200ms ease;
+  box-shadow:
+    0 8px 24px -6px rgba(58, 76, 144, 0.42),
+    0 0 0 1px rgba(195, 180, 238, 0.35);
+}
+
+.tactile-pill-btn::after,
+.btn-effect-bloom::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 20% 0%, rgba(247, 184, 155, 0.38), transparent 60%);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: opacity 220ms ease;
+}
+
+.tactile-pill-btn:hover,
+.btn-effect-bloom:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 14px 32px -6px rgba(78, 69, 142, 0.46),
+    0 6px 20px -4px rgba(247, 184, 155, 0.45);
+}
+
+.tactile-pill-btn:hover::after,
+.btn-effect-bloom:hover::after {
+  opacity: 1;
+}
+
+.tactile-pill-btn:active,
+.btn-effect-bloom:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* 2. Specular Light-Sweep Shimmer Button (3D Studio & Upgrade Triggers) */
+.btn-effect-shimmer {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: linear-gradient(125deg, #C7DFF7 0%, #DCD2F8 52%, #FAD3BE 100%);
+  color: #18203B;
+  font-weight: 600;
+  border: 1px solid rgba(92, 108, 168, 0.24);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 6px 18px -6px rgba(92, 108, 168, 0.28);
+}
+
+.btn-effect-shimmer::before {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -75%;
+  width: 55%;
+  height: 140%;
+  background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.72) 50%, transparent 100%);
+  transform: skewX(-20deg);
+  transition: left 480ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-effect-shimmer:hover::before {
+  left: 130%;
+}
+
+.btn-effect-shimmer:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 26px -6px rgba(92, 108, 168, 0.35),
+    0 4px 16px -4px rgba(247, 184, 155, 0.42);
+}
+
+.btn-effect-shimmer:active {
+  transform: scale(0.98);
+}
+
+/* 3. Physical 3D Bevel Push Button (Interactive Studio / Hardware Switch Feel) */
+.btn-effect-glass-3d {
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #FFFFFF 0%, #EAF2FC 100%);
+  color: #18203B;
+  font-weight: 600;
+  border: 1px solid rgba(92, 108, 168, 0.24);
+  box-shadow:
+    0 4px 0 rgba(128, 142, 198, 0.32),
+    0 8px 18px -6px rgba(56, 72, 128, 0.18);
+  transition:
+    transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.btn-effect-glass-3d:hover {
+  border-color: rgba(229, 134, 96, 0.55);
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 rgba(128, 142, 198, 0.38),
+    0 12px 22px -6px rgba(247, 184, 155, 0.38);
+}
+
+.btn-effect-glass-3d:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 rgba(128, 142, 198, 0.32),
+    0 3px 8px -3px rgba(56, 72, 128, 0.16);
+}
+
+/* 4. Magnetic Outline Halo Button (Secondary Navigation & Detail Triggers) */
+.btn-effect-magnetic-outline {
+  position: relative;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.65);
+  color: #18203B;
+  border: 1px solid rgba(92, 108, 168, 0.24);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 220ms ease;
+}
+
+.btn-effect-magnetic-outline:hover {
+  background-color: #FFFFFF;
+  border-color: #9E8CE0;
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 10px 24px -8px rgba(158, 140, 224, 0.38),
+    0 0 0 3px rgba(247, 184, 155, 0.22);
+}
+
+.btn-effect-magnetic-outline:active {
+  transform: scale(0.98);
+}
+
+/* 5. Warm Sunset Peach Accent Pill Button */
+.btn-effect-peach {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #FBD5C2 0%, #F6B292 100%);
+  color: #18203B;
+  font-weight: 600;
+  border: 1px solid rgba(196, 104, 70, 0.28);
+  box-shadow: 0 6px 18px -6px rgba(226, 128, 88, 0.38);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-effect-peach:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -6px rgba(226, 128, 88, 0.48);
+}
+
+.btn-effect-peach:active {
+  transform: scale(0.975);
+}
+
+/* 6. Tactile 3D Extruded Navigation Cards & Bottom Dock Controls */
+.nav-card-3d {
+  border-radius: 1.25rem;
+  background: linear-gradient(165deg, rgba(255, 255, 255, 0.96) 0%, rgba(238, 244, 253, 0.92) 58%, rgba(244, 238, 252, 0.94) 100%);
+  border: 1px solid rgba(92, 108, 168, 0.22);
+  box-shadow:
+    0 5px 0 rgba(124, 138, 194, 0.24),
+    0 16px 34px -16px rgba(48, 64, 120, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease;
+}
+
+.nav-card-3d:hover {
+  border-color: rgba(114, 96, 200, 0.45);
+  box-shadow:
+    0 7px 0 rgba(124, 138, 194, 0.28),
+    0 22px 42px -14px rgba(78, 69, 142, 0.28),
+    0 0 24px -10px rgba(247, 184, 155, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.nav-card-3d:active {
+  transform: translateY(3px) !important;
+  box-shadow:
+    0 2px 0 rgba(124, 138, 194, 0.26),
+    0 8px 18px -10px rgba(48, 64, 120, 0.2);
+}
+
+.nav-card-3d-active {
+  background: linear-gradient(155deg, #DCEBF9 0%, #EAE2FC 54%, #FDE4D6 100%);
+  border-color: rgba(102, 84, 192, 0.52);
+  box-shadow:
+    0 6px 0 rgba(91, 72, 163, 0.32),
+    0 20px 40px -14px rgba(78, 69, 142, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.dock-3d-key {
+  border-radius: 1rem;
+  border: 1px solid rgba(92, 108, 168, 0.16);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(239, 245, 253, 0.88) 100%);
+  box-shadow:
+    0 3px 0 rgba(132, 145, 196, 0.24),
+    0 6px 14px -6px rgba(48, 64, 120, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 150ms ease;
+}
+
+.dock-3d-key:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 0 rgba(132, 145, 196, 0.24),
+    0 3px 8px -4px rgba(48, 64, 120, 0.12);
+}
+
+.dock-3d-key-active {
+  background: linear-gradient(165deg, #E2EEFC 0%, #EBE3FC 55%, #FCE6DA 100%);
+  border-color: rgba(91, 72, 163, 0.38);
+  box-shadow:
+    0 4px 0 rgba(91, 72, 163, 0.28),
+    0 10px 20px -8px rgba(78, 69, 142, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transform: translateY(-1px);
+}
+
+/* Pastel Powder-Blue Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0B172A;
+  background: #EBF3FC;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(92, 108, 168, 0.28);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.4);
+  background: rgba(91, 72, 163, 0.55);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.overflow-y-auto,
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 @keyframes shimmerSweep {
@@ -67,6 +425,85 @@
 }
 
 .animate-shimmer-sweep {
-  animation: shimmerSweep 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: shimmerSweep 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes floatReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 10px, 0);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 6.5s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 7.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .obsidian-card-interactive,
+  .tactile-pill-btn,
+  .btn-effect-bloom,
+  .btn-effect-shimmer,
+  .btn-effect-glass-3d,
+  .btn-effect-magnetic-outline,
+  .btn-effect-peach,
+  .nav-card-3d,
+  .dock-3d-key {
+    transition: none !important;
+  }
+  .animate-shimmer-sweep,
+  .animate-float-slow,
+  .animate-float-reverse {
+    animation: none !important;
+  }
+  .obsidian-card-interactive:hover,
+  .tactile-pill-btn:hover,
+  .btn-effect-bloom:hover,
+  .btn-effect-shimmer:hover,
+  .btn-effect-glass-3d:hover,
+  .btn-effect-magnetic-outline:hover,
+  .btn-effect-peach:hover,
+  .nav-card-3d:hover {
+    transform: none !important;
+  }
+}
+
+/* Mobile PWA & Android Edge-to-Edge Safe-Area Support */
+.safe-area-pt {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-area-pb {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (display-mode: standalone) {
+  body {
+    overscroll-behavior-y: contain;
+  }
+}
+
+/* Prevent automatic Safari viewport zoom when tapping compact form inputs on iPhone & iPad */
+@supports (-webkit-touch-callout: none) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em);
+  }
 }
 
