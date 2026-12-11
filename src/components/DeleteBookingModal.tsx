@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Booking } from '../types';
 import { Trash2, AlertTriangle, X, Calendar, MapPin } from 'lucide-react';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 import { Summary3DPreview } from './Summary3DPreview';
 
 interface DeleteBookingModalProps {
@@ -44,7 +44,7 @@ export const DeleteBookingModal: React.FC<DeleteBookingModalProps> = ({
               </div>
               <div>
                 <span className="text-[10px] font-semibold uppercase tracking-wider text-[#B55432]">
-                  Split Confirm Verification
+                  Hold-to-Delete Verification
                 </span>
                 <h3 className="text-lg font-bold text-[#18203B] font-['Syne'] tracking-[-0.03em] leading-tight">
                   Delete Booking?
@@ -103,19 +103,27 @@ export const DeleteBookingModal: React.FC<DeleteBookingModalProps> = ({
           <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FDF0EB] border border-[#E89B82]/45 text-[#8E3121] text-xs mb-5">
             <AlertTriangle className="w-4 h-4 text-[#B83B28] shrink-0 mt-0.5" />
             <p className="leading-relaxed">
-              Confirm below to permanently remove this booking, release scheduled equipment in the calendar, and sync deletion to cloud storage.
+              Press and hold below to permanently remove this booking, release scheduled equipment in the calendar, and sync deletion to cloud storage.
             </p>
           </div>
 
-          {/* Split Confirm Action Bar */}
-          <SplitConfirmButton
-            mode="always-split"
-            intent="danger"
-            cancelLabel="Keep Booking"
-            confirmLabel="Confirm Delete"
-            onCancel={onClose}
-            onConfirm={() => onConfirm(booking)}
-          />
+          {/* Hold to Delete Action Bar */}
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+            >
+              Keep Booking
+            </button>
+            <HoldToDeleteButton
+              fullWidth
+              idleLabel="Hold to Delete Booking"
+              holdingLabel="Deleting..."
+              onConfirmDelete={() => onConfirm(booking)}
+              className="flex-1"
+            />
+          </div>
         </motion.div>
       </div>
     </AnimatePresence>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence, useMotionValue, useTransform } from 'motion/react';
 import { Booking, Service, BookingStatus, ServiceCategory } from '../types';
 import { BookingConflictDetails } from '../utils/bookingConflictValidator';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 import { copyTextSafely } from '../utils/browserSafe';
 import {
   Trash2,
@@ -508,12 +508,12 @@ export const SwipeableBookingCard: React.FC<SwipeableBookingCardProps> = ({
               <Eye className="w-3.5 h-3.5" />
             </button>
 
-            <SplitConfirmButton
+            <HoldToDeleteButton
               compact
-              triggerLabel="Delete"
-              confirmLabel="Confirm"
-              onConfirm={() => onDeleteRequest(booking)}
-              title="Delete booking (split confirm or swipe left)"
+              idleLabel="Hold to Delete"
+              holdingLabel="Deleting..."
+              onConfirmDelete={() => onDeleteRequest(booking)}
+              title="Press and hold to delete booking (or swipe left)"
             />
           </div>
         </div>

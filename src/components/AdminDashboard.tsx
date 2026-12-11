@@ -9,6 +9,7 @@ import { BookingConflictAlertModal } from './BookingConflictAlertModal';
 import { ConfirmOverlapBookingModal } from './ConfirmOverlapBookingModal';
 import { CloudSyncBadge } from './CloudSyncBadge';
 import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 import { Summary3DPreview } from './Summary3DPreview';
 import { formatUGX } from '../utils/currencyUtils';
 import { downloadBookingsCsv } from '../utils/csvExport';
@@ -1746,14 +1747,12 @@ export const AdminDashboard: React.FC = () => {
                           {user.active ? 'Suspend' : 'Activate'}
                         </button>
 
-                        <SplitConfirmButton
+                        <HoldToDeleteButton
                           compact
-                          intent="danger"
-                          triggerLabel="Remove"
-                          cancelLabel="Keep"
-                          confirmLabel="Confirm"
-                          title="Remove this staff member account"
-                          onConfirm={() => deleteAdminUser(user.id)}
+                          idleLabel="Hold to Remove"
+                          holdingLabel="Removing..."
+                          title="Press and hold to remove this staff member account"
+                          onConfirmDelete={() => deleteAdminUser(user.id)}
                         />
                       </div>
                     )}
@@ -2069,16 +2068,14 @@ export const AdminDashboard: React.FC = () => {
                 {isMajorAdmin && (
                   <div className="pt-2 border-t border-[#C3B4EE]/40 space-y-1.5">
                     <p className="text-[11px] text-[#566085]">
-                      Need a completely fresh slate? Use split confirm below to erase all business data across the site while keeping your admin login.
+                      Need a completely fresh slate? Press and hold below to erase all business data across the site while keeping your admin login.
                     </p>
-                    <SplitConfirmButton
-                      intent="danger"
-                      triggerLabel="Clear All Workspace Data"
-                      cancelLabel="Keep Data"
-                      confirmLabel="Confirm Wipe All"
-                      className="w-full justify-center"
+                    <HoldToDeleteButton
+                      fullWidth
+                      idleLabel="Hold to Wipe Workspace Data"
+                      holdingLabel="Wiping..."
                       title="Permanently wipe all bookings, services, gallery, inventory, reviews, categories, and logs"
-                      onConfirm={() => wipeAllWorkspaceData()}
+                      onConfirmDelete={() => wipeAllWorkspaceData()}
                     />
                   </div>
                 )}
@@ -2157,14 +2154,12 @@ export const AdminDashboard: React.FC = () => {
                       <span>Publish Banner</span>
                     </button>
                     {(announcement.enabled || announcement.message.trim().length > 0) && (
-                      <SplitConfirmButton
+                      <HoldToDeleteButton
                         compact
-                        intent="danger"
-                        triggerLabel="Remove"
-                        cancelLabel="Keep"
-                        confirmLabel="Clear Banner"
-                        title="Remove live banner across the entire site"
-                        onConfirm={() => {
+                        idleLabel="Hold to Remove"
+                        holdingLabel="Removing..."
+                        title="Press and hold to remove live banner across the entire site"
+                        onConfirmDelete={() => {
                           clearAnnouncement();
                           setBannerDraft((prev) => ({ ...prev, enabled: false, message: '' }));
                         }}
@@ -2782,14 +2777,12 @@ export const AdminDashboard: React.FC = () => {
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-                              <SplitConfirmButton
+                              <HoldToDeleteButton
                                 compact
-                                intent="danger"
-                                triggerLabel="Delete"
-                                cancelLabel="Keep"
-                                confirmLabel="Confirm"
-                                title="Delete booking permanently"
-                                onConfirm={() => deleteBooking(b.id)}
+                                idleLabel="Hold to Delete"
+                                holdingLabel="Deleting..."
+                                title="Press and hold to delete booking permanently"
+                                onConfirmDelete={() => deleteBooking(b.id)}
                               />
                             </div>
                           </td>
@@ -3123,14 +3116,12 @@ export const AdminDashboard: React.FC = () => {
                         >
                           <span>Edit Stock &amp; Pricing</span>
                         </button>
-                        <SplitConfirmButton
+                        <HoldToDeleteButton
                           compact
-                          intent="danger"
-                          triggerLabel="Delete"
-                          cancelLabel="Keep"
-                          confirmLabel="Confirm"
-                          title="Permanently remove equipment item"
-                          onConfirm={() => deleteInventoryItem(item.id)}
+                          idleLabel="Hold to Delete"
+                          holdingLabel="Deleting..."
+                          title="Press and hold to permanently remove equipment item"
+                          onConfirmDelete={() => deleteInventoryItem(item.id)}
                         />
                       </div>
                     </div>
@@ -3212,15 +3203,13 @@ export const AdminDashboard: React.FC = () => {
                         Approve &amp; Publish
                       </button>
                     )}
-                    <SplitConfirmButton
+                    <HoldToDeleteButton
                       compact
-                      intent="danger"
-                      triggerLabel="Delete"
-                      cancelLabel="Keep"
-                      confirmLabel="Confirm"
+                      idleLabel="Hold to Delete"
+                      holdingLabel="Deleting..."
                       className="ml-auto"
-                      title="Permanently delete client review"
-                      onConfirm={() => deleteTestimonial(test.id)}
+                      title="Press and hold to permanently delete client review"
+                      onConfirmDelete={() => deleteTestimonial(test.id)}
                     />
                   </div>
                 </div>
@@ -3895,14 +3884,12 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
-                    <SplitConfirmButton
+                    <HoldToDeleteButton
                       compact
-                      intent="danger"
-                      triggerLabel="Delete Booking"
-                      cancelLabel="Keep"
-                      confirmLabel="Delete Permanently"
-                      title="Permanently delete this booking record"
-                      onConfirm={() => {
+                      idleLabel="Hold to Delete Booking"
+                      holdingLabel="Deleting..."
+                      title="Press and hold to permanently delete this booking record"
+                      onConfirmDelete={() => {
                         const targetId = selectedBookingDetails.id;
                         deleteBooking(targetId);
                         setSelectedBookingDetails(null);
@@ -3998,14 +3985,20 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="pt-2">
-                <SplitConfirmButton
-                  mode="always-split"
-                  intent="danger"
-                  cancelLabel="Cancel & Keep"
-                  confirmLabel={`Confirm Delete (${selectedBookingIds.size})`}
-                  onCancel={() => setIsBulkDeleteModalOpen(false)}
-                  onConfirm={handleConfirmBulkDelete}
+              <div className="pt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setIsBulkDeleteModalOpen(false)}
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel &amp; Keep
+                </button>
+                <HoldToDeleteButton
+                  fullWidth
+                  idleLabel={`Hold to Delete (${selectedBookingIds.size})`}
+                  holdingLabel="Deleting..."
+                  onConfirmDelete={handleConfirmBulkDelete}
+                  className="flex-1"
                 />
               </div>
             </motion.div>

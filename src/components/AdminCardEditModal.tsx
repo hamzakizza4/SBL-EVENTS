@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useAdminContentSync } from '../context/AdminContentSyncContext';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const AdminCardEditModal: React.FC = () => {
   const {
@@ -688,15 +688,13 @@ export const AdminCardEditModal: React.FC = () => {
                   <span>Full Console</span>
                 </button>
 
-                <SplitConfirmButton
+                <HoldToDeleteButton
                   compact
-                  intent="danger"
                   disabled={isSaving}
-                  triggerLabel="Delete Item"
-                  cancelLabel="Keep"
-                  confirmLabel="Delete Permanently"
-                  title="Permanently delete this item from website and database"
-                  onConfirm={handleDelete}
+                  idleLabel="Hold to Delete Item"
+                  holdingLabel="Deleting..."
+                  title="Press and hold to permanently delete this item from website and database"
+                  onConfirmDelete={handleDelete}
                 />
               </div>
 

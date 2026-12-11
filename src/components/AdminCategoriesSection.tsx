@@ -35,7 +35,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EventCategoryItem } from '../types';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 interface AdminCategoriesSectionProps {
   onSelectCategoryFilter?: (slug: string) => void;
@@ -938,16 +938,23 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </p>
               </div>
 
-              <div className="pt-2">
-                <SplitConfirmButton
-                  mode="always-split"
-                  cancelLabel="Cancel"
-                  confirmLabel="Delete Category"
-                  onCancel={() => setDeleteConfirmId(null)}
-                  onConfirm={() => {
+              <div className="pt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDeleteConfirmId(null)}
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <HoldToDeleteButton
+                  fullWidth
+                  idleLabel="Hold to Delete Category"
+                  holdingLabel="Deleting..."
+                  onConfirmDelete={() => {
                     deleteEventCategory(deleteConfirmId);
                     setDeleteConfirmId(null);
                   }}
+                  className="flex-1"
                 />
               </div>
             </motion.div>
@@ -982,17 +989,24 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </p>
               </div>
 
-              <div className="pt-2">
-                <SplitConfirmButton
-                  mode="always-split"
-                  intent="peach"
-                  cancelLabel="Keep Current"
-                  confirmLabel="Clear All Categories"
-                  onCancel={() => setResetConfirmOpen(false)}
-                  onConfirm={() => {
+              <div className="pt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setResetConfirmOpen(false)}
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  Keep Current
+                </button>
+                <HoldToDeleteButton
+                  fullWidth
+                  variant="peach"
+                  idleLabel="Hold to Clear All"
+                  holdingLabel="Clearing..."
+                  onConfirmDelete={() => {
                     resetEventCategoriesToDefault();
                     setResetConfirmOpen(false);
                   }}
+                  className="flex-1"
                 />
               </div>
             </motion.div>

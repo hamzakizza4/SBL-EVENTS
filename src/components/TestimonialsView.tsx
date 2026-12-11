@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const TestimonialsView: React.FC = () => {
   const {
@@ -360,14 +360,12 @@ export const TestimonialsView: React.FC = () => {
                             <Pencil className="w-3.5 h-3.5" />
                             <span>Edit</span>
                           </button>
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            intent="danger"
-                            triggerLabel="Delete"
-                            cancelLabel="Keep"
-                            confirmLabel="Confirm"
-                            title="Permanently delete review (Admin)"
-                            onConfirm={() => {
+                            idleLabel="Hold to Delete"
+                            holdingLabel="Deleting..."
+                            title="Press and hold to permanently delete review (Admin)"
+                            onConfirmDelete={() => {
                               deleteTestimonial(activeTestimonial.id);
                               showToast('Review Deleted', `Testimonial by "${activeTestimonial.author}" removed permanently.`, 'success');
                             }}
@@ -496,14 +494,12 @@ export const TestimonialsView: React.FC = () => {
                         <Pencil className="w-3 h-3" />
                         <span>Edit</span>
                       </button>
-                      <SplitConfirmButton
+                      <HoldToDeleteButton
                         compact
-                        intent="danger"
-                        triggerLabel="Delete"
-                        cancelLabel="Keep"
-                        confirmLabel="Confirm"
-                        title="Permanently delete review (Admin)"
-                        onConfirm={() => {
+                        idleLabel="Hold to Delete"
+                        holdingLabel="Deleting..."
+                        title="Press and hold to permanently delete review (Admin)"
+                        onConfirmDelete={() => {
                           deleteTestimonial(test.id);
                           showToast('Review Deleted', `Testimonial by "${test.author}" removed permanently.`, 'success');
                         }}

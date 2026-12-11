@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { ActivityLogCategory } from '../types';
 import { useApp } from '../context/AppContext';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 interface AdminActivityLogsSectionProps {
   onNavigateToBooking?: (referenceNumber: string) => void;
@@ -564,12 +564,12 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
                       )}
 
                       {currentAdminUser && (
-                        <SplitConfirmButton
-                          onConfirm={() => deleteActivityLog(log.id)}
+                        <HoldToDeleteButton
+                          onConfirmDelete={() => deleteActivityLog(log.id)}
                           compact
-                          triggerLabel="Delete"
-                          confirmLabel="Confirm"
-                          title="Delete this audit entry"
+                          idleLabel="Hold to Delete"
+                          holdingLabel="Deleting..."
+                          title="Press and hold to delete this audit entry"
                         />
                       )}
                     </div>
@@ -693,17 +693,24 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
                 You are about to delete all <strong className="text-[#18203B] tabular-nums">{activityLogs.length} activity audit log records</strong> from Cloud Firestore. This clears history for all administrators.
               </p>
 
-              <div className="pt-2">
-                <SplitConfirmButton
-                  mode="always-split"
-                  cancelLabel="Cancel"
-                  confirmLabel="Purge All Logs"
-                  onCancel={() => setShowClearConfirm(false)}
-                  onConfirm={async () => {
+              <div className="pt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(false)}
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <HoldToDeleteButton
+                  fullWidth
+                  idleLabel="Hold to Purge All Logs"
+                  holdingLabel="Purging..."
+                  onConfirmDelete={async () => {
                     await clearAllActivityLogs();
                     setShowClearConfirm(false);
                     showToast('Logs Purged', 'All activity audit logs deleted from Firestore.', 'info');
                   }}
+                  className="flex-1"
                 />
               </div>
             </motion.div>

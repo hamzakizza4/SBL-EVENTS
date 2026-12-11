@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ImageWithSkeleton } from './ImageWithSkeleton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 import { CURATED_SERVICE_IMAGE_PRESETS } from '../data/curatedPresets';
 
 export const AdminTikTokSection: React.FC = () => {
@@ -206,13 +206,13 @@ export const AdminTikTokSection: React.FC = () => {
             <span>Add New Reel</span>
           </button>
 
-          <SplitConfirmButton
-            intent="peach"
+          <HoldToDeleteButton
+            variant="peach"
             icon={<RotateCcw className="w-3.5 h-3.5" />}
-            triggerLabel="Clear Reels"
-            confirmLabel="Confirm Clear"
-            onConfirm={handleResetReels}
-            title="Clear all video reels"
+            idleLabel="Hold to Clear Reels"
+            holdingLabel="Clearing..."
+            onConfirmDelete={handleResetReels}
+            title="Press and hold to clear all video reels"
           />
 
           <a
@@ -245,13 +245,13 @@ export const AdminTikTokSection: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <SplitConfirmButton
+            <HoldToDeleteButton
               compact
-              intent="peach"
+              variant="peach"
               icon={<RotateCcw className="w-3 h-3" />}
-              triggerLabel="Reset Copy Defaults"
-              confirmLabel="Confirm Reset"
-              onConfirm={handleResetConfig}
+              idleLabel="Hold to Reset Defaults"
+              holdingLabel="Resetting..."
+              onConfirmDelete={handleResetConfig}
             />
             <button
               type="button"
@@ -732,13 +732,20 @@ export const AdminTikTokSection: React.FC = () => {
                 </span>
               </div>
 
-              <div className="pt-2">
-                <SplitConfirmButton
-                  mode="always-split"
-                  cancelLabel="Cancel"
-                  confirmLabel="Delete Reel"
-                  onCancel={() => setDeleteTargetReel(null)}
-                  onConfirm={handleDeleteReel}
+              <div className="pt-2 flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setDeleteTargetReel(null)}
+                  className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <HoldToDeleteButton
+                  fullWidth
+                  idleLabel="Hold to Delete Reel"
+                  holdingLabel="Deleting..."
+                  onConfirmDelete={handleDeleteReel}
+                  className="flex-1"
                 />
               </div>
             </motion.div>

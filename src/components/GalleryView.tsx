@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const GalleryView: React.FC = () => {
   const {
@@ -273,14 +273,12 @@ export const GalleryView: React.FC = () => {
                                 <Pencil className="w-2.5 h-2.5" />
                                 <span>Edit</span>
                               </button>
-                              <SplitConfirmButton
+                              <HoldToDeleteButton
                                 compact
-                                intent="danger"
-                                triggerLabel="Del"
-                                cancelLabel="No"
-                                confirmLabel="Yes"
-                                title="Permanently delete gallery showcase item (Admin)"
-                                onConfirm={() => {
+                                idleLabel="Hold Del"
+                                holdingLabel="..."
+                                title="Press and hold to permanently delete gallery showcase item (Admin)"
+                                onConfirmDelete={() => {
                                   deleteGalleryItem(item.id);
                                   showToast('Gallery Item Deleted', `"${item.title}" permanently removed site-wide.`, 'success');
                                 }}
@@ -482,14 +480,12 @@ export const GalleryView: React.FC = () => {
                                   <Pencil className="w-2.5 h-2.5" />
                                   <span>Edit</span>
                                 </button>
-                                <SplitConfirmButton
+                                <HoldToDeleteButton
                                   compact
-                                  intent="danger"
-                                  triggerLabel="Del"
-                                  cancelLabel="No"
-                                  confirmLabel="Yes"
-                                  title="Permanently delete video reel (Admin)"
-                                  onConfirm={async () => {
+                                  idleLabel="Hold Del"
+                                  holdingLabel="..."
+                                  title="Press and hold to permanently delete video reel (Admin)"
+                                  onConfirmDelete={async () => {
                                     await deleteVideoReel(reel.id);
                                     showToast('Video Reel Deleted', `"${reel.title}" permanently removed site-wide.`, 'success');
                                   }}
@@ -720,13 +716,11 @@ export const GalleryView: React.FC = () => {
                   </button>
 
                   {isAdminLoggedIn && (
-                    <SplitConfirmButton
-                      intent="danger"
-                      triggerLabel="Delete Item"
-                      cancelLabel="Keep"
-                      confirmLabel="Delete Permanently"
-                      title="Permanently delete this gallery showcase item"
-                      onConfirm={() => {
+                    <HoldToDeleteButton
+                      idleLabel="Hold to Delete Item"
+                      holdingLabel="Deleting..."
+                      title="Press and hold to permanently delete this gallery showcase item"
+                      onConfirmDelete={() => {
                         const title = selectedGalleryItem.title;
                         deleteGalleryItem(selectedGalleryItem.id);
                         setSelectedGalleryItem(null);
@@ -879,13 +873,11 @@ export const GalleryView: React.FC = () => {
                   </button>
 
                   {isAdminLoggedIn && (
-                    <SplitConfirmButton
-                      intent="danger"
-                      triggerLabel="Delete Reel"
-                      cancelLabel="Keep"
-                      confirmLabel="Delete Permanently"
-                      title="Permanently delete this video reel"
-                      onConfirm={async () => {
+                    <HoldToDeleteButton
+                      idleLabel="Hold to Delete Reel"
+                      holdingLabel="Deleting..."
+                      title="Press and hold to permanently delete this video reel"
+                      onConfirmDelete={async () => {
                         const title = selectedVideoReel.title;
                         await deleteVideoReel(selectedVideoReel.id);
                         setSelectedVideoReel(null);

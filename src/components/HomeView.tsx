@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { motion, useReducedMotion, animate } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 const AnimatedCounter: React.FC<{ target: number; suffix?: string }> = ({ target, suffix = '' }) => {
   const prefersReduced = useReducedMotion();
@@ -338,14 +338,12 @@ export const HomeView: React.FC = () => {
                             <Pencil className="w-2.5 h-2.5 text-[#4E458E]" />
                             <span>Edit</span>
                           </button>
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            intent="danger"
-                            triggerLabel="Del"
-                            cancelLabel="No"
-                            confirmLabel="Yes"
-                            title="Permanently delete service (Admin)"
-                            onConfirm={() => {
+                            idleLabel="Hold Del"
+                            holdingLabel="..."
+                            title="Press and hold to permanently delete service (Admin)"
+                            onConfirmDelete={() => {
                               deleteService(srv.id);
                               showToast('Service Deleted', `"${srv.title}" permanently removed site-wide.`, 'success');
                             }}
@@ -514,14 +512,12 @@ export const HomeView: React.FC = () => {
                             <Pencil className="w-2.5 h-2.5 text-[#4E458E]" />
                             <span>Edit</span>
                           </button>
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            intent="danger"
-                            triggerLabel="Del"
-                            cancelLabel="No"
-                            confirmLabel="Yes"
-                            title="Permanently delete review (Admin)"
-                            onConfirm={() => {
+                            idleLabel="Hold Del"
+                            holdingLabel="..."
+                            title="Press and hold to permanently delete review (Admin)"
+                            onConfirmDelete={() => {
                               deleteTestimonial(test.id);
                               showToast('Review Deleted', `Testimonial by "${test.author}" permanently deleted.`, 'success');
                             }}

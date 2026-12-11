@@ -33,7 +33,7 @@ import {
   Pencil,
 } from 'lucide-react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 type CalendarStatusType = 'booked' | 'preparing' | 'teardown' | 'showcase' | 'available' | 'past';
 
@@ -723,14 +723,12 @@ export const CalendarView: React.FC = () => {
                           <Pencil className="w-2.5 h-2.5" />
                           <span>Edit</span>
                         </button>
-                        <SplitConfirmButton
+                        <HoldToDeleteButton
                           compact
-                          intent="danger"
-                          triggerLabel="Del"
-                          cancelLabel="No"
-                          confirmLabel="Yes"
-                          title="Permanently delete calendar event (Admin)"
-                          onConfirm={() => {
+                          idleLabel="Hold Del"
+                          holdingLabel="..."
+                          title="Press and hold to permanently delete calendar event (Admin)"
+                          onConfirmDelete={() => {
                             deleteCalendarEvent(e.id);
                             showToast('Event Deleted', `"${e.title}" permanently removed from schedule.`, 'success');
                           }}
@@ -947,14 +945,12 @@ export const CalendarView: React.FC = () => {
                           className="absolute top-2 right-2 z-20"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            intent="danger"
-                            triggerLabel="Del"
-                            cancelLabel="No"
-                            confirmLabel="Yes"
-                            title="Permanently delete equipment item (Admin)"
-                            onConfirm={() => {
+                            idleLabel="Hold Del"
+                            holdingLabel="..."
+                            title="Press and hold to permanently delete equipment item (Admin)"
+                            onConfirmDelete={() => {
                               deleteInventoryItem(item.id);
                               showToast('Inventory Deleted', `"${item.name}" permanently removed site-wide.`, 'success');
                             }}

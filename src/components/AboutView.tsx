@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const AboutView: React.FC = () => {
   const { openBookingModal, inventory, isAdminLoggedIn, deleteInventoryItem, showToast } = useApp();
@@ -239,14 +239,12 @@ export const AboutView: React.FC = () => {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="font-mono tabular-nums text-[#B55432] bg-[#FCE4D8]/80 px-2 py-0.5 rounded">{item.totalQuantity} units</span>
                         {isAdminLoggedIn && (
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            intent="danger"
-                            triggerLabel="Delete"
-                            cancelLabel="No"
-                            confirmLabel="Yes"
-                            title="Permanently delete equipment item (Admin)"
-                            onConfirm={() => {
+                            idleLabel="Hold Del"
+                            holdingLabel="..."
+                            title="Press and hold to permanently delete equipment item (Admin)"
+                            onConfirmDelete={() => {
                               deleteInventoryItem(item.id);
                               showToast('Equipment Deleted', `"${item.name}" permanently removed site-wide.`, 'success');
                             }}

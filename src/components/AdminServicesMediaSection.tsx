@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { AdminServiceModal } from './AdminServiceModal';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 import { compressImageFileOrDataUrl } from '../utils/imageOptimizer';
 import { CURATED_SERVICE_IMAGE_PRESETS } from '../data/curatedPresets';
 
@@ -315,13 +315,13 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
               <span>Add Service</span>
             </button>
 
-            <SplitConfirmButton
-              intent="peach"
+            <HoldToDeleteButton
+              variant="peach"
               icon={<RefreshCw className="w-3.5 h-3.5" />}
-              triggerLabel="Clear All"
-              confirmLabel="Confirm Clear All"
-              onConfirm={resetServicesToDefault}
-              title="Clear all services from the catalogue"
+              idleLabel="Hold to Clear All"
+              holdingLabel="Clearing..."
+              onConfirmDelete={resetServicesToDefault}
+              title="Press and hold to clear all services from the catalogue"
             />
           </div>
         </div>
@@ -498,11 +498,11 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                         <span>Copy</span>
                       </button>
 
-                      <SplitConfirmButton
+                      <HoldToDeleteButton
                         compact
-                        triggerLabel="Delete"
-                        confirmLabel="Confirm"
-                        onConfirm={() => {
+                        idleLabel="Hold to Delete"
+                        holdingLabel="Deleting..."
+                        onConfirmDelete={() => {
                           deleteService(srv.id);
                           showToast('Service Deleted', `"${srv.title}" removed from catalog.`, 'info');
                         }}
@@ -907,11 +907,11 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                             </div>
 
                             {allImages.length > 1 && (
-                              <SplitConfirmButton
+                              <HoldToDeleteButton
                                 compact
-                                triggerLabel="Delete"
-                                confirmLabel="Confirm"
-                                onConfirm={() => {
+                                idleLabel="Hold to Delete"
+                                holdingLabel="Deleting..."
+                                onConfirmDelete={() => {
                                   if (!activeService) return;
                                   const galleryIdx = (activeService.galleryImages || []).indexOf(imgUrl);
                                   if (galleryIdx !== -1 && imgUrl !== activeService.image) {
@@ -1028,11 +1028,11 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                             </div>
                           </div>
 
-                          <SplitConfirmButton
+                          <HoldToDeleteButton
                             compact
-                            triggerLabel="Delete"
-                            confirmLabel="Confirm"
-                            onConfirm={() =>
+                            idleLabel="Hold to Delete"
+                            holdingLabel="Deleting..."
+                            onConfirmDelete={() =>
                               activeService && removeServiceVideo(activeService.id, vid.id || String(vIdx))
                             }
                           />
@@ -1227,7 +1227,7 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
         </div>
       )}
 
-      {/* Delete Service Confirmation Modal with SplitConfirmButton */}
+      {/* Delete Service Confirmation Modal with HoldToDeleteButton */}
       {serviceToDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-xs">
           <div className="max-w-md w-full rounded-2xl p-6 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_24px_80px_rgba(32,44,92,0.28)]">
@@ -1244,13 +1244,20 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
               </p>
             </div>
 
-            <div className="pt-2">
-              <SplitConfirmButton
-                mode="always-split"
-                cancelLabel="Cancel & Keep"
-                confirmLabel="Delete Service"
-                onCancel={() => setServiceToDeleteId(null)}
-                onConfirm={confirmDeleteService}
+            <div className="pt-2 flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setServiceToDeleteId(null)}
+                className="btn-effect-magnetic-outline px-4 py-2.5 text-xs font-semibold cursor-pointer"
+              >
+                Cancel &amp; Keep
+              </button>
+              <HoldToDeleteButton
+                fullWidth
+                idleLabel="Hold to Delete Service"
+                holdingLabel="Deleting..."
+                onConfirmDelete={confirmDeleteService}
+                className="flex-1"
               />
             </div>
           </div>

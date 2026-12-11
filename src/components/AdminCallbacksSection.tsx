@@ -7,7 +7,7 @@ import {
   Phone,
   MessageCircle,
 } from 'lucide-react';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const AdminCallbacksSection: React.FC = () => {
   const { callbackRequests, updateCallbackStatus, deleteCallbackRequest } = useApp();
@@ -235,12 +235,12 @@ export const AdminCallbacksSection: React.FC = () => {
                     >
                       Booked
                     </button>
-                    <SplitConfirmButton
-                      onConfirm={() => deleteCallbackRequest(cb.id)}
+                    <HoldToDeleteButton
+                      onConfirmDelete={() => deleteCallbackRequest(cb.id)}
                       compact
-                      triggerLabel="Delete"
-                      confirmLabel="Confirm"
-                      title="Delete callback request"
+                      idleLabel="Hold to Delete"
+                      holdingLabel="Deleting..."
+                      title="Press and hold to delete callback request"
                     />
                   </div>
                 </div>

@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
-import { SplitConfirmButton } from './SplitConfirmButton';
+import { HoldToDeleteButton } from './HoldToDeleteButton';
 
 export const ServicesView: React.FC = () => {
   const {
@@ -188,14 +188,12 @@ export const ServicesView: React.FC = () => {
                               <Pencil className="w-2.5 h-2.5 text-[#4E458E]" />
                               <span>Edit</span>
                             </button>
-                            <SplitConfirmButton
+                            <HoldToDeleteButton
                               compact
-                              intent="danger"
-                              triggerLabel="Del"
-                              cancelLabel="No"
-                              confirmLabel="Yes"
-                              title="Permanently delete service (Admin)"
-                              onConfirm={() => {
+                              idleLabel="Hold Del"
+                              holdingLabel="..."
+                              title="Press and hold to permanently delete service (Admin)"
+                              onConfirmDelete={() => {
                                 deleteService(srv.id);
                                 showToast('Service Deleted', `"${srv.title}" permanently removed site-wide.`, 'success');
                               }}
@@ -439,13 +437,11 @@ export const ServicesView: React.FC = () => {
 
                 <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                   {isAdminLoggedIn && (
-                    <SplitConfirmButton
-                      intent="danger"
-                      triggerLabel="Delete Service"
-                      cancelLabel="Keep"
-                      confirmLabel="Delete Permanently"
-                      title="Permanently delete this service from site and database"
-                      onConfirm={() => {
+                    <HoldToDeleteButton
+                      idleLabel="Hold to Delete Service"
+                      holdingLabel="Deleting..."
+                      title="Press and hold to permanently delete this service from site and database"
+                      onConfirmDelete={() => {
                         const title = activeServiceModal.title;
                         deleteService(activeServiceModal.id);
                         setActiveServiceModal(null);
