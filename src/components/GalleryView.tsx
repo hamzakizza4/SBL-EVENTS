@@ -30,10 +30,19 @@ import {
   Volume2,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { HoldToActionButton } from './HoldToActionButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 export const GalleryView: React.FC = () => {
-  const { galleryItems, openBookingModal, isAdminLoggedIn, openCardEditor } = useApp();
-  const { videoReels } = useAdminContentSync();
+  const {
+    galleryItems,
+    openBookingModal,
+    isAdminLoggedIn,
+    openCardEditor,
+    deleteGalleryItem,
+    showToast,
+  } = useApp();
+  const { videoReels, deleteVideoReel } = useAdminContentSync();
   const allReels = videoReels || [];
 
   const [mainViewMode, setMainViewMode] = useState<'photos' | 'videos'>('photos');
@@ -248,18 +257,35 @@ export const GalleryView: React.FC = () => {
                           )}
 
                           {isAdminLoggedIn && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openCardEditor('gallery', item);
-                              }}
-                              className="btn-effect-glass-3d absolute top-2 right-2 z-30 px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
-                              title="Edit Gallery Item (Admin)"
+                            <div
+                              className="absolute top-2 right-2 z-30 flex items-center gap-1"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              <Pencil className="w-2.5 h-2.5" />
-                              <span>Edit</span>
-                            </button>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openCardEditor('gallery', item);
+                                }}
+                                className="btn-effect-glass-3d px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                                title="Edit Gallery Item (Admin)"
+                              >
+                                <Pencil className="w-2.5 h-2.5" />
+                                <span>Edit</span>
+                              </button>
+                              <SplitConfirmButton
+                                compact
+                                intent="danger"
+                                triggerLabel="Del"
+                                cancelLabel="No"
+                                confirmLabel="Yes"
+                                title="Permanently delete gallery showcase item (Admin)"
+                                onConfirm={() => {
+                                  deleteGalleryItem(item.id);
+                                  showToast('Gallery Item Deleted', `"${item.title}" permanently removed site-wide.`, 'success');
+                                }}
+                              />
+                            </div>
                           )}
                         </div>
 
@@ -318,13 +344,14 @@ export const GalleryView: React.FC = () => {
                     Clear Search &amp; View All Events
                   </button>
                 ) : (
-                  <button
-                    onClick={() => openBookingModal()}
-                    className="tactile-pill-btn px-6 py-2.5 text-xs cursor-pointer inline-flex items-center gap-1.5"
-                  >
-                    <Calendar className="w-3.5 h-3.5" />
-                    <span>Book Your Event</span>
-                  </button>
+                  <HoldToActionButton
+                    variant="reserve"
+                    size="sm"
+                    label="Hold to Book Event"
+                    holdingLabel="Opening..."
+                    icon={<Calendar className="w-3.5 h-3.5" />}
+                    onTrigger={() => openBookingModal()}
+                  />
                 )}
               </div>
             )}
@@ -360,15 +387,15 @@ export const GalleryView: React.FC = () => {
                     <span>Open TikTok @sblofficial92</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
-                  <a
+                  <HoldToActionButton
+                    variant="whatsapp"
+                    size="md"
+                    fullWidth
+                    label="Hold for WhatsApp Video Inquiry"
+                    holdingLabel="Opening WhatsApp..."
                     href={COMPANY_CONTACT_INFO.whatsappUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-effect-peach px-5 py-3 text-xs sm:text-sm text-center flex items-center justify-center gap-2"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>WhatsApp Video Inquiry</span>
-                  </a>
+                    external
+                  />
                 </div>
               </div>
             </div>
@@ -440,20 +467,34 @@ export const GalleryView: React.FC = () => {
                             {reel.badge}
                           </span>
 
-                          <div className="flex items-center gap-1 shrink-0">
+                          <div className="flex items-center gap-1 shrink-0" onClick={(e) => e.stopPropagation()}>
                             {isAdminLoggedIn && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openCardEditor('reel', reel);
-                                }}
-                                className="btn-effect-glass-3d px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
-                                title="Edit Reel (Admin)"
-                              >
-                                <Pencil className="w-2.5 h-2.5" />
-                                <span>Edit</span>
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openCardEditor('reel', reel);
+                                  }}
+                                  className="btn-effect-glass-3d px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                                  title="Edit Reel (Admin)"
+                                >
+                                  <Pencil className="w-2.5 h-2.5" />
+                                  <span>Edit</span>
+                                </button>
+                                <SplitConfirmButton
+                                  compact
+                                  intent="danger"
+                                  triggerLabel="Del"
+                                  cancelLabel="No"
+                                  confirmLabel="Yes"
+                                  title="Permanently delete video reel (Admin)"
+                                  onConfirm={async () => {
+                                    await deleteVideoReel(reel.id);
+                                    showToast('Video Reel Deleted', `"${reel.title}" permanently removed site-wide.`, 'success');
+                                  }}
+                                />
+                              </>
                             )}
                             <span className="bg-[#18203B]/80 px-1.5 py-0.5 rounded text-[9px] font-mono tabular-nums text-white">
                               {reel.duration}
@@ -668,7 +709,7 @@ export const GalleryView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row items-center gap-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedGalleryItem(null)}
@@ -678,26 +719,44 @@ export const GalleryView: React.FC = () => {
                     <span>Back</span>
                   </button>
 
-                  <button
-                    onClick={() => {
+                  {isAdminLoggedIn && (
+                    <SplitConfirmButton
+                      intent="danger"
+                      triggerLabel="Delete Item"
+                      cancelLabel="Keep"
+                      confirmLabel="Delete Permanently"
+                      title="Permanently delete this gallery showcase item"
+                      onConfirm={() => {
+                        const title = selectedGalleryItem.title;
+                        deleteGalleryItem(selectedGalleryItem.id);
+                        setSelectedGalleryItem(null);
+                        showToast('Gallery Item Deleted', `"${title}" permanently removed site-wide.`, 'success');
+                      }}
+                    />
+                  )}
+
+                  <HoldToActionButton
+                    variant="reserve"
+                    size="md"
+                    label="Hold to Request Setup"
+                    holdingLabel="Reserving..."
+                    onTrigger={() => {
                       const itemTitle = selectedGalleryItem.title;
                       setSelectedGalleryItem(null);
                       openBookingModal({ packageType: itemTitle });
                     }}
-                    className="tactile-pill-btn w-full sm:flex-1 py-3 px-6 text-sm inline-flex items-center justify-center cursor-pointer"
-                  >
-                    Request Similar Setup
-                  </button>
+                    className="w-full sm:flex-1"
+                  />
 
-                  <a
+                  <HoldToActionButton
+                    variant="whatsapp"
+                    size="md"
+                    label="Hold for WhatsApp"
+                    holdingLabel="Opening WhatsApp..."
                     href={`https://wa.me/256752420911?text=Hello%20SBL%20Events,%20I%20saw%20the%20${encodeURIComponent(selectedGalleryItem.title)}%20in%20your%20portfolio%20and%20would%20like%20a%20quotation.`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-effect-peach w-full sm:w-auto px-5 py-3 text-sm flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>WhatsApp</span>
-                  </a>
+                    external
+                    className="w-full sm:w-auto"
+                  />
                 </div>
               </div>
             </motion.div>
@@ -809,7 +868,7 @@ export const GalleryView: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row items-center gap-3">
+                <div className="pt-4 border-t border-[#5C6CA8]/16 flex flex-col sm:flex-row flex-wrap items-center gap-3">
                   <button
                     type="button"
                     onClick={() => setSelectedVideoReel(null)}
@@ -819,16 +878,34 @@ export const GalleryView: React.FC = () => {
                     <span>Back</span>
                   </button>
 
-                  <button
-                    onClick={() => {
+                  {isAdminLoggedIn && (
+                    <SplitConfirmButton
+                      intent="danger"
+                      triggerLabel="Delete Reel"
+                      cancelLabel="Keep"
+                      confirmLabel="Delete Permanently"
+                      title="Permanently delete this video reel"
+                      onConfirm={async () => {
+                        const title = selectedVideoReel.title;
+                        await deleteVideoReel(selectedVideoReel.id);
+                        setSelectedVideoReel(null);
+                        showToast('Video Reel Deleted', `"${title}" permanently removed site-wide.`, 'success');
+                      }}
+                    />
+                  )}
+
+                  <HoldToActionButton
+                    variant="reserve"
+                    size="md"
+                    label="Hold to Book Setup"
+                    holdingLabel="Reserving..."
+                    onTrigger={() => {
                       const reelTitle = selectedVideoReel.title;
                       setSelectedVideoReel(null);
                       openBookingModal({ packageType: reelTitle });
                     }}
-                    className="tactile-pill-btn w-full sm:flex-1 py-3 px-6 text-sm inline-flex items-center justify-center cursor-pointer"
-                  >
-                    Book This Setup
-                  </button>
+                    className="w-full sm:flex-1"
+                  />
 
                   <a
                     href={selectedVideoReel.tiktokUrl}

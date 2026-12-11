@@ -29,9 +29,19 @@ import {
   Pencil,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { HoldToActionButton } from './HoldToActionButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 export const TestimonialsView: React.FC = () => {
-  const { testimonials, addTestimonial, openBookingModal, isAdminLoggedIn, openCardEditor } = useApp();
+  const {
+    testimonials,
+    addTestimonial,
+    openBookingModal,
+    isAdminLoggedIn,
+    openCardEditor,
+    deleteTestimonial,
+    showToast,
+  } = useApp();
 
   const [filterType, setFilterType] = useState<string>('all');
   const [isSubmitModalOpen, setIsSubmitModalOpen] = useState(false);
@@ -338,31 +348,45 @@ export const TestimonialsView: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {isAdminLoggedIn && (
-                        <button
-                          type="button"
-                          onClick={() => openCardEditor('testimonial', activeTestimonial)}
-                          className="btn-effect-glass-3d px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
-                          title="Edit Testimonial (Admin)"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openCardEditor('testimonial', activeTestimonial)}
+                            className="btn-effect-glass-3d px-3.5 py-2 text-xs flex items-center gap-1.5 cursor-pointer"
+                            title="Edit Testimonial (Admin)"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            <span>Edit</span>
+                          </button>
+                          <SplitConfirmButton
+                            compact
+                            intent="danger"
+                            triggerLabel="Delete"
+                            cancelLabel="Keep"
+                            confirmLabel="Confirm"
+                            title="Permanently delete review (Admin)"
+                            onConfirm={() => {
+                              deleteTestimonial(activeTestimonial.id);
+                              showToast('Review Deleted', `Testimonial by "${activeTestimonial.author}" removed permanently.`, 'success');
+                            }}
+                          />
+                        </>
                       )}
-                      <button
-                        type="button"
-                        onClick={() =>
+                      <HoldToActionButton
+                        variant="reserve"
+                        size="sm"
+                        label="Hold to Book Setup"
+                        holdingLabel="Reserving..."
+                        icon={<Calendar className="w-3.5 h-3.5" />}
+                        onTrigger={() =>
                           openBookingModal({
                             eventType: (activeTestimonial.eventType === 'corporate' ? 'corporate' : 'wedding') as EventType,
                             location: activeTestimonial.companyOrEvent,
                           })
                         }
-                        className="tactile-pill-btn px-5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>Book Similar Setup</span>
-                      </button>
+                      />
                     </div>
                   </div>
                 </motion.div>
@@ -459,18 +483,32 @@ export const TestimonialsView: React.FC = () => {
               <StaggerItem key={test.id}>
                 <ParallaxTiltCard className="relative bg-white/92 border border-[#5C6CA8]/18 hover:border-[#4E458E]/40 rounded-3xl p-6 sm:p-7 space-y-4 flex flex-col justify-between h-full transition-all duration-300 group shadow-[0_18px_45px_-22px_rgba(56,72,128,0.18)]">
                   {isAdminLoggedIn && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openCardEditor('testimonial', test);
-                      }}
-                      className="btn-effect-glass-3d absolute top-3.5 right-3.5 z-20 px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
-                      title="Edit Review (Admin)"
-                    >
-                      <Pencil className="w-3 h-3" />
-                      <span>Edit</span>
-                    </button>
+                    <div className="flex items-center justify-end gap-1.5 -mt-1 -mr-1">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openCardEditor('testimonial', test);
+                        }}
+                        className="btn-effect-glass-3d px-2.5 py-1 text-[11px] flex items-center gap-1 cursor-pointer"
+                        title="Edit Review (Admin)"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      <SplitConfirmButton
+                        compact
+                        intent="danger"
+                        triggerLabel="Delete"
+                        cancelLabel="Keep"
+                        confirmLabel="Confirm"
+                        title="Permanently delete review (Admin)"
+                        onConfirm={() => {
+                          deleteTestimonial(test.id);
+                          showToast('Review Deleted', `Testimonial by "${test.author}" removed permanently.`, 'success');
+                        }}
+                      />
+                    </div>
                   )}
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -479,11 +517,7 @@ export const TestimonialsView: React.FC = () => {
                           <Star key={i} className="w-4 h-4 fill-[#E27B58] text-[#E27B58]" />
                         ))}
                       </div>
-                      <span
-                        className={`text-[10px] font-semibold text-[#4E458E] uppercase bg-[#EFEAF9] px-2.5 py-0.5 rounded-md border border-[#C3B4EE]/50 truncate max-w-[160px] ${
-                          isAdminLoggedIn ? 'mr-16' : ''
-                        }`}
-                      >
+                      <span className="text-[10px] font-semibold text-[#4E458E] uppercase bg-[#EFEAF9] px-2.5 py-0.5 rounded-md border border-[#C3B4EE]/50 truncate max-w-[160px]">
                         {test.eventType.replace('_', ' ')}
                       </span>
                     </div>

@@ -284,7 +284,7 @@ export const saveSiteSettingsToStore = async (settings: {
   if (settings.bufferDaysAfter !== undefined) {
     localStorage.setItem(STORAGE_KEYS.BUFFER_AFTER, settings.bufferDaysAfter.toString());
   }
-  if (settings.announcement) {
+  if (settings.announcement !== undefined) {
     setLocalItem(STORAGE_KEYS.ANNOUNCEMENT, settings.announcement);
   }
 };
@@ -345,6 +345,14 @@ export const saveTikTokConfigToStore = async (config: TikTokSectionConfig): Prom
   setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, config);
 };
 
+export const isWorkspaceCleanSlateActive = (): boolean => {
+  try {
+    return localStorage.getItem('sbl_clean_slate_local_v1') === '1';
+  } catch {
+    return false;
+  }
+};
+
 // --- Minimal Settings Initialization (Zero demo/mock data seeding) ---
 export const seedInitialDataIfEmpty = (
   initialData: {
@@ -379,6 +387,7 @@ export const seedInitialDataIfEmpty = (
 
 export const clearWorkspaceLocalCache = (): void => {
   try {
+    localStorage.setItem('sbl_clean_slate_local_v1', '1');
     const keysToResetEmpty = [
       STORAGE_KEYS.SERVICES,
       STORAGE_KEYS.BOOKINGS,
@@ -393,9 +402,18 @@ export const clearWorkspaceLocalCache = (): void => {
       'sbl_services_catalog_v2',
       'sbl_gallery_showcase_v2',
       'sbl_video_reels_v2',
-      'sbl_pending_content_sync_queue',
     ];
-    keysToResetEmpty.forEach((k) => localStorage.removeItem(k));
+    keysToResetEmpty.forEach((k) => localStorage.setItem(k, '[]'));
+    setLocalItem(STORAGE_KEYS.ANNOUNCEMENT, {
+      enabled: false,
+      badge: 'SBL EVENTS',
+      message: '',
+      actionText: 'Get Quote',
+      actionType: 'booking',
+      urgent: false,
+    });
+    localStorage.removeItem('sbl_pending_content_sync_queue');
+    localStorage.removeItem('sbl_pending_app_sync_v1');
   } catch (err) {
     console.warn('[LocalStore] Cache clear notice:', err);
   }

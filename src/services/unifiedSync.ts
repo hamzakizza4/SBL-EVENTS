@@ -117,195 +117,122 @@ export {
   wipeAllWorkspaceDataFromFirestore
 };
 
+const syncPair = async (localOp: Promise<any>, cloudOp: Promise<any>): Promise<void> => {
+  await localOp.catch(console.warn);
+  await cloudOp;
+};
+
 // 1. Services
 export const syncSaveService = async (service: Service): Promise<void> => {
-  await Promise.allSettled([
-    saveServiceToStore(service),
-    saveServiceToFirestore(service)
-  ]);
+  await syncPair(saveServiceToStore(service), saveServiceToFirestore(service));
 };
 
 export const syncDeleteService = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteServiceFromStore(id),
-    deleteServiceFromFirestore(id)
-  ]);
+  await syncPair(deleteServiceFromStore(id), deleteServiceFromFirestore(id));
 };
 
 // 2. Gallery Showcase
 export const syncSaveGalleryItem = async (item: GalleryItem): Promise<void> => {
-  await Promise.allSettled([
-    saveGalleryItemToStore(item),
-    saveGalleryItemToFirestore(item)
-  ]);
+  await syncPair(saveGalleryItemToStore(item), saveGalleryItemToFirestore(item));
 };
 
 export const syncDeleteGalleryItem = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteGalleryItemFromStore(id),
-    deleteGalleryItemFromFirestore(id)
-  ]);
+  await syncPair(deleteGalleryItemFromStore(id), deleteGalleryItemFromFirestore(id));
 };
 
 // 3. Event Categories
 export const syncSaveEventCategory = async (category: EventCategoryItem): Promise<void> => {
-  await Promise.allSettled([
-    saveEventCategoryToStore(category),
-    saveEventCategoryToFirestore(category)
-  ]);
+  await syncPair(saveEventCategoryToStore(category), saveEventCategoryToFirestore(category));
 };
 
 export const syncDeleteEventCategory = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteEventCategoryFromStore(id),
-    deleteEventCategoryFromFirestore(id)
-  ]);
+  await syncPair(deleteEventCategoryFromStore(id), deleteEventCategoryFromFirestore(id));
 };
 
 // 4. Inventory Items
 export const syncSaveInventoryItem = async (item: InventoryItem): Promise<void> => {
-  await Promise.allSettled([
-    saveInventoryItemToStore(item),
-    saveInventoryItemToFirestore(item)
-  ]);
+  await syncPair(saveInventoryItemToStore(item), saveInventoryItemToFirestore(item));
 };
 
 export const syncDeleteInventoryItem = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteInventoryItemFromStore(id),
-    deleteInventoryItemFromFirestore(id)
-  ]);
+  await syncPair(deleteInventoryItemFromStore(id), deleteInventoryItemFromFirestore(id));
 };
 
 // 5. Bookings
 export const syncSaveBooking = async (booking: Booking): Promise<void> => {
-  await Promise.allSettled([
-    saveBookingToStore(booking),
-    saveBookingToFirestore(booking)
-  ]);
+  await syncPair(saveBookingToStore(booking), saveBookingToFirestore(booking));
 };
 
 export const syncUpdateBooking = async (id: string, updates: Partial<Booking>): Promise<void> => {
-  await Promise.allSettled([
-    updateBookingInStore(id, updates),
-    updateBookingInFirestore(id, updates)
-  ]);
+  await syncPair(updateBookingInStore(id, updates), updateBookingInFirestore(id, updates));
 };
 
 export const syncDeleteBooking = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteBookingFromStore(id),
-    deleteBookingFromFirestore(id)
-  ]);
+  await syncPair(deleteBookingFromStore(id), deleteBookingFromFirestore(id));
 };
 
 export const syncBulkDeleteBookings = async (ids: string[]): Promise<void> => {
-  await Promise.allSettled([
-    bulkDeleteBookingsFromStore(ids),
-    bulkDeleteBookingsFromFirestore(ids)
-  ]);
+  await syncPair(bulkDeleteBookingsFromStore(ids), bulkDeleteBookingsFromFirestore(ids));
 };
 
 // 6. Calendar Events
 export const syncSaveCalendarEvent = async (event: CalendarEvent): Promise<void> => {
-  await Promise.allSettled([
-    saveCalendarEventToStore(event),
-    saveCalendarEventToFirestore(event)
-  ]);
+  await syncPair(saveCalendarEventToStore(event), saveCalendarEventToFirestore(event));
 };
 
 export const syncDeleteCalendarEvent = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteCalendarEventFromStore(id),
-    deleteCalendarEventFromFirestore(id)
-  ]);
+  await syncPair(deleteCalendarEventFromStore(id), deleteCalendarEventFromFirestore(id));
 };
 
 // 7. Callback Requests
 export const syncSaveCallbackRequest = async (req: CallbackRequest): Promise<void> => {
-  await Promise.allSettled([
-    saveCallbackRequestToStore(req),
-    saveCallbackRequestToFirestore(req)
-  ]);
+  await syncPair(saveCallbackRequestToStore(req), saveCallbackRequestToFirestore(req));
 };
 
 export const syncUpdateCallbackRequest = async (id: string, updates: Partial<CallbackRequest>): Promise<void> => {
-  await Promise.allSettled([
-    updateCallbackRequestInStore(id, updates),
-    updateCallbackRequestInFirestore(id, updates)
-  ]);
+  await syncPair(updateCallbackRequestInStore(id, updates), updateCallbackRequestInFirestore(id, updates));
 };
 
 export const syncDeleteCallbackRequest = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteCallbackRequestFromStore(id),
-    deleteCallbackRequestFromFirestore(id)
-  ]);
+  await syncPair(deleteCallbackRequestFromStore(id), deleteCallbackRequestFromFirestore(id));
 };
 
 // 8. Testimonials
 export const syncSaveTestimonial = async (testimonial: Testimonial): Promise<void> => {
-  await Promise.allSettled([
-    saveTestimonialToStore(testimonial),
-    saveTestimonialToFirestore(testimonial)
-  ]);
+  await syncPair(saveTestimonialToStore(testimonial), saveTestimonialToFirestore(testimonial));
 };
 
 export const syncDeleteTestimonial = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteTestimonialFromStore(id),
-    deleteTestimonialFromFirestore(id)
-  ]);
+  await syncPair(deleteTestimonialFromStore(id), deleteTestimonialFromFirestore(id));
 };
 
 // 9. Site Settings (Announcement, Buffers)
 export const syncSaveSiteSettings = async (settings: { bufferDaysBefore?: number; bufferDaysAfter?: number; announcement?: SiteAnnouncement }): Promise<void> => {
-  await Promise.allSettled([
-    saveSiteSettingsToStore(settings),
-    saveSiteSettingsToFirestore(settings)
-  ]);
+  await syncPair(saveSiteSettingsToStore(settings), saveSiteSettingsToFirestore(settings));
 };
 
 // 10. Activity Logs
 export const syncSaveActivityLog = async (log: ActivityLog): Promise<void> => {
-  await Promise.allSettled([
-    saveActivityLogToStore(log),
-    saveActivityLogToFirestore(log)
-  ]);
+  await syncPair(saveActivityLogToStore(log), saveActivityLogToFirestore(log));
 };
 
 export const syncDeleteActivityLog = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteActivityLogFromStore(id),
-    deleteActivityLogFromFirestore(id)
-  ]);
+  await syncPair(deleteActivityLogFromStore(id), deleteActivityLogFromFirestore(id));
 };
 
 export const syncClearAllActivityLogs = async (ids: string[]): Promise<void> => {
-  await Promise.allSettled([
-    clearAllActivityLogsFromStore(ids),
-    clearAllActivityLogsFromFirestore(ids)
-  ]);
+  await syncPair(clearAllActivityLogsFromStore(ids), clearAllActivityLogsFromFirestore(ids));
 };
 
 // 11. TikTok Reels & Live Hub
 export const syncSaveVideoReel = async (reel: VideoReel): Promise<void> => {
-  await Promise.allSettled([
-    saveVideoReelToStore(reel),
-    saveVideoReelToFirestore(reel)
-  ]);
+  await syncPair(saveVideoReelToStore(reel), saveVideoReelToFirestore(reel));
 };
 
 export const syncDeleteVideoReel = async (id: string): Promise<void> => {
-  await Promise.allSettled([
-    deleteVideoReelFromStore(id),
-    deleteVideoReelFromFirestore(id)
-  ]);
+  await syncPair(deleteVideoReelFromStore(id), deleteVideoReelFromFirestore(id));
 };
 
 export const syncSaveTikTokConfig = async (config: TikTokSectionConfig): Promise<void> => {
-  await Promise.allSettled([
-    saveTikTokConfigToStore(config),
-    saveTikTokConfigToFirestore(config)
-  ]);
+  await syncPair(saveTikTokConfigToStore(config), saveTikTokConfigToFirestore(config));
 };

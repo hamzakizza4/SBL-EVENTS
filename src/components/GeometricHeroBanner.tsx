@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { COMPANY_CONTACT_INFO } from '../data/mockData';
 import { DepthParallaxSection, DepthLayer } from './DepthParallaxLayers';
+import { HoldToActionButton } from './HoldToActionButton';
 
 export interface HeroCtaProps {
   label: string;
@@ -66,13 +67,65 @@ export const GeometricHeroBanner: React.FC<GeometricHeroBannerProps> = ({
   const renderCtaButton = (cta?: HeroCtaProps, isFirst?: boolean) => {
     if (!cta) return null;
 
+    const isWhatsapp = cta.variant === 'whatsapp' || Boolean(cta.href?.includes('wa.me'));
+    const isCall = Boolean(cta.href?.startsWith('tel:'));
+    const isReserve =
+      !cta.href &&
+      (cta.variant === 'primary' || (!cta.variant && isFirst)) &&
+      /book|reserve|plan/i.test(cta.label);
+
+    if (isWhatsapp) {
+      return (
+        <HoldToActionButton
+          key={cta.label}
+          id={cta.id}
+          variant="whatsapp"
+          label={cta.label.toLowerCase().includes('hold') ? cta.label : `Hold · ${cta.label}`}
+          holdingLabel="Opening WhatsApp"
+          href={cta.href}
+          external={cta.isExternal}
+          onTrigger={cta.onClick}
+          icon={cta.icon}
+          size="lg"
+        />
+      );
+    }
+
+    if (isCall) {
+      return (
+        <HoldToActionButton
+          key={cta.label}
+          id={cta.id}
+          variant="call"
+          label={cta.label.toLowerCase().includes('hold') ? cta.label : `Hold · ${cta.label}`}
+          holdingLabel="Dialing"
+          href={cta.href}
+          onTrigger={cta.onClick}
+          icon={cta.icon}
+          size="lg"
+        />
+      );
+    }
+
+    if (isReserve) {
+      return (
+        <HoldToActionButton
+          key={cta.label}
+          id={cta.id}
+          variant="reserve"
+          label={cta.label.toLowerCase().includes('hold') ? cta.label : `Hold · ${cta.label}`}
+          holdingLabel="Reserving"
+          onTrigger={cta.onClick}
+          icon={cta.icon}
+          size="lg"
+        />
+      );
+    }
+
     const isPrimary = cta.variant === 'primary' || (!cta.variant && isFirst);
-    const isWhatsapp = cta.variant === 'whatsapp';
     const isTiktok = cta.variant === 'tiktok';
     const variantClasses = isPrimary
       ? 'tactile-pill-btn text-xs sm:text-sm px-7 py-3.5'
-      : isWhatsapp
-      ? 'btn-effect-glass-3d rounded-full bg-white text-[#18203B] text-xs sm:text-sm px-6 py-3.5 font-semibold'
       : isTiktok
       ? 'btn-effect-peach text-xs sm:text-sm px-6 py-3.5'
       : 'btn-effect-magnetic-outline rounded-full bg-white/90 text-[#18203B] text-xs sm:text-sm px-6 py-3.5 font-semibold';
@@ -145,16 +198,16 @@ export const GeometricHeroBanner: React.FC<GeometricHeroBannerProps> = ({
           </p>
 
           {showSocials && (
-            <div className="flex items-center gap-2.5">
-              <a
+            <div className="flex flex-wrap items-center gap-2">
+              <HoldToActionButton
+                variant="whatsapp"
+                compact
+                label="Hold for WhatsApp"
+                holdingLabel="Opening"
                 href={COMPANY_CONTACT_INFO.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-effect-glass-3d w-8 h-8 rounded-full bg-white text-[#2B5C8F] flex items-center justify-center"
-                title="Chat on WhatsApp"
-              >
-                <MessageCircle className="w-3.5 h-3.5" />
-              </a>
+                external
+                title="Hold to open WhatsApp chat"
+              />
               <a
                 href={COMPANY_CONTACT_INFO.tiktokUrl}
                 target="_blank"
@@ -171,13 +224,14 @@ export const GeometricHeroBanner: React.FC<GeometricHeroBannerProps> = ({
               >
                 <Mail className="w-3.5 h-3.5" />
               </a>
-              <a
+              <HoldToActionButton
+                variant="call"
+                compact
+                label="Hold to Call"
+                holdingLabel="Dialing"
                 href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`}
-                className="btn-effect-glass-3d w-8 h-8 rounded-full bg-white text-[#18203B] flex items-center justify-center"
-                title="Direct Call"
-              >
-                <Phone className="w-3.5 h-3.5" />
-              </a>
+                title="Hold to call SBL Hotline"
+              />
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, Sparkles } from '@react-three/drei';
 import * as THREE from 'three';
 import { useApp } from '../context/AppContext';
+import { HoldToActionButton } from './HoldToActionButton';
 import { getThemeClasses } from '../utils/themeStyles';
 import { copyTextSafely } from '../utils/browserSafe';
 import { 
@@ -895,13 +896,15 @@ Booking Reference: SBL-STAGE-${Date.now().toString().slice(-6)}`;
               </div>
             </div>
 
-            <button
-              onClick={handleBookCurrentSetup}
-              className="btn-effect-peach w-full py-3 text-xs justify-center cursor-pointer mt-2 flex items-center gap-2"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Reserve Configuration</span>
-            </button>
+            <HoldToActionButton
+              variant="reserve"
+              fullWidth
+              size="md"
+              label="Hold to Reserve Configuration"
+              holdingLabel="Reserving"
+              onTrigger={handleBookCurrentSetup}
+              className="mt-2"
+            />
           </div>
         </div>
       </div>

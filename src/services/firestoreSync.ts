@@ -312,6 +312,7 @@ export const saveCalendarEventToFirestore = async (event: CalendarEvent) => {
     await setDoc(docRef, cleanData(event));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.CALENDAR_EVENTS}/${event.id}`);
+    throw err;
   }
 };
 
@@ -321,6 +322,7 @@ export const deleteCalendarEventFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CALENDAR_EVENTS}/${id}`);
+    throw err;
   }
 };
 
@@ -331,6 +333,7 @@ export const saveBookingToFirestore = async (booking: Booking) => {
     await setDoc(docRef, cleanData(booking));
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `${COLLECTIONS.BOOKINGS}/${booking.id}`);
+    throw err;
   }
 };
 
@@ -340,30 +343,37 @@ export const updateBookingInFirestore = async (id: string, updates: Partial<Book
     await updateDoc(docRef, cleanData(updates));
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.BOOKINGS}/${id}`);
+    throw err;
   }
 };
 
 export const deleteBookingFromFirestore = async (id: string) => {
   try {
-    const docRef = doc(db, COLLECTIONS.BOOKINGS, id);
-    await deleteDoc(docRef);
+    const batch = writeBatch(db);
+    batch.delete(doc(db, COLLECTIONS.BOOKINGS, id));
+    batch.delete(doc(db, COLLECTIONS.CALENDAR_EVENTS, `cal-evt-${id}`));
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.BOOKINGS}/${id}`);
+    throw err;
   }
 };
 
 export const bulkDeleteBookingsFromFirestore = async (ids: string[]) => {
   try {
-    const batch = writeBatch(db);
-    ids.forEach((id) => {
-      const docRef = doc(db, COLLECTIONS.BOOKINGS, id);
-      batch.delete(docRef);
-      const calDocRef = doc(db, COLLECTIONS.CALENDAR_EVENTS, `cal-evt-${id}`);
-      batch.delete(calDocRef);
-    });
-    await batch.commit();
+    const chunkSize = 200; // 200 bookings = 400 delete ops (safe under 500 batch limit)
+    for (let i = 0; i < ids.length; i += chunkSize) {
+      const chunk = ids.slice(i, i + chunkSize);
+      const batch = writeBatch(db);
+      chunk.forEach((id) => {
+        batch.delete(doc(db, COLLECTIONS.BOOKINGS, id));
+        batch.delete(doc(db, COLLECTIONS.CALENDAR_EVENTS, `cal-evt-${id}`));
+      });
+      await batch.commit();
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, COLLECTIONS.BOOKINGS);
+    throw err;
   }
 };
 
@@ -420,6 +430,7 @@ export const saveEventCategoryToFirestore = async (category: EventCategoryItem) 
     await setDoc(docRef, cleanData(category));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.CATEGORIES}/${category.id}`);
+    throw err;
   }
 };
 
@@ -429,6 +440,7 @@ export const deleteEventCategoryFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CATEGORIES}/${id}`);
+    throw err;
   }
 };
 
@@ -439,6 +451,7 @@ export const saveCallbackRequestToFirestore = async (req: CallbackRequest) => {
     await setDoc(docRef, cleanData(req));
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `${COLLECTIONS.CALLBACKS}/${req.id}`);
+    throw err;
   }
 };
 
@@ -448,6 +461,7 @@ export const updateCallbackRequestInFirestore = async (id: string, updates: Part
     await updateDoc(docRef, cleanData(updates));
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `${COLLECTIONS.CALLBACKS}/${id}`);
+    throw err;
   }
 };
 
@@ -457,6 +471,7 @@ export const deleteCallbackRequestFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.CALLBACKS}/${id}`);
+    throw err;
   }
 };
 
@@ -467,6 +482,7 @@ export const saveTestimonialToFirestore = async (testimonial: Testimonial) => {
     await setDoc(docRef, cleanData(testimonial));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.TESTIMONIALS}/${testimonial.id}`);
+    throw err;
   }
 };
 
@@ -476,6 +492,7 @@ export const deleteTestimonialFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.TESTIMONIALS}/${id}`);
+    throw err;
   }
 };
 
@@ -486,6 +503,7 @@ export const saveInventoryItemToFirestore = async (item: InventoryItem) => {
     await setDoc(docRef, cleanData(item));
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.INVENTORY}/${item.id}`);
+    throw err;
   }
 };
 
@@ -495,6 +513,7 @@ export const deleteInventoryItemFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.INVENTORY}/${id}`);
+    throw err;
   }
 };
 
@@ -505,6 +524,7 @@ export const saveSiteSettingsToFirestore = async (settings: { bufferDaysBefore?:
     await setDoc(docRef, cleanData(settings), { merge: true });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, `${COLLECTIONS.SETTINGS}/global_config`);
+    throw err;
   }
 };
 
@@ -532,19 +552,27 @@ export const deleteActivityLogFromFirestore = async (id: string) => {
     await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, `${COLLECTIONS.ACTIVITY_LOGS}/${id}`);
+    throw err;
   }
 };
 
-export const clearAllActivityLogsFromFirestore = async (logIds: string[]) => {
+export const clearAllActivityLogsFromFirestore = async (logIds: string[] = []) => {
   try {
-    const batch = writeBatch(db);
-    logIds.forEach((id) => {
-      const docRef = doc(db, COLLECTIONS.ACTIVITY_LOGS, id);
-      batch.delete(docRef);
-    });
-    await batch.commit();
+    const allIds = new Set<string>(logIds);
+    const snap = await getDocs(collection(db, COLLECTIONS.ACTIVITY_LOGS));
+    snap.forEach((docSnap) => allIds.add(docSnap.id));
+    const idList = Array.from(allIds);
+    const chunkSize = 400;
+    for (let i = 0; i < idList.length; i += chunkSize) {
+      const batch = writeBatch(db);
+      idList.slice(i, i + chunkSize).forEach((id) => {
+        batch.delete(doc(db, COLLECTIONS.ACTIVITY_LOGS, id));
+      });
+      await batch.commit();
+    }
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, COLLECTIONS.ACTIVITY_LOGS);
+    throw err;
   }
 };
 
@@ -713,15 +741,22 @@ export const wipeAllWorkspaceDataFromFirestore = async (): Promise<void> => {
     COLLECTIONS.ACTIVITY_LOGS,
   ];
 
-  const batch = writeBatch(db);
+  const refsToDelete = [];
   for (const colName of collectionNames) {
     const snap = await getDocs(collection(db, colName));
     snap.forEach((docSnap) => {
-      batch.delete(docSnap.ref);
+      refsToDelete.push(docSnap.ref);
     });
   }
 
-  batch.set(
+  const chunkSize = 400;
+  for (let i = 0; i < refsToDelete.length; i += chunkSize) {
+    const batch = writeBatch(db);
+    refsToDelete.slice(i, i + chunkSize).forEach((ref) => batch.delete(ref));
+    await batch.commit();
+  }
+
+  await setDoc(
     doc(db, COLLECTIONS.SETTINGS, 'global_config'),
     cleanData({
       bufferDaysBefore: 2,
@@ -736,8 +771,6 @@ export const wipeAllWorkspaceDataFromFirestore = async (): Promise<void> => {
       },
     })
   );
-
-  await batch.commit();
 };
 
 // Minimal bootstrap: never writes demo items; only runs one-time legacy cleanup & ensures Major Admin credential doc exists

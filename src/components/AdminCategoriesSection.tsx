@@ -35,7 +35,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { EventCategoryItem } from '../types';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 interface AdminCategoriesSectionProps {
   onSelectCategoryFilter?: (slug: string) => void;
@@ -938,24 +938,16 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </p>
               </div>
 
-              <div className="flex justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteConfirmId(null)}
-                  className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Cancel</span>
-                </button>
-                <HoldToDeleteButton
-                  onConfirmDelete={() => {
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  cancelLabel="Cancel"
+                  confirmLabel="Delete Category"
+                  onCancel={() => setDeleteConfirmId(null)}
+                  onConfirm={() => {
                     deleteEventCategory(deleteConfirmId);
                     setDeleteConfirmId(null);
                   }}
-                  holdDurationMs={1100}
-                  idleLabel="Hold to Delete Category"
-                  holdingLabel="Deleting"
-                  variant="danger"
                 />
               </div>
             </motion.div>
@@ -990,25 +982,18 @@ export const AdminCategoriesSection: React.FC<AdminCategoriesSectionProps> = ({ 
                 </p>
               </div>
 
-              <div className="flex justify-center gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setResetConfirmOpen(false)}
-                  className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  <span>Keep Current</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  intent="peach"
+                  cancelLabel="Keep Current"
+                  confirmLabel="Clear All Categories"
+                  onCancel={() => setResetConfirmOpen(false)}
+                  onConfirm={() => {
                     resetEventCategoriesToDefault();
                     setResetConfirmOpen(false);
                   }}
-                  className="btn-effect-peach px-4 py-2 text-xs font-bold cursor-pointer whitespace-nowrap"
-                >
-                  Clear All Categories
-                </button>
+                />
               </div>
             </motion.div>
           </div>

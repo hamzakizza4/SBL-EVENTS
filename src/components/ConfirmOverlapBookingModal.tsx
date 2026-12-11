@@ -2,7 +2,8 @@ import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { BookingConflictDetails } from '../utils/bookingConflictValidator';
 import { Booking } from '../types';
-import { AlertTriangle, ShieldAlert } from 'lucide-react';
+import { ShieldAlert } from 'lucide-react';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 interface ConfirmOverlapBookingModalProps {
   isOpen: boolean;
@@ -77,22 +78,15 @@ export const ConfirmOverlapBookingModal: React.FC<ConfirmOverlapBookingModalProp
             Confirming this booking will schedule concurrent equipment logistics. Ensure you have sufficient tents, sound rigs, and trucks before approving.
           </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="btn-effect-magnetic-outline w-full sm:w-auto px-4 py-2.5 font-semibold text-xs cursor-pointer"
-            >
-              Cancel &amp; Propose New Date
-            </button>
-            <button
-              type="button"
-              onClick={() => onProceedAnyway(booking)}
-              className="btn-effect-peach w-full sm:w-auto px-5 py-2.5 text-xs cursor-pointer flex items-center justify-center gap-1.5"
-            >
-              <AlertTriangle className="w-3.5 h-3.5" />
-              <span>Confirm Overlap Anyway</span>
-            </button>
+          <div className="pt-2">
+            <SplitConfirmButton
+              mode="always-split"
+              intent="peach"
+              cancelLabel="Cancel & Change Date"
+              confirmLabel="Confirm Overlap Anyway"
+              onCancel={onClose}
+              onConfirm={() => onProceedAnyway(booking)}
+            />
           </div>
         </motion.div>
       </div>

@@ -6,6 +6,7 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from './ScrollReveal';
 import { sblStageBlueTrussImg } from '../data/mockData';
 import { ArrowLeft, Calendar, ShieldCheck, Box, PhoneCall, Users } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { HoldToActionButton } from './HoldToActionButton';
 
 export const StagePlannerView: React.FC = () => {
   const { setCurrentPage, openBookingModal } = useApp();
@@ -57,13 +58,14 @@ export const StagePlannerView: React.FC = () => {
           <span>Back to Home</span>
         </button>
 
-        <button
-          onClick={() => openBookingModal()}
-          className="btn-effect-peach px-5 py-2.5 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-        >
-          <Calendar className="w-3.5 h-3.5" />
-          <span>Request Custom Rig</span>
-        </button>
+        <HoldToActionButton
+          variant="reserve"
+          size="sm"
+          label="Hold to Request Rig"
+          holdingLabel="Opening..."
+          icon={<Calendar className="w-3.5 h-3.5" />}
+          onTrigger={() => openBookingModal()}
+        />
       </div>
 
       {/* Open-Canvas Editorial Studio Intro (No heavy outer box) */}

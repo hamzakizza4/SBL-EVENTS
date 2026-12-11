@@ -24,7 +24,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import { Summary3DPreview } from './Summary3DPreview';
 
 interface AdminMonthlyCalendarProps {
@@ -792,13 +792,12 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                       <span className="text-xs font-bold text-[#4E458E] uppercase tracking-wide">
                         {evt.status.replace('_', ' ')}
                       </span>
-                      <HoldToDeleteButton
-                        onConfirmDelete={() => deleteCalendarEvent(evt.id)}
+                      <SplitConfirmButton
+                        onConfirm={() => deleteCalendarEvent(evt.id)}
                         compact
-                        variant="subtle"
-                        idleLabel="Hold"
-                        holdingLabel="Del"
-                        title="Hold to remove custom date hold"
+                        triggerLabel="Remove"
+                        confirmLabel="Confirm"
+                        title="Remove custom date hold"
                       />
                     </div>
                     <h4 className="font-bold text-[#18203B] text-sm">{evt.title}</h4>
@@ -913,20 +912,17 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FCE4D8] text-[#B55432] text-xs">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
-                  Press and hold the confirmation button below to permanently release this calendar date.
+                  Confirm below to permanently release this calendar date.
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteDateModalTarget(null)}
-                  className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
-                >
-                  Cancel
-                </button>
-                <HoldToDeleteButton
-                  onConfirmDelete={() => {
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  cancelLabel="Cancel"
+                  confirmLabel="Clear Date"
+                  onCancel={() => setDeleteDateModalTarget(null)}
+                  onConfirm={() => {
                     const count = deleteDateModalTarget.confirmedBookings.length + deleteDateModalTarget.bookedCalEvents.length;
                     deleteDateModalTarget.confirmedBookings.forEach((b) => deleteBooking(b.id));
                     deleteDateModalTarget.bookedCalEvents.forEach((e) => deleteCalendarEvent(e.id));
@@ -937,10 +933,6 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                     );
                     setDeleteDateModalTarget(null);
                   }}
-                  holdDurationMs={1200}
-                  idleLabel="Hold to Clear Date"
-                  holdingLabel="Clearing"
-                  variant="danger"
                 />
               </div>
             </motion.div>
@@ -1007,20 +999,17 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
               <div className="flex items-start gap-2.5 p-3 rounded-xl bg-[#FCE4D8] text-[#B55432] text-xs">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                 <p>
-                  Hold to confirm removing this confirmed event and unlocking the date on the calendar.
+                  Confirm below to remove this confirmed event and unlock the date on the calendar.
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteSingleModalTarget(null)}
-                  className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
-                >
-                  Cancel
-                </button>
-                <HoldToDeleteButton
-                  onConfirmDelete={() => {
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  cancelLabel="Cancel"
+                  confirmLabel="Delete Booking"
+                  onCancel={() => setDeleteSingleModalTarget(null)}
+                  onConfirm={() => {
                     deleteBooking(deleteSingleModalTarget.id);
                     showToast(
                       'Booking Deleted',
@@ -1029,10 +1018,6 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                     );
                     setDeleteSingleModalTarget(null);
                   }}
-                  holdDurationMs={1100}
-                  idleLabel="Hold to Delete Booking"
-                  holdingLabel="Removing"
-                  variant="danger"
                 />
               </div>
             </motion.div>

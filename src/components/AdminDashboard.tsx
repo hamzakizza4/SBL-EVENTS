@@ -8,10 +8,11 @@ import {
 import { BookingConflictAlertModal } from './BookingConflictAlertModal';
 import { ConfirmOverlapBookingModal } from './ConfirmOverlapBookingModal';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import { Summary3DPreview } from './Summary3DPreview';
 import { formatUGX } from '../utils/currencyUtils';
 import { downloadBookingsCsv } from '../utils/csvExport';
+import { copyTextSafely } from '../utils/browserSafe';
 import {
   Lock,
   Unlock,
@@ -26,7 +27,11 @@ import {
   Edit3,
   Download,
   Eye,
+  EyeOff,
   ShieldCheck,
+  RefreshCw,
+  Copy,
+  Check,
   Star,
   Sparkles,
   Boxes,
@@ -81,6 +86,8 @@ export const AdminDashboard: React.FC = () => {
     isAdminLoggedIn, 
     currentAdminUser,
     adminUsers,
+    verifyAdminCredentials,
+    completeAdminOtpLogin,
     loginAdmin, 
     logoutAdmin, 
     changeAdminPassword,
@@ -122,6 +129,7 @@ export const AdminDashboard: React.FC = () => {
     wipeAllWorkspaceData,
     announcement,
     updateAnnouncement,
+    clearAnnouncement,
   } = useApp();
 
   const [bannerDraft, setBannerDraft] = useState({
@@ -142,9 +150,21 @@ export const AdminDashboard: React.FC = () => {
     });
   }, [announcement]);
 
-  // Authentication State
+  // Authentication & OTP Fusion State
   const [userIdInput, setUserIdInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
+  const [loginStage, setLoginStage] = useState<'credentials' | 'otp'>('credentials');
+  const [verifiedPendingAdmin, setVerifiedPendingAdmin] = useState<AdminUser | null>(null);
+  const [otpDigits, setOtpDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const otpCodeRef = React.useRef<string>('');
+  const [otpSessionDisplay, setOtpSessionDisplay] = useState<string>('');
+  const [showOtpCode, setShowOtpCode] = useState<boolean>(true);
+  const [otpCopied, setOtpCopied] = useState<boolean>(false);
+  const [otpExpiresAt, setOtpExpiresAt] = useState<number>(0);
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState<number>(0);
+  const [resendCooldownLeft, setResendCooldownLeft] = useState<number>(0);
+  const [otpAttemptsLeft, setOtpAttemptsLeft] = useState<number>(3);
+  const otpInputRefs = React.useRef<(HTMLInputElement | null)[]>([]);
 
   // Change Password Modal State
   const [isChangePasswordModalOpen, setIsChangePasswordModalOpen] = useState(false);
@@ -364,6 +384,177 @@ export const AdminDashboard: React.FC = () => {
 
   const isMajorAdmin = currentAdminUser?.isMajorAdmin ?? false;
 
+  const generateSixDigitOtp = (): string => {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return String(100000 + (arr[0] % 900000));
+  };
+
+  const issueFusionOtp = () => {
+    const code = generateSixDigitOtp();
+    otpCodeRef.current = code;
+    setOtpSessionDisplay(code);
+    setOtpDigits(['', '', '', '', '', '']);
+    setOtpCopied(false);
+    setOtpAttemptsLeft(3);
+    const expiresAt = Date.now() + 180_000;
+    setOtpExpiresAt(expiresAt);
+    setOtpSecondsLeft(180);
+    setResendCooldownLeft(30);
+    window.setTimeout(() => {
+      otpInputRefs.current[0]?.focus();
+    }, 80);
+  };
+
+  React.useEffect(() => {
+    if (isAdminLoggedIn || loginStage !== 'otp') return;
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000));
+      setOtpSecondsLeft(remaining);
+      setResendCooldownLeft((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [isAdminLoggedIn, loginStage, otpExpiresAt]);
+
+  const handleCancelOtpStage = () => {
+    otpCodeRef.current = '';
+    setOtpSessionDisplay('');
+    setOtpDigits(['', '', '', '', '', '']);
+    setVerifiedPendingAdmin(null);
+    setLoginStage('credentials');
+  };
+
+  const handleOtpDigitChange = (index: number, rawVal: string) => {
+    const digitsOnly = rawVal.replace(/\D/g, '');
+    if (!digitsOnly) {
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        next[index] = '';
+        return next;
+      });
+      return;
+    }
+
+    if (digitsOnly.length > 1) {
+      const pasted = digitsOnly.slice(0, 6).split('');
+      setOtpDigits((prev) => {
+        const next = [...prev];
+        for (let i = 0; i < 6; i++) {
+          if (pasted[i] !== undefined) next[i] = pasted[i];
+        }
+        return next;
+      });
+      const focusIdx = Math.min(5, digitsOnly.length - 1);
+      otpInputRefs.current[focusIdx]?.focus();
+      return;
+    }
+
+    setOtpDigits((prev) => {
+      const next = [...prev];
+      next[index] = digitsOnly;
+      return next;
+    });
+    if (index < 5) {
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace') {
+      if (!otpDigits[index] && index > 0) {
+        e.preventDefault();
+        setOtpDigits((prev) => {
+          const next = [...prev];
+          next[index - 1] = '';
+          return next;
+        });
+        otpInputRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      otpInputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      e.preventDefault();
+      otpInputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleOtpPaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i++) {
+      next[i] = pasted[i];
+    }
+    setOtpDigits(next);
+    otpInputRefs.current[Math.min(5, pasted.length - 1)]?.focus();
+  };
+
+  const handleVerifyOtpFusion = () => {
+    const lockout = checkAdminLockoutStatus();
+    if (lockout.isLocked) {
+      showToast(
+        'Portal Locked',
+        `Too many failed attempts detected. Please wait ${lockout.remainingSeconds} seconds before trying again.`,
+        'error'
+      );
+      return;
+    }
+
+    if (!verifiedPendingAdmin) {
+      handleCancelOtpStage();
+      return;
+    }
+
+    if (Date.now() > otpExpiresAt || otpSecondsLeft <= 0) {
+      showToast('OTP Expired', 'This verification code has expired. Tap Resend OTP for a fresh code.', 'warning');
+      return;
+    }
+
+    const enteredCode = otpDigits.join('');
+    if (enteredCode.length < 6) {
+      showToast('Incomplete Code', 'Please enter all 6 digits of your OTP Fusion code.', 'warning');
+      return;
+    }
+
+    if (enteredCode === otpCodeRef.current) {
+      const targetId = verifiedPendingAdmin.id;
+      resetLoginAttempts();
+      otpCodeRef.current = '';
+      setOtpSessionDisplay('');
+      setOtpDigits(['', '', '', '', '', '']);
+      setPasswordInput('');
+      setLoginStage('credentials');
+      setVerifiedPendingAdmin(null);
+      completeAdminOtpLogin(targetId);
+      return;
+    }
+
+    const attempt = recordFailedLoginAttempt();
+    const nextOtpRemaining = Math.max(0, otpAttemptsLeft - 1);
+    setOtpAttemptsLeft(nextOtpRemaining);
+
+    if (attempt.isLocked || nextOtpRemaining === 0) {
+      handleCancelOtpStage();
+      showToast(
+        'OTP Security Lockout',
+        attempt.isLocked
+          ? 'Multiple invalid attempts recorded. Portal locked for 60 seconds.'
+          : 'Maximum OTP attempts exceeded. Please verify your credentials again.',
+        'error'
+      );
+    } else {
+      showToast(
+        'Invalid OTP Code',
+        `Code mismatch. ${nextOtpRemaining} OTP attempt${nextOtpRemaining === 1 ? '' : 's'} remaining.`,
+        'error'
+      );
+      setOtpDigits(['', '', '', '', '', '']);
+      otpInputRefs.current[0]?.focus();
+    }
+  };
+
   const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const lockout = checkAdminLockoutStatus();
@@ -376,9 +567,16 @@ export const AdminDashboard: React.FC = () => {
       return;
     }
 
-    const success = loginAdmin(userIdInput, passwordInput);
-    if (success) {
-      resetLoginAttempts();
+    const check = verifyAdminCredentials(userIdInput, passwordInput);
+    if (check.success && check.user) {
+      setVerifiedPendingAdmin(check.user);
+      setLoginStage('otp');
+      issueFusionOtp();
+      showToast(
+        'Step 1 Verified · OTP Fusion Ready',
+        `Enter the 6-digit OTP code to complete login for ${check.user.name}.`,
+        'info'
+      );
     } else {
       const attempt = recordFailedLoginAttempt();
       if (attempt.isLocked) {
@@ -391,7 +589,7 @@ export const AdminDashboard: React.FC = () => {
         const remaining = Math.max(0, attempt.maxAttempts - attempt.attemptsCount);
         showToast(
           'Authentication Failed',
-          `Incorrect User ID or Password. ${remaining} attempt(s) remaining before temporary lockout.`,
+          `${check.message || 'Incorrect User ID or Password.'} ${remaining} attempt(s) remaining before temporary lockout.`,
           'error'
         );
       }
@@ -756,59 +954,240 @@ export const AdminDashboard: React.FC = () => {
   // VIEW: LOGIN GATEWAY
   // ==========================================
   if (!isAdminLoggedIn) {
+    const isOtpReady = otpDigits.every((d) => d.length === 1);
     return (
       <div className="min-h-[85vh] flex items-center justify-center px-4 pt-28 pb-20 pastel-atmosphere-canvas">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="max-w-md w-full rounded-3xl p-8 sm:p-10 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-[0_24px_70px_-20px_rgba(56,72,128,0.22)] space-y-6 relative overflow-hidden"
+          className="max-w-md w-full rounded-3xl p-7 sm:p-9 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] shadow-[0_24px_70px_-20px_rgba(56,72,128,0.22)] space-y-6 relative overflow-hidden"
         >
           <div className="absolute -top-20 -right-20 w-56 h-56 bg-[#C3B4EE]/25 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="text-center space-y-2 relative">
-            <div className="w-14 h-14 rounded-2xl bg-[#EFEAF9] border border-[#5C6CA8]/20 flex items-center justify-center mx-auto text-[#4E458E] shadow-xs">
-              <Lock className="w-7 h-7" />
+          {/* OTP Fusion Stage Stepper */}
+          <div className="relative flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/18 text-[11px] font-semibold">
+            <div className={`flex items-center gap-1.5 ${loginStage === 'otp' ? 'text-[#2B5C8F]' : 'text-[#4E458E] font-bold'}`}>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                loginStage === 'otp' ? 'bg-[#2B5C8F] text-white' : 'bg-[#4E458E] text-white'
+              }`}>
+                {loginStage === 'otp' ? <Check className="w-3 h-3" /> : '1'}
+              </span>
+              <span>Credentials</span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#18203B] font-['Syne']">
-              Admin Portal Login
-            </h1>
-            <p className="text-xs text-[#566085]">Sign in with your staff credentials</p>
+            <div className="h-[1px] flex-1 bg-[#5C6CA8]/25" />
+            <div className={`flex items-center gap-1.5 ${loginStage === 'otp' ? 'text-[#4E458E] font-bold' : 'text-[#566085]'}`}>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                loginStage === 'otp' ? 'bg-[#4E458E] text-white' : 'bg-white border border-[#5C6CA8]/30 text-[#566085]'
+              }`}>
+                2
+              </span>
+              <span>OTP Fusion</span>
+            </div>
           </div>
 
-          <form onSubmit={handleLoginSubmit} className="space-y-4 relative">
-            <div>
-              <label className="block text-xs font-semibold text-[#566085] mb-1.5">User ID</label>
-              <input
-                type="text"
-                value={userIdInput}
-                onChange={(e) => setUserIdInput(e.target.value)}
-                placeholder="Enter User ID"
-                className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-medium"
-                required
-              />
-            </div>
+          <AnimatePresence mode="wait">
+            {loginStage === 'credentials' ? (
+              <motion.div
+                key="stage-credentials"
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -12 }}
+                transition={{ duration: 0.2 }}
+                className="space-y-6 relative"
+              >
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 rounded-2xl bg-[#EFEAF9] border border-[#5C6CA8]/20 flex items-center justify-center mx-auto text-[#4E458E] shadow-xs">
+                    <Lock className="w-7 h-7" />
+                  </div>
+                  <h1 className="text-2xl sm:text-3xl font-extrabold tracking-[-0.03em] text-[#18203B] font-['Syne']">
+                    Admin Portal Login
+                  </h1>
+                  <p className="text-xs text-[#566085]">
+                    Protected by two-stage credentials + OTP Fusion gate
+                  </p>
+                </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#566085] mb-1.5">Password</label>
-              <input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="Enter password"
-                autoComplete="current-password"
-                className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-mono"
-                required
-              />
-            </div>
+                <form onSubmit={handleLoginSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-[#566085] mb-1.5">User ID</label>
+                    <input
+                      type="text"
+                      value={userIdInput}
+                      onChange={(e) => setUserIdInput(e.target.value)}
+                      placeholder="Enter User ID"
+                      className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-medium"
+                      required
+                    />
+                  </div>
 
-            <button
-              type="submit"
-              className="tactile-pill-btn w-full py-3.5 px-4 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Unlock className="w-4 h-4" />
-              <span>Sign In to Dashboard</span>
-            </button>
-          </form>
+                  <div>
+                    <label className="block text-xs font-semibold text-[#566085] mb-1.5">Password</label>
+                    <input
+                      type="password"
+                      value={passwordInput}
+                      onChange={(e) => setPasswordInput(e.target.value)}
+                      placeholder="Enter password"
+                      autoComplete="current-password"
+                      className="w-full px-4 py-3 rounded-xl border border-[#5C6CA8]/20 bg-white text-[#18203B] text-sm focus:outline-hidden focus:border-[#4E458E] transition-colors placeholder:text-[#566085]/60 font-mono"
+                      required
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="tactile-pill-btn w-full py-3.5 px-4 font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    <span>Verify &amp; Continue to OTP Fusion</span>
+                  </button>
+                </form>
+              </motion.div>
+            ) : (
+              <motion.div
+                key="stage-otp"
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 14 }}
+                transition={{ duration: 0.22 }}
+                className="space-y-5 relative"
+              >
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 rounded-2xl bg-[#EBF3FC] border border-[#5C6CA8]/25 flex items-center justify-center mx-auto text-[#2B5C8F] shadow-xs">
+                    <KeyRound className="w-7 h-7" />
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold tracking-[-0.03em] text-[#18203B] font-['Syne']">
+                    OTP Fusion Verification
+                  </h2>
+                  {verifiedPendingAdmin && (
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EFEAF9] border border-[#C3B4EE]/60 text-[11px] font-bold text-[#4E458E]">
+                      <span>{verifiedPendingAdmin.name}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono">{verifiedPendingAdmin.userId}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Live Session OTP Token Dispatch Card */}
+                <div className="p-3.5 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/20 space-y-2">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold text-[#566085]">Live Session Security Token</span>
+                    <span className={`font-mono font-bold tabular-nums ${otpSecondsLeft <= 30 ? 'text-[#B55432]' : 'text-[#2B5C8F]'}`}>
+                      {Math.floor(otpSecondsLeft / 60)}:{String(otpSecondsLeft % 60).padStart(2, '0')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 bg-white px-3 py-2 rounded-xl border border-[#5C6CA8]/15">
+                    <span className="font-mono text-base font-extrabold tracking-[0.22em] text-[#18203B] tabular-nums">
+                      {showOtpCode
+                        ? `${otpSessionDisplay.slice(0, 3)} ${otpSessionDisplay.slice(3)}`
+                        : '••• •••'}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setShowOtpCode((v) => !v)}
+                        className="p-1.5 rounded-lg bg-[#F4F8FE] hover:bg-[#EBF3FC] text-[#566085] hover:text-[#18203B] cursor-pointer"
+                        title={showOtpCode ? 'Hide OTP code' : 'Show OTP code'}
+                      >
+                        {showOtpCode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const ok = await copyTextSafely(otpSessionDisplay);
+                          if (ok) {
+                            setOtpCopied(true);
+                            window.setTimeout(() => setOtpCopied(false), 1800);
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#EFEAF9] hover:bg-[#E4DCF7] text-[#4E458E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        {otpCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                        <span>{otpCopied ? 'Copied' : 'Copy'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Split 3 | 3 OTP Digit Grid */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-[11px] text-[#566085]">
+                    <span className="font-semibold">Enter 6-Digit Fusion Code</span>
+                    <span className="font-mono tabular-nums">{otpAttemptsLeft} tries left</span>
+                  </div>
+
+                  <div className="flex items-center justify-center gap-1.5 sm:gap-2">
+                    {[0, 1, 2].map((idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => { otpInputRefs.current[idx] = el; }}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={otpDigits[idx]}
+                        onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        aria-label={`OTP digit ${idx + 1}`}
+                        className="w-10 h-12 sm:w-11 sm:h-13 text-center text-lg font-extrabold font-mono rounded-xl border border-[#5C6CA8]/30 bg-white text-[#18203B] focus:outline-hidden focus:border-[#4E458E] focus:ring-2 focus:ring-[#4E458E]/20 transition-all"
+                      />
+                    ))}
+
+                    <span className="text-[#5C6CA8] font-black px-0.5 select-none" aria-hidden="true">-</span>
+
+                    {[3, 4, 5].map((idx) => (
+                      <input
+                        key={idx}
+                        ref={(el) => { otpInputRefs.current[idx] = el; }}
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={6}
+                        value={otpDigits[idx]}
+                        onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
+                        onKeyDown={(e) => handleOtpKeyDown(idx, e)}
+                        onPaste={handleOtpPaste}
+                        aria-label={`OTP digit ${idx + 1}`}
+                        className="w-10 h-12 sm:w-11 sm:h-13 text-center text-lg font-extrabold font-mono rounded-xl border border-[#5C6CA8]/30 bg-white text-[#18203B] focus:outline-hidden focus:border-[#4E458E] focus:ring-2 focus:ring-[#4E458E]/20 transition-all"
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between text-xs">
+                  <button
+                    type="button"
+                    disabled={resendCooldownLeft > 0}
+                    onClick={issueFusionOtp}
+                    className="inline-flex items-center gap-1.5 font-semibold text-[#4E458E] hover:text-[#18203B] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    <span>
+                      {resendCooldownLeft > 0 ? `Resend OTP (${resendCooldownLeft}s)` : 'Resend OTP Code'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setOtpDigits(otpSessionDisplay.split(''))}
+                    className="text-[11px] font-bold text-[#2B5C8F] hover:underline cursor-pointer"
+                  >
+                    Auto-fill Token
+                  </button>
+                </div>
+
+                {/* Split Confirm Unlock Action Bar */}
+                <SplitConfirmButton
+                  mode="always-split"
+                  intent="confirm"
+                  cancelLabel="Back"
+                  confirmLabel="Verify & Unlock"
+                  disabled={!isOtpReady || otpSecondsLeft <= 0}
+                  onCancel={handleCancelOtpStage}
+                  onConfirm={handleVerifyOtpFusion}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
       </div>
     );
@@ -1367,13 +1746,14 @@ export const AdminDashboard: React.FC = () => {
                           {user.active ? 'Suspend' : 'Activate'}
                         </button>
 
-                        <HoldToDeleteButton
+                        <SplitConfirmButton
                           compact
-                          variant="danger"
-                          holdDurationMs={1000}
-                          idleLabel="Hold to Remove"
-                          holdingLabel="Removing"
-                          onConfirmDelete={() => deleteAdminUser(user.id)}
+                          intent="danger"
+                          triggerLabel="Remove"
+                          cancelLabel="Keep"
+                          confirmLabel="Confirm"
+                          title="Remove this staff member account"
+                          onConfirm={() => deleteAdminUser(user.id)}
                         />
                       </div>
                     )}
@@ -1689,18 +2069,16 @@ export const AdminDashboard: React.FC = () => {
                 {isMajorAdmin && (
                   <div className="pt-2 border-t border-[#C3B4EE]/40 space-y-1.5">
                     <p className="text-[11px] text-[#566085]">
-                      Need a completely fresh slate? Hold to erase all business data across the site while keeping your admin login.
+                      Need a completely fresh slate? Use split confirm below to erase all business data across the site while keeping your admin login.
                     </p>
-                    <HoldToDeleteButton
-                      variant="danger"
-                      holdDurationMs={1400}
-                      idleLabel="Hold to Clear All Workspace Data"
-                      holdingLabel="Clearing All Data..."
+                    <SplitConfirmButton
+                      intent="danger"
+                      triggerLabel="Clear All Workspace Data"
+                      cancelLabel="Keep Data"
+                      confirmLabel="Confirm Wipe All"
                       className="w-full justify-center"
-                      title="Press and hold to wipe all bookings, services, gallery, inventory, reviews, categories, and logs"
-                      onConfirmDelete={() => {
-                        void wipeAllWorkspaceData();
-                      }}
+                      title="Permanently wipe all bookings, services, gallery, inventory, reviews, categories, and logs"
+                      onConfirm={() => wipeAllWorkspaceData()}
                     />
                   </div>
                 )}
@@ -1761,22 +2139,38 @@ export const AdminDashboard: React.FC = () => {
                     placeholder="Type live visitor announcement..."
                     className="w-full px-3 py-2 rounded-xl bg-white border border-[#5C6CA8]/20 text-xs text-[#18203B] focus:outline-hidden focus:border-[#4E458E]"
                   />
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateAnnouncement({
-                        enabled: bannerDraft.message.trim().length > 0 ? true : bannerDraft.enabled,
-                        badge: bannerDraft.badge.trim() || 'SBL EVENTS',
-                        message: bannerDraft.message.trim(),
-                        actionText: bannerDraft.actionText || 'Book Event',
-                        actionType: bannerDraft.actionType,
-                      })
-                    }
-                    className="btn-effect-peach w-full py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>Publish Banner to All Visitors</span>
-                  </button>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateAnnouncement({
+                          enabled: bannerDraft.message.trim().length > 0 ? true : bannerDraft.enabled,
+                          badge: bannerDraft.badge.trim() || 'SBL EVENTS',
+                          message: bannerDraft.message.trim(),
+                          actionText: bannerDraft.actionText || 'Book Event',
+                          actionType: bannerDraft.actionType,
+                        })
+                      }
+                      className="btn-effect-peach flex-1 py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Publish Banner</span>
+                    </button>
+                    {(announcement.enabled || announcement.message.trim().length > 0) && (
+                      <SplitConfirmButton
+                        compact
+                        intent="danger"
+                        triggerLabel="Remove"
+                        cancelLabel="Keep"
+                        confirmLabel="Clear Banner"
+                        title="Remove live banner across the entire site"
+                        onConfirm={() => {
+                          clearAnnouncement();
+                          setBannerDraft((prev) => ({ ...prev, enabled: false, message: '' }));
+                        }}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
             </div>
@@ -2388,14 +2782,14 @@ export const AdminDashboard: React.FC = () => {
                               >
                                 <Eye className="w-3.5 h-3.5" />
                               </button>
-                              <HoldToDeleteButton
+                              <SplitConfirmButton
                                 compact
-                                variant="danger"
-                                holdDurationMs={900}
-                                idleLabel="Hold"
-                                holdingLabel="Del"
-                                title="Press and hold to delete booking permanently"
-                                onConfirmDelete={() => deleteBooking(b.id)}
+                                intent="danger"
+                                triggerLabel="Delete"
+                                cancelLabel="Keep"
+                                confirmLabel="Confirm"
+                                title="Delete booking permanently"
+                                onConfirm={() => deleteBooking(b.id)}
                               />
                             </div>
                           </td>
@@ -2729,14 +3123,14 @@ export const AdminDashboard: React.FC = () => {
                         >
                           <span>Edit Stock &amp; Pricing</span>
                         </button>
-                        <HoldToDeleteButton
+                        <SplitConfirmButton
                           compact
-                          variant="danger"
-                          holdDurationMs={900}
-                          idleLabel="Delete"
-                          holdingLabel="Removing"
-                          title="Press and hold to remove equipment item"
-                          onConfirmDelete={() => deleteInventoryItem(item.id)}
+                          intent="danger"
+                          triggerLabel="Delete"
+                          cancelLabel="Keep"
+                          confirmLabel="Confirm"
+                          title="Permanently remove equipment item"
+                          onConfirm={() => deleteInventoryItem(item.id)}
                         />
                       </div>
                     </div>
@@ -2818,15 +3212,15 @@ export const AdminDashboard: React.FC = () => {
                         Approve &amp; Publish
                       </button>
                     )}
-                    <HoldToDeleteButton
+                    <SplitConfirmButton
                       compact
-                      variant="danger"
-                      holdDurationMs={900}
-                      idleLabel="Hold to Delete"
-                      holdingLabel="Removing"
+                      intent="danger"
+                      triggerLabel="Delete"
+                      cancelLabel="Keep"
+                      confirmLabel="Confirm"
                       className="ml-auto"
-                      title="Press and hold to delete review permanently"
-                      onConfirmDelete={() => deleteTestimonial(test.id)}
+                      title="Permanently delete client review"
+                      onConfirm={() => deleteTestimonial(test.id)}
                     />
                   </div>
                 </div>
@@ -3501,6 +3895,20 @@ export const AdminDashboard: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-3 w-full sm:w-auto flex-wrap">
+                    <SplitConfirmButton
+                      compact
+                      intent="danger"
+                      triggerLabel="Delete Booking"
+                      cancelLabel="Keep"
+                      confirmLabel="Delete Permanently"
+                      title="Permanently delete this booking record"
+                      onConfirm={() => {
+                        const targetId = selectedBookingDetails.id;
+                        deleteBooking(targetId);
+                        setSelectedBookingDetails(null);
+                      }}
+                    />
+
                     <button
                       onClick={() => {
                         triggerMockEmailConfirmation({
@@ -3590,21 +3998,14 @@ export const AdminDashboard: React.FC = () => {
                 </p>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsBulkDeleteModalOpen(false)}
-                  className="btn-effect-magnetic-outline px-4 py-2.5 text-[#566085] hover:text-[#18203B] font-semibold text-xs cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <HoldToDeleteButton
-                  variant="danger"
-                  holdDurationMs={1200}
-                  idleLabel={`Hold to Delete (${selectedBookingIds.size})`}
-                  holdingLabel="Deleting"
-                  title="Press and hold to permanently delete all selected bookings"
-                  onConfirmDelete={handleConfirmBulkDelete}
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  intent="danger"
+                  cancelLabel="Cancel & Keep"
+                  confirmLabel={`Confirm Delete (${selectedBookingIds.size})`}
+                  onCancel={() => setIsBulkDeleteModalOpen(false)}
+                  onConfirm={handleConfirmBulkDelete}
                 />
               </div>
             </motion.div>

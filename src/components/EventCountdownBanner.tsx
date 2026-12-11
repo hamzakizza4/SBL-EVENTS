@@ -20,6 +20,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { formatUGX } from '../utils/currencyUtils';
 import { openExternalLink } from '../utils/browserSafe';
+import { HoldToActionButton } from './HoldToActionButton';
 
 interface TimeRemaining {
   days: number;
@@ -191,23 +192,24 @@ export const EventCountdownBanner: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-3">
-            <button
+            <HoldToActionButton
               id="countdown-primary-cta"
-              onClick={() => handleCtaClick(currentCampaign.actionType)}
-              className="tactile-pill-btn px-6 py-3 text-sm inline-flex items-center gap-2 cursor-pointer"
-            >
-              <span>{currentCampaign.ctaText}</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+              variant="reserve"
+              size="md"
+              label={`Hold · ${currentCampaign.ctaText}`}
+              holdingLabel="Opening"
+              trailingIcon={<ArrowRight className="w-4 h-4" />}
+              onTrigger={() => handleCtaClick(currentCampaign.actionType)}
+            />
 
-            <button
+            <HoldToActionButton
               id="countdown-whatsapp-cta"
-              onClick={() => handleCtaClick('whatsapp')}
-              className="btn-effect-peach px-5 py-3 text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>WhatsApp</span>
-            </button>
+              variant="whatsapp"
+              size="md"
+              label="Hold for WhatsApp"
+              holdingLabel="Opening"
+              onTrigger={() => handleCtaClick('whatsapp')}
+            />
 
             <button
               id="countdown-calendar-cta"

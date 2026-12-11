@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { AdminServiceModal } from './AdminServiceModal';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import { compressImageFileOrDataUrl } from '../utils/imageOptimizer';
 import { CURATED_SERVICE_IMAGE_PRESETS } from '../data/curatedPresets';
 
@@ -315,15 +315,14 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
               <span>Add Service</span>
             </button>
 
-            <button
-              type="button"
-              onClick={resetServicesToDefault}
-              className="btn-effect-magnetic-outline px-3.5 py-2 text-xs font-semibold flex items-center gap-2 cursor-pointer whitespace-nowrap shrink-0"
+            <SplitConfirmButton
+              intent="peach"
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
+              triggerLabel="Clear All"
+              confirmLabel="Confirm Clear All"
+              onConfirm={resetServicesToDefault}
               title="Clear all services from the catalogue"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-[#2B5C8F]" />
-              <span>Clear All</span>
-            </button>
+            />
           </div>
         </div>
 
@@ -499,13 +498,11 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                         <span>Copy</span>
                       </button>
 
-                      <HoldToDeleteButton
+                      <SplitConfirmButton
                         compact
-                        variant="subtle"
-                        holdDurationMs={950}
-                        idleLabel="Delete"
-                        holdingLabel="Hold"
-                        onConfirmDelete={() => {
+                        triggerLabel="Delete"
+                        confirmLabel="Confirm"
+                        onConfirm={() => {
                           deleteService(srv.id);
                           showToast('Service Deleted', `"${srv.title}" removed from catalog.`, 'info');
                         }}
@@ -910,21 +907,26 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                             </div>
 
                             {allImages.length > 1 && (
-                              <HoldToDeleteButton
+                              <SplitConfirmButton
                                 compact
-                                variant="danger"
-                                holdDurationMs={750}
-                                idleLabel="Hold"
-                                holdingLabel="Removing"
-                                onConfirmDelete={() => {
+                                triggerLabel="Delete"
+                                confirmLabel="Confirm"
+                                onConfirm={() => {
                                   if (!activeService) return;
                                   const galleryIdx = (activeService.galleryImages || []).indexOf(imgUrl);
-                                  if (galleryIdx !== -1) {
+                                  if (galleryIdx !== -1 && imgUrl !== activeService.image) {
                                     removeServiceImage(activeService.id, galleryIdx);
                                   } else {
                                     const remaining = allImages.filter((img) => img !== imgUrl);
                                     if (remaining[0]) {
-                                      setServiceCoverImage(activeService.id, remaining[0]);
+                                      const nextGallery = (activeService.galleryImages || []).filter(
+                                        (img) => img !== imgUrl && img !== remaining[0]
+                                      );
+                                      updateService(activeService.id, {
+                                        image: remaining[0],
+                                        galleryImages: nextGallery,
+                                      });
+                                      showToast('Photo Removed', 'Cover photo updated and removed image permanently.', 'info');
                                     }
                                   }
                                 }}
@@ -1026,13 +1028,11 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                             </div>
                           </div>
 
-                          <HoldToDeleteButton
+                          <SplitConfirmButton
                             compact
-                            variant="danger"
-                            holdDurationMs={850}
-                            idleLabel="Hold"
-                            holdingLabel="Del"
-                            onConfirmDelete={() =>
+                            triggerLabel="Delete"
+                            confirmLabel="Confirm"
+                            onConfirm={() =>
                               activeService && removeServiceVideo(activeService.id, vid.id || String(vIdx))
                             }
                           />
@@ -1227,7 +1227,7 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
         </div>
       )}
 
-      {/* Delete Service Confirmation Modal with HoldToDeleteButton */}
+      {/* Delete Service Confirmation Modal with SplitConfirmButton */}
       {serviceToDeleteId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#18203B]/35 backdrop-blur-xs">
           <div className="max-w-md w-full rounded-2xl p-6 border border-[#5C6CA8]/25 bg-[#F9FBFF] text-[#18203B] space-y-4 shadow-[0_24px_80px_rgba(32,44,92,0.28)]">
@@ -1240,24 +1240,17 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                 Delete Service from Catalog?
               </h3>
               <p className="text-xs text-[#566085] leading-relaxed">
-                This removes the service from public catalog pages and booking checklists. Press and hold below to confirm.
+                This permanently removes the service from public catalog pages and booking checklists.
               </p>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setServiceToDeleteId(null)}
-                className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
-              >
-                Cancel &amp; Keep
-              </button>
-              <HoldToDeleteButton
-                variant="danger"
-                holdDurationMs={1100}
-                idleLabel="Hold to Delete Service"
-                holdingLabel="Deleting"
-                onConfirmDelete={confirmDeleteService}
+            <div className="pt-2">
+              <SplitConfirmButton
+                mode="always-split"
+                cancelLabel="Cancel & Keep"
+                confirmLabel="Delete Service"
+                onCancel={() => setServiceToDeleteId(null)}
+                onConfirm={confirmDeleteService}
               />
             </div>
           </div>

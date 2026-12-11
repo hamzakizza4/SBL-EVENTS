@@ -23,7 +23,7 @@ import {
   Award,
 } from 'lucide-react';
 import { compressImageFileOrDataUrl } from '../utils/imageOptimizer';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import { sblMegaTentImg } from '../data/mockData';
 import {
   CURATED_SERVICE_IMAGE_PRESETS,
@@ -682,13 +682,11 @@ export const AdminServiceModal: React.FC<AdminServiceModalProps> = ({
                               <CheckCircle2 className="w-3.5 h-3.5 text-[#2B5C8F] shrink-0" />
                               <span className="text-[#18203B] font-medium truncate">{feat}</span>
                             </span>
-                            <HoldToDeleteButton
+                            <SplitConfirmButton
                               compact
-                              variant="subtle"
-                              holdDurationMs={700}
-                              idleLabel="Hold"
-                              holdingLabel="Del"
-                              onConfirmDelete={() => handleRemoveFeature(idx)}
+                              triggerLabel="Remove"
+                              confirmLabel="Confirm"
+                              onConfirm={() => handleRemoveFeature(idx)}
                             />
                           </div>
                         ))}

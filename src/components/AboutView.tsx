@@ -17,9 +17,11 @@ import {
   Calendar,
 } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { HoldToActionButton } from './HoldToActionButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 export const AboutView: React.FC = () => {
-  const { openBookingModal, inventory } = useApp();
+  const { openBookingModal, inventory, isAdminLoggedIn, deleteInventoryItem, showToast } = useApp();
   const prefersReduced = useReducedMotion();
 
   const standards = [
@@ -107,15 +109,15 @@ export const AboutView: React.FC = () => {
                   <span>24/7 On-Site Technical Crew</span>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => openBookingModal()}
-                  className="tactile-pill-btn py-3 px-6 text-xs inline-flex items-center gap-2 cursor-pointer whitespace-nowrap"
-                >
-                  <Calendar className="w-3.5 h-3.5" />
-                  <span>Plan Your Event</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <HoldToActionButton
+                  variant="reserve"
+                  size="sm"
+                  label="Hold to Plan Event"
+                  holdingLabel="Opening..."
+                  icon={<Calendar className="w-3.5 h-3.5" />}
+                  trailingIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                  onTrigger={() => openBookingModal()}
+                />
               </ScrollReveal>
             </DepthLayer>
 
@@ -234,7 +236,23 @@ export const AboutView: React.FC = () => {
                   <div>
                     <div className="flex items-center justify-between text-[11px] gap-2 mb-1.5">
                       <span className="uppercase tracking-wider font-semibold text-[#4E458E] truncate">{item.category}</span>
-                      <span className="font-mono tabular-nums text-[#B55432] bg-[#FCE4D8]/80 px-2 py-0.5 rounded shrink-0">{item.totalQuantity} units</span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className="font-mono tabular-nums text-[#B55432] bg-[#FCE4D8]/80 px-2 py-0.5 rounded">{item.totalQuantity} units</span>
+                        {isAdminLoggedIn && (
+                          <SplitConfirmButton
+                            compact
+                            intent="danger"
+                            triggerLabel="Delete"
+                            cancelLabel="No"
+                            confirmLabel="Yes"
+                            title="Permanently delete equipment item (Admin)"
+                            onConfirm={() => {
+                              deleteInventoryItem(item.id);
+                              showToast('Equipment Deleted', `"${item.name}" permanently removed site-wide.`, 'success');
+                            }}
+                          />
+                        )}
+                      </div>
                     </div>
                     <h4 className="font-display font-bold text-sm sm:text-base text-[#18203B] line-clamp-1">{item.name}</h4>
                     <p className="text-xs text-[#566085] line-clamp-2 mt-1">{item.specs}</p>
@@ -257,13 +275,14 @@ export const AboutView: React.FC = () => {
               <span>Full liability insurance &amp; structural certifications included.</span>
             </div>
 
-            <button
-              onClick={() => openBookingModal()}
-              className="btn-effect-shimmer py-3 px-6 text-xs inline-flex items-center gap-2 cursor-pointer"
-            >
-              <span>Book Venue Inspection</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
+            <HoldToActionButton
+              variant="reserve"
+              size="sm"
+              label="Hold to Book Inspection"
+              holdingLabel="Opening..."
+              trailingIcon={<ArrowRight className="w-4 h-4" />}
+              onTrigger={() => openBookingModal()}
+            />
           </div>
         </ScrollReveal>
       </div>

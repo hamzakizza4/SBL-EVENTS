@@ -12,6 +12,7 @@ import { CelebrationSuccessModal } from './CelebrationSuccessModal';
 import { GeometricHeroBanner } from './GeometricHeroBanner';
 import { ScrollReveal } from './ScrollReveal';
 import { ParallaxTiltCard } from './DepthParallaxLayers';
+import { HoldToActionButton } from './HoldToActionButton';
 import { Summary3DPreview } from './Summary3DPreview';
 import {
   validateBookingDate,
@@ -430,15 +431,14 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
                 </div>
               </div>
               <div className="flex flex-wrap gap-3 pt-1">
-                <a
+                <HoldToActionButton
+                  variant="whatsapp"
+                  size="sm"
+                  label="Hold for WhatsApp"
+                  holdingLabel="Opening"
                   href={COMPANY_CONTACT_INFO.whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="tactile-pill-btn px-5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Confirm on WhatsApp</span>
-                </a>
+                  external
+                />
                 <button
                   onClick={() => setIsSuccess(null)}
                   className="btn-effect-magnetic-outline px-4 py-2 text-xs font-medium cursor-pointer"
@@ -884,22 +884,23 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
                 </div>
 
                 <div className="grid grid-cols-2 gap-2.5">
-                  <a
+                  <HoldToActionButton
+                    variant="whatsapp"
+                    compact
+                    fullWidth
+                    label="Hold WhatsApp"
+                    holdingLabel="Opening"
                     href={COMPANY_CONTACT_INFO.whatsappUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-effect-peach py-2.5 px-3 text-xs flex items-center justify-center gap-1.5"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
-                  </a>
-                  <a
+                    external
+                  />
+                  <HoldToActionButton
+                    variant="call"
+                    compact
+                    fullWidth
+                    label="Hold to Call"
+                    holdingLabel="Dialing"
                     href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`}
-                    className="btn-effect-glass-3d py-2.5 px-3 text-xs flex items-center justify-center gap-1.5"
-                  >
-                    <Phone className="w-3.5 h-3.5 text-[#2B5C8F]" />
-                    <span>Call Us</span>
-                  </a>
+                  />
                 </div>
 
                 <div className="pt-2.5 border-t border-[#5C6CA8]/14 text-[11px] text-[#566085] space-y-1.5">

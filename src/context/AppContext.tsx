@@ -93,7 +93,7 @@ import {
   subscribeToAdminCredentials,
   saveAdminCredentialsToFirestore,
 } from '../services/firestoreSync';
-import { seedInitialDataIfEmpty } from '../services/localStorageSync';
+import { seedInitialDataIfEmpty, isWorkspaceCleanSlateActive } from '../services/localStorageSync';
 import { useAdminContentSync, ContentSyncStatus } from './AdminContentSyncContext';
 
 interface AppContextType {
@@ -118,6 +118,8 @@ interface AppContextType {
   adminUsers: AdminUser[];
   currentAdminUser: AdminUser | null;
   isAdminLoggedIn: boolean;
+  verifyAdminCredentials: (userIdOrPin: string, passwordInput?: string) => { success: boolean; user?: AdminUser; message?: string };
+  completeAdminOtpLogin: (userId: string) => boolean;
   loginAdmin: (userIdOrPin: string, passwordInput?: string) => boolean;
   logoutAdmin: () => void;
   changeAdminPassword: (
@@ -215,6 +217,7 @@ interface AppContextType {
   // Site-Wide Live Announcement / Promotion Banner (Admin Controlled)
   announcement: SiteAnnouncement;
   updateAnnouncement: (updates: Partial<SiteAnnouncement>) => void;
+  clearAnnouncement: () => void;
   resetAnnouncementToDefault: () => void;
 
   // Global Command Palette & Search
@@ -392,9 +395,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [bookings, setBookings] = useState<Booking[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.BOOKINGS);
-      return saved ? JSON.parse(saved) : (INITIAL_BOOKINGS as Booking[]);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : (INITIAL_BOOKINGS as Booking[]);
     } catch {
-      return INITIAL_BOOKINGS as Booking[];
+      return isWorkspaceCleanSlateActive() ? [] : (INITIAL_BOOKINGS as Booking[]);
     }
   });
 
@@ -408,9 +415,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.ACTIVITY_LOGS);
-      return saved ? JSON.parse(saved) : INITIAL_ACTIVITY_LOGS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_ACTIVITY_LOGS;
     } catch {
-      return INITIAL_ACTIVITY_LOGS;
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_ACTIVITY_LOGS;
     }
   });
   const [isActivityLogsLoading, setIsActivityLogsLoading] = useState<boolean>(false);
@@ -427,9 +438,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.CALENDAR);
-      return saved ? JSON.parse(saved) : INITIAL_CALENDAR_EVENTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_CALENDAR_EVENTS;
     } catch {
-      return INITIAL_CALENDAR_EVENTS;
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_CALENDAR_EVENTS;
     }
   });
 
@@ -437,9 +452,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [testimonials, setTestimonials] = useState<Testimonial[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.TESTIMONIALS);
-      return saved ? JSON.parse(saved) : INITIAL_TESTIMONIALS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_TESTIMONIALS;
     } catch {
-      return INITIAL_TESTIMONIALS;
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_TESTIMONIALS;
     }
   });
 
@@ -447,9 +466,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [inventory, setInventory] = useState<InventoryItem[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.INVENTORY);
-      return saved ? JSON.parse(saved) : INVENTORY_ITEMS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INVENTORY_ITEMS;
     } catch {
-      return INVENTORY_ITEMS;
+      return isWorkspaceCleanSlateActive() ? [] : INVENTORY_ITEMS;
     }
   });
 
@@ -460,9 +483,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [callbackRequests, setCallbackRequests] = useState<CallbackRequest[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.CALLBACKS);
-      return saved ? JSON.parse(saved) : INITIAL_CALLBACK_REQUESTS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_CALLBACK_REQUESTS;
     } catch {
-      return INITIAL_CALLBACK_REQUESTS;
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_CALLBACK_REQUESTS;
     }
   });
 
@@ -470,9 +497,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [eventCategories, setEventCategories] = useState<EventCategoryItem[]>(() => {
     try {
       const saved = localStorage.getItem(LOCAL_STORAGE_KEYS.CATEGORIES);
-      return saved ? JSON.parse(saved) : INITIAL_EVENT_CATEGORIES;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_EVENT_CATEGORIES;
     } catch {
-      return INITIAL_EVENT_CATEGORIES;
+      return isWorkspaceCleanSlateActive() ? [] : INITIAL_EVENT_CATEGORIES;
     }
   });
 
@@ -521,6 +552,77 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const callbackRequestsRef = useRef<CallbackRequest[]>(callbackRequests);
   const lastAppWriteAtRef = useRef<number>(0);
   const lastRemoteToastMapRef = useRef<Record<string, number>>({});
+
+  type PendingAppSyncOp =
+    | { kind: 'delete_booking'; id: string }
+    | { kind: 'bulk_delete_bookings'; ids: string[] }
+    | { kind: 'delete_calendar_event'; id: string }
+    | { kind: 'delete_testimonial'; id: string }
+    | { kind: 'delete_inventory'; id: string }
+    | { kind: 'delete_category'; id: string }
+    | { kind: 'delete_callback'; id: string }
+    | { kind: 'delete_activity_log'; id: string }
+    | { kind: 'clear_activity_logs'; ids: string[] }
+    | { kind: 'save_site_settings'; settings: { bufferDaysBefore?: number; bufferDaysAfter?: number; announcement?: SiteAnnouncement } }
+    | { kind: 'save_admin_users'; users: AdminUser[] };
+
+  const APP_SYNC_QUEUE_KEY = 'sbl_pending_app_sync_v1';
+
+  const enqueueAppSync = useCallback((op: PendingAppSyncOp) => {
+    try {
+      const raw = localStorage.getItem(APP_SYNC_QUEUE_KEY);
+      const current: PendingAppSyncOp[] = raw ? JSON.parse(raw) : [];
+      current.push(op);
+      localStorage.setItem(APP_SYNC_QUEUE_KEY, JSON.stringify(current.slice(-100)));
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const flushPendingAppSync = useCallback(async () => {
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+    try {
+      const raw = localStorage.getItem(APP_SYNC_QUEUE_KEY);
+      if (!raw) return;
+      const queue: PendingAppSyncOp[] = JSON.parse(raw);
+      if (!Array.isArray(queue) || queue.length === 0) return;
+
+      const remaining: PendingAppSyncOp[] = [];
+      for (const op of queue) {
+        try {
+          if (op.kind === 'delete_booking') await deleteBookingFromStore(op.id);
+          else if (op.kind === 'bulk_delete_bookings') await bulkDeleteBookingsFromStore(op.ids);
+          else if (op.kind === 'delete_calendar_event') await deleteCalendarEventFromStore(op.id);
+          else if (op.kind === 'delete_testimonial') await deleteTestimonialFromStore(op.id);
+          else if (op.kind === 'delete_inventory') await deleteInventoryItemFromStore(op.id);
+          else if (op.kind === 'delete_category') await deleteEventCategoryFromStore(op.id);
+          else if (op.kind === 'delete_callback') await deleteCallbackRequestFromStore(op.id);
+          else if (op.kind === 'delete_activity_log') await deleteActivityLogFromStore(op.id);
+          else if (op.kind === 'clear_activity_logs') await clearAllActivityLogsFromStore(op.ids);
+          else if (op.kind === 'save_site_settings') await saveSiteSettingsToStore(op.settings);
+          else if (op.kind === 'save_admin_users') await saveAdminCredentialsToFirestore(op.users);
+        } catch {
+          remaining.push(op);
+        }
+      }
+      if (remaining.length === 0) {
+        localStorage.removeItem(APP_SYNC_QUEUE_KEY);
+      } else {
+        localStorage.setItem(APP_SYNC_QUEUE_KEY, JSON.stringify(remaining));
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    const onOnline = () => {
+      void flushPendingAppSync();
+    };
+    window.addEventListener('online', onOnline);
+    void flushPendingAppSync();
+    return () => window.removeEventListener('online', onOnline);
+  }, [flushPendingAppSync]);
 
   useEffect(() => { bookingsRef.current = bookings; }, [bookings]);
   useEffect(() => { calendarEventsRef.current = calendarEvents; }, [calendarEvents]);
@@ -679,15 +781,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const deleteActivityLog = useCallback(async (id: string) => {
+    lastAppWriteAtRef.current = Date.now();
     setActivityLogs((prev) => prev.filter((l) => l.id !== id));
-    deleteActivityLogFromStore(id).catch(console.error);
-  }, []);
+    deleteActivityLogFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_activity_log', id }));
+  }, [enqueueAppSync]);
 
   const clearAllActivityLogs = useCallback(async () => {
+    lastAppWriteAtRef.current = Date.now();
     const ids = activityLogs.map((l) => l.id);
     setActivityLogs([]);
-    clearAllActivityLogsFromStore(ids).catch(console.error);
-  }, [activityLogs]);
+    clearAllActivityLogsFromStore(ids).catch(() => enqueueAppSync({ kind: 'clear_activity_logs', ids }));
+  }, [activityLogs, enqueueAppSync]);
 
   const refreshActivityLogs = useCallback(async () => {
     setIsActivityLogsLoading(true);
@@ -718,7 +822,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const updated = { ...announcementRef.current, ...updates };
     announcementRef.current = updated;
     setAnnouncement(updated);
-    saveSiteSettingsToStore({ announcement: updated }).catch(console.error);
+    saveSiteSettingsToStore({ announcement: updated }).catch(() =>
+      enqueueAppSync({ kind: 'save_site_settings', settings: { announcement: updated } })
+    );
     logActivity(
       'settings_update',
       'ANNOUNCEMENT_UPDATED',
@@ -729,16 +835,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Announcement Updated', 'Live site promotion banner updated for all visitors.', 'success');
   };
 
+  const clearAnnouncement = () => {
+    lastAppWriteAtRef.current = Date.now();
+    const cleared: SiteAnnouncement = {
+      ...INITIAL_ANNOUNCEMENT,
+      enabled: false,
+      message: '',
+    };
+    announcementRef.current = cleared;
+    setAnnouncement(cleared);
+    saveSiteSettingsToStore({ announcement: cleared }).catch(() =>
+      enqueueAppSync({ kind: 'save_site_settings', settings: { announcement: cleared } })
+    );
+    logActivity(
+      'deletion',
+      'ANNOUNCEMENT_CLEARED',
+      'Site Announcement Removed',
+      'Removed live announcement banner across the public site.'
+    );
+    showToast('Banner Removed', 'Live announcement banner cleared across all visitor views.', 'info');
+  };
+
   const resetAnnouncementToDefault = () => {
     lastAppWriteAtRef.current = Date.now();
     announcementRef.current = INITIAL_ANNOUNCEMENT;
     setAnnouncement(INITIAL_ANNOUNCEMENT);
-    saveSiteSettingsToStore({ announcement: INITIAL_ANNOUNCEMENT }).catch(console.error);
-    try {
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.ANNOUNCEMENT);
-    } catch {
-      // ignore
-    }
+    saveSiteSettingsToStore({ announcement: INITIAL_ANNOUNCEMENT }).catch(() =>
+      enqueueAppSync({ kind: 'save_site_settings', settings: { announcement: INITIAL_ANNOUNCEMENT } })
+    );
     logActivity(
       'settings_update',
       'ANNOUNCEMENT_RESET',
@@ -1251,6 +1375,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const fastSync = useCallback(async () => {
     setIsBookingsLoading(false);
     try {
+      await flushPendingAppSync();
       const savedBookings = localStorage.getItem(LOCAL_STORAGE_KEYS.BOOKINGS);
       if (savedBookings) {
         const parsed = JSON.parse(savedBookings);
@@ -1286,7 +1411,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch (err) {
       console.warn('[Fast Sync] Local re-check notice:', err);
     }
-  }, []);
+  }, [flushPendingAppSync]);
 
   const simulateFirestoreFetch = useCallback(async () => {
     await fastSync();
@@ -1331,62 +1456,92 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // User normalization helper (handles 'sbl 1000', 'sbl1000', 'SBL 1000')
   const normalizeId = (str: string) => str.toLowerCase().replace(/\s+/g, '');
 
-  const loginAdmin = (userIdOrPin: string, passwordInput?: string) => {
+  const findMatchingAdmin = (userIdOrPin: string): AdminUser | undefined => {
     const inputClean = userIdOrPin.trim();
-    const passClean = passwordInput !== undefined ? passwordInput.trim() : '';
-
-    if (!inputClean || !passClean) {
-      showToast('Credentials Required', 'Please enter both your User ID and Password.', 'error');
-      return false;
-    }
-
-    // Match user by User ID, alias ('admin'/'majoradmin' -> major admin), or email
-    const matchedUser = adminUsers.find((u) => {
+    return adminUsers.find((u) => {
       const matchesId = normalizeId(u.userId) === normalizeId(inputClean);
       const matchesEmail = u.email.toLowerCase() === inputClean.toLowerCase();
       const matchesMajorAlias =
         u.isMajorAdmin && (normalizeId(inputClean) === 'majoradmin' || normalizeId(inputClean) === 'admin');
       return matchesId || matchesEmail || matchesMajorAlias;
     });
+  };
 
-    if (matchedUser) {
-      if (!matchedUser.active) {
-        showToast('Account Deactivated', 'This sub-admin account is currently inactive. Contact the Major Admin.', 'error');
-        return false;
-      }
+  // Stage 1 for OTP Fusion: checks ID + password without unlocking session yet
+  const verifyAdminCredentials = (
+    userIdOrPin: string,
+    passwordInput?: string
+  ): { success: boolean; user?: AdminUser; message?: string } => {
+    const inputClean = userIdOrPin.trim();
+    const passClean = passwordInput !== undefined ? passwordInput.trim() : '';
 
-      if (verifyPassword(passClean, matchedUser.password)) {
-        const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
-        const hashedIfLegacy = isPasswordHashed(matchedUser.password)
-          ? matchedUser.password
-          : hashPassword(passClean);
-        const updated: AdminUser = {
-          ...matchedUser,
-          password: hashedIfLegacy,
-          lastLogin: nowStamp,
-        };
-        const updatedList = adminUsers.map((u) => (u.id === matchedUser.id ? updated : u));
-        setCurrentAdminUser(sanitizeAdminForSession(updated));
-        setIsAdminLoggedIn(true);
-        setAdminUsers(updatedList);
-
-        logActivity(
-          'user_login',
-          'ADMIN_LOGIN',
-          matchedUser.isMajorAdmin ? `Major Admin Signed In: ${matchedUser.name}` : `Staff Signed In: ${matchedUser.name}`,
-          `${matchedUser.name} (${matchedUser.roleTitle}) authenticated into the SBL Management Console.`,
-          { userId: matchedUser.userId, role: matchedUser.roleTitle }
-        );
-        showToast(
-          matchedUser.isMajorAdmin ? 'Major Admin Access Granted' : 'Employee Portal Access',
-          `Logged in as ${matchedUser.name} (${matchedUser.roleTitle}).`,
-          'success'
-        );
-        return true;
-      }
+    if (!inputClean || !passClean) {
+      return { success: false, message: 'Please enter both your User ID and Password.' };
     }
 
-    showToast('Authentication Failed', 'Invalid User ID or Password. Please check your credentials.', 'error');
+    const matchedUser = findMatchingAdmin(inputClean);
+    if (!matchedUser) {
+      return { success: false, message: 'Invalid User ID or Password. Please check your credentials.' };
+    }
+
+    if (!matchedUser.active) {
+      return {
+        success: false,
+        message: 'This sub-admin account is currently inactive. Contact the Major Admin.',
+      };
+    }
+
+    if (!verifyPassword(passClean, matchedUser.password)) {
+      return { success: false, message: 'Invalid User ID or Password. Please check your credentials.' };
+    }
+
+    if (!isPasswordHashed(matchedUser.password)) {
+      const upgradedHash = hashPassword(passClean);
+      setAdminUsers((prev) => prev.map((u) => (u.id === matchedUser.id ? { ...u, password: upgradedHash } : u)));
+    }
+
+    return { success: true, user: sanitizeAdminForSession(matchedUser) };
+  };
+
+  // Stage 2 for OTP Fusion: completes login once 6-digit OTP is verified
+  const completeAdminOtpLogin = (userId: string): boolean => {
+    const matchedUser = adminUsers.find((u) => u.id === userId || normalizeId(u.userId) === normalizeId(userId));
+    if (!matchedUser || !matchedUser.active) {
+      showToast('Authentication Error', 'Verified account could not be loaded.', 'error');
+      return false;
+    }
+
+    const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const updated: AdminUser = {
+      ...matchedUser,
+      lastLogin: nowStamp,
+    };
+    const updatedList = adminUsers.map((u) => (u.id === matchedUser.id ? updated : u));
+    setCurrentAdminUser(sanitizeAdminForSession(updated));
+    setIsAdminLoggedIn(true);
+    setAdminUsers(updatedList);
+
+    logActivity(
+      'user_login',
+      'ADMIN_LOGIN',
+      matchedUser.isMajorAdmin ? `Major Admin Signed In: ${matchedUser.name}` : `Staff Signed In: ${matchedUser.name}`,
+      `${matchedUser.name} (${matchedUser.roleTitle}) authenticated via OTP Fusion into the SBL Management Console.`,
+      { userId: matchedUser.userId, role: matchedUser.roleTitle, otpFusionVerified: true }
+    );
+    showToast(
+      matchedUser.isMajorAdmin ? 'OTP Fusion Verified · Major Admin' : 'OTP Fusion Verified · Staff Access',
+      `Logged in as ${matchedUser.name} (${matchedUser.roleTitle}).`,
+      'success'
+    );
+    return true;
+  };
+
+  const loginAdmin = (userIdOrPin: string, passwordInput?: string) => {
+    const check = verifyAdminCredentials(userIdOrPin, passwordInput);
+    if (check.success && check.user) {
+      return completeAdminOtpLogin(check.user.id);
+    }
+    showToast('Authentication Failed', check.message || 'Invalid User ID or Password.', 'error');
     return false;
   };
 
@@ -1542,7 +1697,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
     const updatedList = adminUsers.filter((u) => u.id !== id);
     setAdminUsers(updatedList);
-    saveAdminCredentialsToFirestore(updatedList).catch(console.error);
+    saveAdminCredentialsToFirestore(updatedList).then((ok) => {
+      if (!ok) enqueueAppSync({ kind: 'save_admin_users', users: updatedList });
+    });
     logActivity(
       'deletion',
       'SUBADMIN_DELETED',
@@ -1762,20 +1919,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateBookingStatus = (id: string, status: BookingStatus, notes?: string) => {
-    const targetBooking = bookings.find((b) => b.id === id);
-    
-    setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id === id) {
-          return {
-            ...b,
-            status,
-            notes: notes !== undefined ? notes : b.notes,
-          };
-        }
-        return b;
-      })
-    );
+    lastAppWriteAtRef.current = Date.now();
+    const targetBooking = bookingsRef.current.find((b) => b.id === id);
+
+    const nextBookings = bookingsRef.current.map((b) => {
+      if (b.id === id) {
+        return {
+          ...b,
+          status,
+          notes: notes !== undefined ? notes : b.notes,
+        };
+      }
+      return b;
+    });
+    bookingsRef.current = nextBookings;
+    setBookings(nextBookings);
 
     updateBookingInStore(id, {
       status,
@@ -1829,18 +1987,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           guestCount: targetBooking.guestCount,
         };
 
-        setCalendarEvents((prev) => {
-          const filtered = prev.filter((e) => e.id !== calEventId);
-          return [...filtered, confirmedEvent];
-        });
+        const nextEvents = [...calendarEventsRef.current.filter((e) => e.id !== calEventId), confirmedEvent];
+        calendarEventsRef.current = nextEvents;
+        setCalendarEvents(nextEvents);
         saveCalendarEventToStore(confirmedEvent).catch(console.error);
 
         showToast('Booking Confirmed & Placed in Calendar', `Event for ${targetBooking.clientName} is now officially scheduled and locked on the calendar with a 2-day buffer.`, 'success');
         return;
       } else if (status === 'cancelled' || status === 'pending') {
         // If booking is reverted to pending or cancelled, remove from the live calendar so dates become available
-        setCalendarEvents((prev) => prev.filter((e) => e.id !== calEventId));
-        deleteCalendarEventFromStore(calEventId).catch(console.error);
+        const nextEvents = calendarEventsRef.current.filter((e) => e.id !== calEventId);
+        calendarEventsRef.current = nextEvents;
+        setCalendarEvents(nextEvents);
+        deleteCalendarEventFromStore(calEventId).catch(() =>
+          enqueueAppSync({ kind: 'delete_calendar_event', id: calEventId })
+        );
       }
     }
 
@@ -2019,7 +2180,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteBooking = (id: string) => {
-    const targetBooking = bookings.find((b) => b.id === id);
+    lastAppWriteAtRef.current = Date.now();
+    const targetBooking = bookingsRef.current.find((b) => b.id === id);
     if (targetBooking) {
       logActivity(
         'deletion',
@@ -2034,25 +2196,40 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       );
     }
     const calEventId = `cal-evt-${id}`;
-    setBookings((prev) => prev.filter((b) => b.id !== id));
-    setCalendarEvents((prev) => prev.filter((e) => e.id !== calEventId));
-    deleteBookingFromStore(id).catch(console.error);
-    deleteCalendarEventFromStore(calEventId).catch(console.error);
-    showToast('Booking Removed', 'The booking record and calendar schedule have been deleted.', 'warning');
+    const nextBookings = bookingsRef.current.filter((b) => b.id !== id);
+    const nextEvents = calendarEventsRef.current.filter((e) => e.id !== calEventId && e.relatedBookingId !== id);
+    bookingsRef.current = nextBookings;
+    calendarEventsRef.current = nextEvents;
+    setBookings(nextBookings);
+    setCalendarEvents(nextEvents);
+    deleteBookingFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_booking', id }));
+    deleteCalendarEventFromStore(calEventId).catch(() =>
+      enqueueAppSync({ kind: 'delete_calendar_event', id: calEventId })
+    );
+    showToast('Booking Removed', 'The booking record and calendar schedule have been permanently deleted.', 'warning');
   };
 
   const bulkDeleteBookings = (bookingIds: string[]) => {
     if (!bookingIds || bookingIds.length === 0) return;
+    lastAppWriteAtRef.current = Date.now();
     const targetSet = new Set(bookingIds);
-    const calEventIdSet = new Set(bookingIds.map(id => `cal-evt-${id}`));
-    const deletedRefs = bookings
+    const calEventIdSet = new Set(bookingIds.map((id) => `cal-evt-${id}`));
+    const deletedRefs = bookingsRef.current
       .filter((b) => targetSet.has(b.id))
       .map((b) => b.referenceNumber);
 
-    setBookings((prev) => prev.filter((b) => !targetSet.has(b.id)));
-    setCalendarEvents((prev) => prev.filter((e) => !calEventIdSet.has(e.id)));
-    bulkDeleteBookingsFromStore(bookingIds).catch(console.error);
-    Array.from(calEventIdSet).forEach(cId => deleteCalendarEventFromStore(cId).catch(console.error));
+    const nextBookings = bookingsRef.current.filter((b) => !targetSet.has(b.id));
+    const nextEvents = calendarEventsRef.current.filter(
+      (e) => !calEventIdSet.has(e.id) && !(e.relatedBookingId && targetSet.has(e.relatedBookingId))
+    );
+    bookingsRef.current = nextBookings;
+    calendarEventsRef.current = nextEvents;
+    setBookings(nextBookings);
+    setCalendarEvents(nextEvents);
+
+    bulkDeleteBookingsFromStore(bookingIds).catch(() =>
+      enqueueAppSync({ kind: 'bulk_delete_bookings', ids: bookingIds })
+    );
     logActivity(
       'deletion',
       'BOOKINGS_BULK_DELETED',
@@ -2065,11 +2242,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const bulkUpdateBookingStatus = (bookingIds: string[], status: BookingStatus) => {
     if (!bookingIds || bookingIds.length === 0) return;
+    lastAppWriteAtRef.current = Date.now();
     const targetSet = new Set(bookingIds);
 
-    setBookings((prev) =>
-      prev.map((b) => (targetSet.has(b.id) ? { ...b, status } : b))
-    );
+    const nextBookings = bookingsRef.current.map((b) => (targetSet.has(b.id) ? { ...b, status } : b));
+    bookingsRef.current = nextBookings;
+    setBookings(nextBookings);
 
     bookingIds.forEach((bId) => {
       updateBookingInStore(bId, { status }).catch(console.error);
@@ -2077,7 +2255,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     // Sync calendar fixtures
     if (status === 'confirmed') {
-      const confirmedEvents: CalendarEvent[] = bookings
+      const confirmedEvents: CalendarEvent[] = nextBookings
         .filter((b) => targetSet.has(b.id))
         .map((b) => ({
           id: `cal-evt-${b.id}`,
@@ -2094,15 +2272,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           guestCount: b.guestCount,
         }));
 
-      setCalendarEvents((prev) => {
-        const filtered = prev.filter((e) => !targetSet.has(e.id.replace('cal-evt-', '')));
-        return [...filtered, ...confirmedEvents];
-      });
-      confirmedEvents.forEach(evt => saveCalendarEventToStore(evt).catch(console.error));
+      const nextEvents = [
+        ...calendarEventsRef.current.filter((e) => !targetSet.has(e.id.replace('cal-evt-', ''))),
+        ...confirmedEvents,
+      ];
+      calendarEventsRef.current = nextEvents;
+      setCalendarEvents(nextEvents);
+      confirmedEvents.forEach((evt) => saveCalendarEventToStore(evt).catch(console.error));
     } else if (status === 'cancelled' || status === 'pending') {
-      const calEventIdSet = new Set(bookingIds.map(id => `cal-evt-${id}`));
-      setCalendarEvents((prev) => prev.filter((e) => !calEventIdSet.has(e.id)));
-      Array.from(calEventIdSet).forEach(cId => deleteCalendarEventFromStore(cId).catch(console.error));
+      const calEventIdSet = new Set(bookingIds.map((id) => `cal-evt-${id}`));
+      const nextEvents = calendarEventsRef.current.filter((e) => !calEventIdSet.has(e.id));
+      calendarEventsRef.current = nextEvents;
+      setCalendarEvents(nextEvents);
+      Array.from(calEventIdSet).forEach((cId) =>
+        deleteCalendarEventFromStore(cId).catch(() =>
+          enqueueAppSync({ kind: 'delete_calendar_event', id: cId })
+        )
+      );
     }
 
     logActivity(
@@ -2192,10 +2378,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const updateCallbackStatus = (id: string, status: 'pending' | 'called' | 'converted' | 'dismissed') => {
-    const target = callbackRequests.find((cb) => cb.id === id);
-    setCallbackRequests((prev) =>
-      prev.map((cb) => (cb.id === id ? { ...cb, status } : cb))
-    );
+    lastAppWriteAtRef.current = Date.now();
+    const target = callbackRequestsRef.current.find((cb) => cb.id === id);
+    const nextList = callbackRequestsRef.current.map((cb) => (cb.id === id ? { ...cb, status } : cb));
+    callbackRequestsRef.current = nextList;
+    setCallbackRequests(nextList);
     updateCallbackRequestInStore(id, { status }).catch(console.error);
     logActivity(
       'booking_change',
@@ -2208,9 +2395,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const deleteCallbackRequest = (id: string) => {
-    const target = callbackRequests.find((cb) => cb.id === id);
-    setCallbackRequests((prev) => prev.filter((cb) => cb.id !== id));
-    deleteCallbackRequestFromStore(id).catch(console.error);
+    lastAppWriteAtRef.current = Date.now();
+    const target = callbackRequestsRef.current.find((cb) => cb.id === id);
+    const nextList = callbackRequestsRef.current.filter((cb) => cb.id !== id);
+    callbackRequestsRef.current = nextList;
+    setCallbackRequests(nextList);
+    deleteCallbackRequestFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_callback', id }));
     logActivity(
       'deletion',
       'CALLBACK_DELETED',
@@ -2218,7 +2408,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       `Removed callback request entry for ${target?.clientName || id}.`,
       { callbackId: id, clientName: target?.clientName }
     );
-    showToast('Callback Removed', 'Callback request entry deleted.', 'info');
+    showToast('Callback Removed', 'Callback request entry permanently deleted.', 'info');
   };
 
   const addCalendarEvent = (eventData: Omit<CalendarEvent, 'id'>) => {
@@ -2266,7 +2456,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextList = calendarEventsRef.current.filter((e) => e.id !== id);
     calendarEventsRef.current = nextList;
     setCalendarEvents(nextList);
-    deleteCalendarEventFromStore(id).catch(console.error);
+    deleteCalendarEventFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_calendar_event', id }));
     logActivity(
       'deletion',
       'CALENDAR_EVENT_DELETED',
@@ -2340,7 +2530,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextList = testimonialsRef.current.filter((t) => t.id !== id);
     testimonialsRef.current = nextList;
     setTestimonials(nextList);
-    deleteTestimonialFromStore(id).catch(console.error);
+    deleteTestimonialFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_testimonial', id }));
     logActivity(
       'deletion',
       'REVIEW_DELETED',
@@ -2464,7 +2654,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextList = inventoryRef.current.filter((i) => i.id !== id);
     inventoryRef.current = nextList;
     setInventory(nextList);
-    deleteInventoryItemFromStore(id).catch(console.error);
+    deleteInventoryItemFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_inventory', id }));
     logActivity(
       'deletion',
       'INVENTORY_DELETED',
@@ -2709,7 +2899,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const nextList = eventCategoriesRef.current.filter((cat) => cat.id !== id);
     eventCategoriesRef.current = nextList;
     setEventCategories(nextList);
-    deleteEventCategoryFromStore(id).catch(console.error);
+    deleteEventCategoryFromStore(id).catch(() => enqueueAppSync({ kind: 'delete_category', id }));
     logActivity(
       'deletion',
       'CATEGORY_DELETED',
@@ -2757,19 +2947,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const existingIds = eventCategoriesRef.current.map((c) => c.id);
     eventCategoriesRef.current = [];
     setEventCategories([]);
-    existingIds.forEach((catId) => deleteEventCategoryFromStore(catId).catch(console.error));
-    try {
-      localStorage.removeItem(LOCAL_STORAGE_KEYS.CATEGORIES);
-    } catch {
-      // ignore
-    }
+    setLocalItem(STORAGE_KEYS.CATEGORIES, []);
+    existingIds.forEach((catId) =>
+      deleteEventCategoryFromStore(catId).catch(() => enqueueAppSync({ kind: 'delete_category', id: catId }))
+    );
     logActivity(
       'deletion',
       'CATEGORIES_CLEARED',
       'Event Categories Cleared',
       'Cleared all event categories so new custom categories can be added.'
     );
-    showToast('Categories Cleared', 'All event categories have been cleared.', 'info');
+    showToast('Categories Cleared', 'All event categories have been permanently cleared.', 'info');
   };
 
   const wipeAllWorkspaceData = async (): Promise<void> => {
@@ -2861,6 +3049,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         adminUsers,
         currentAdminUser,
         isAdminLoggedIn,
+        verifyAdminCredentials,
+        completeAdminOtpLogin,
         loginAdmin,
         logoutAdmin,
         changeAdminPassword,
@@ -2901,6 +3091,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         closeSplashScreen,
         announcement,
         updateAnnouncement,
+        clearAnnouncement,
         resetAnnouncementToDefault,
         isSearchOpen,
         openSearch,

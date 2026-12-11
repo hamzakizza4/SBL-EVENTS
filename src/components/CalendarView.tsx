@@ -32,6 +32,8 @@ import {
   Grid,
   Pencil,
 } from 'lucide-react';
+import { HoldToActionButton } from './HoldToActionButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 type CalendarStatusType = 'booked' | 'preparing' | 'teardown' | 'showcase' | 'available' | 'past';
 
@@ -45,6 +47,9 @@ export const CalendarView: React.FC = () => {
     bufferDaysAfter,
     isAdminLoggedIn,
     openCardEditor,
+    deleteCalendarEvent,
+    deleteInventoryItem,
+    showToast,
   } = useApp();
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date(2026, 8, 1));
@@ -620,16 +625,15 @@ export const CalendarView: React.FC = () => {
 
                       <div className="w-full sm:w-auto flex items-center justify-end gap-2 pt-2 sm:pt-0 border-t sm:border-t-0 border-[#5C6CA8]/14">
                         {statusInfo.statusType === 'available' && !statusInfo.isPast ? (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openBookingModal({ date: dateStr });
-                            }}
-                            className="tactile-pill-btn w-full sm:w-auto px-4 py-2 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Reserve Date</span>
-                          </button>
+                          <HoldToActionButton
+                            variant="reserve"
+                            size="xs"
+                            label="Hold to Reserve"
+                            holdingLabel="Reserving..."
+                            icon={<Plus className="w-3.5 h-3.5" />}
+                            onTrigger={() => openBookingModal({ date: dateStr })}
+                            className="w-full sm:w-auto"
+                          />
                         ) : (
                           <span className="text-xs text-[#566085] font-medium">
                             {statusInfo.isPast ? 'Closed' : 'Unavailable'}
@@ -687,13 +691,14 @@ export const CalendarView: React.FC = () => {
                   <span>Date Reserved / Under Rigging Buffer</span>
                 </div>
               ) : (
-                <button
-                  onClick={() => openBookingModal({ date: selectedDay })}
-                  className="tactile-pill-btn py-2.5 px-6 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Book Event for {selectedDay}</span>
-                </button>
+                <HoldToActionButton
+                  variant="reserve"
+                  size="sm"
+                  label={`Hold to Book ${selectedDay}`}
+                  holdingLabel="Opening..."
+                  icon={<Plus className="w-4 h-4" />}
+                  onTrigger={() => openBookingModal({ date: selectedDay })}
+                />
               )}
             </div>
 
@@ -702,21 +707,38 @@ export const CalendarView: React.FC = () => {
                 {selectedDayEvents.map((e) => (
                   <ParallaxTiltCard key={e.id} className="relative p-3 sm:p-4 rounded-2xl bg-[#EBF3FC]/55 border border-[#5C6CA8]/18 space-y-2 flex flex-col justify-between">
                     {isAdminLoggedIn && (
-                      <button
-                        type="button"
-                        onClick={(evt) => {
-                          evt.stopPropagation();
-                          openCardEditor('event', e);
-                        }}
-                        className="btn-effect-glass-3d absolute top-2.5 right-2.5 z-20 px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
-                        title="Edit Event (Admin)"
+                      <div
+                        className="flex items-center justify-end gap-1 -mt-1 -mr-1"
+                        onClick={(evt) => evt.stopPropagation()}
                       >
-                        <Pencil className="w-2.5 h-2.5" />
-                        <span>Edit</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={(evt) => {
+                            evt.stopPropagation();
+                            openCardEditor('event', e);
+                          }}
+                          className="btn-effect-glass-3d px-2 py-0.5 text-[10px] flex items-center gap-1 cursor-pointer"
+                          title="Edit Event (Admin)"
+                        >
+                          <Pencil className="w-2.5 h-2.5" />
+                          <span>Edit</span>
+                        </button>
+                        <SplitConfirmButton
+                          compact
+                          intent="danger"
+                          triggerLabel="Del"
+                          cancelLabel="No"
+                          confirmLabel="Yes"
+                          title="Permanently delete calendar event (Admin)"
+                          onConfirm={() => {
+                            deleteCalendarEvent(e.id);
+                            showToast('Event Deleted', `"${e.title}" permanently removed from schedule.`, 'success');
+                          }}
+                        />
+                      </div>
                     )}
                     <div className="space-y-1">
-                      <p className={`text-[10px] font-semibold text-[#4E458E] uppercase truncate ${isAdminLoggedIn ? 'pr-12' : ''}`}>
+                      <p className="text-[10px] font-semibold text-[#4E458E] uppercase truncate">
                         {e.eventType} · <span className="font-mono text-[#566085] font-normal">{e.startDate}</span>
                       </p>
                       <h4 className="text-xs sm:text-sm font-bold text-[#18203B] font-['Syne'] tracking-[-0.01em] line-clamp-2 leading-snug">{e.title}</h4>
@@ -745,12 +767,14 @@ export const CalendarView: React.FC = () => {
                 <p className="text-xs text-[#566085] max-w-md mx-auto">
                   No major marquee rig or festival is scheduled for {selectedDay}. Our fleet and crews are ready for dispatch.
                 </p>
-                <button
-                  onClick={() => openBookingModal({ date: selectedDay })}
-                  className="btn-effect-shimmer py-2.5 px-6 text-xs inline-flex items-center gap-2 mt-2 cursor-pointer"
-                >
-                  <span>Reserve {selectedDay} Now</span>
-                </button>
+                <HoldToActionButton
+                  variant="reserve"
+                  size="sm"
+                  label={`Hold to Reserve ${selectedDay}`}
+                  holdingLabel="Opening..."
+                  onTrigger={() => openBookingModal({ date: selectedDay })}
+                  className="mt-2"
+                />
               </div>
             )}
           </ScrollReveal>
@@ -787,22 +811,22 @@ export const CalendarView: React.FC = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                onClick={() => openBookingModal()}
-                className="tactile-pill-btn py-3 px-6 text-xs sm:text-sm inline-flex items-center gap-2 cursor-pointer"
-              >
-                <span>Book Equipment</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-              <a
+              <HoldToActionButton
+                variant="reserve"
+                size="md"
+                label="Hold to Book Equipment"
+                holdingLabel="Opening..."
+                trailingIcon={<ArrowRight className="w-4 h-4" />}
+                onTrigger={() => openBookingModal()}
+              />
+              <HoldToActionButton
+                variant="whatsapp"
+                size="md"
+                label="Hold for WhatsApp"
+                holdingLabel="Opening WhatsApp..."
                 href={COMPANY_CONTACT_INFO.whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn-effect-peach py-3 px-5 text-xs flex items-center gap-1.5"
-              >
-                <MessageCircle className="w-4 h-4" />
-                <span>WhatsApp</span>
-              </a>
+                external
+              />
             </div>
           </div>
 
@@ -917,7 +941,26 @@ export const CalendarView: React.FC = () => {
 
                 return (
                   <StaggerItem key={item.id}>
-                    <ParallaxTiltCard className="rounded-2xl bg-[#F9FBFF] border border-[#5C6CA8]/18 overflow-hidden flex flex-col justify-between hover:border-[#4E458E]/45 transition-all duration-300 group h-full shadow-sm">
+                    <ParallaxTiltCard className="relative rounded-2xl bg-[#F9FBFF] border border-[#5C6CA8]/18 overflow-hidden flex flex-col justify-between hover:border-[#4E458E]/45 transition-all duration-300 group h-full shadow-sm">
+                      {isAdminLoggedIn && (
+                        <div
+                          className="absolute top-2 right-2 z-20"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <SplitConfirmButton
+                            compact
+                            intent="danger"
+                            triggerLabel="Del"
+                            cancelLabel="No"
+                            confirmLabel="Yes"
+                            title="Permanently delete equipment item (Admin)"
+                            onConfirm={() => {
+                              deleteInventoryItem(item.id);
+                              showToast('Inventory Deleted', `"${item.name}" permanently removed site-wide.`, 'success');
+                            }}
+                          />
+                        </div>
+                      )}
                       <div>
                         {item.image && (
                           <div className="w-full h-24 sm:h-32 overflow-hidden relative bg-[#EBF3FC]">
@@ -977,13 +1020,15 @@ export const CalendarView: React.FC = () => {
                           />
                         </div>
 
-                        <button
-                          onClick={() => openBookingModal({ serviceId: item.id })}
-                          className="btn-effect-glass-3d w-full py-1.5 px-3 text-[11px] flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <span>Reserve</span>
-                          <ArrowRight className="w-3 h-3" />
-                        </button>
+                        <HoldToActionButton
+                          variant="reserve"
+                          compact
+                          fullWidth
+                          label="Hold to Reserve"
+                          holdingLabel="Reserving..."
+                          trailingIcon={<ArrowRight className="w-3 h-3" />}
+                          onTrigger={() => openBookingModal({ serviceId: item.id })}
+                        />
                       </div>
                     </ParallaxTiltCard>
                   </StaggerItem>
@@ -1000,13 +1045,14 @@ export const CalendarView: React.FC = () => {
                   ? 'Live warehouse inventory items published by SBL Events will appear here. Contact us for current tent, stage, and sound availability.'
                   : 'Clear your search filter or reserve a custom event package directly.'}
               </p>
-              <button
-                onClick={() => openBookingModal()}
-                className="tactile-pill-btn px-5 py-2 text-xs inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <CalendarIcon className="w-3.5 h-3.5" />
-                <span>Request Custom Booking</span>
-              </button>
+              <HoldToActionButton
+                variant="reserve"
+                size="sm"
+                label="Hold for Custom Booking"
+                holdingLabel="Opening..."
+                icon={<CalendarIcon className="w-3.5 h-3.5" />}
+                onTrigger={() => openBookingModal()}
+              />
             </div>
           )}
 

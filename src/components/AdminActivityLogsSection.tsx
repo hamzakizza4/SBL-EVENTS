@@ -24,7 +24,7 @@ import {
 } from 'lucide-react';
 import { ActivityLogCategory } from '../types';
 import { useApp } from '../context/AppContext';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 
 interface AdminActivityLogsSectionProps {
   onNavigateToBooking?: (referenceNumber: string) => void;
@@ -287,7 +287,7 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
             <span>JSON</span>
           </button>
 
-          {currentAdminUser?.isMajorAdmin && (
+          {currentAdminUser && (
             <button
               type="button"
               onClick={() => setShowClearConfirm(true)}
@@ -563,15 +563,13 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
                         </button>
                       )}
 
-                      {currentAdminUser?.isMajorAdmin && (
-                        <HoldToDeleteButton
-                          onConfirmDelete={() => deleteActivityLog(log.id)}
+                      {currentAdminUser && (
+                        <SplitConfirmButton
+                          onConfirm={() => deleteActivityLog(log.id)}
                           compact
-                          variant="subtle"
-                          holdDurationMs={900}
-                          idleLabel="Hold"
-                          holdingLabel="Del"
-                          title="Hold briefly to delete this audit entry"
+                          triggerLabel="Delete"
+                          confirmLabel="Confirm"
+                          title="Delete this audit entry"
                         />
                       )}
                     </div>
@@ -687,7 +685,7 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
                 </div>
                 <div>
                   <h3 className="font-bold text-base text-[#18203B] font-['Syne']">Purge Audit Log Trail?</h3>
-                  <p className="text-xs text-[#566085]">This permanent action requires press-and-hold confirmation.</p>
+                  <p className="text-xs text-[#566085]">This permanent action requires split confirmation.</p>
                 </div>
               </div>
 
@@ -695,24 +693,17 @@ export const AdminActivityLogsSection: React.FC<AdminActivityLogsSectionProps> =
                 You are about to delete all <strong className="text-[#18203B] tabular-nums">{activityLogs.length} activity audit log records</strong> from Cloud Firestore. This clears history for all administrators.
               </p>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowClearConfirm(false)}
-                  className="btn-effect-magnetic-outline px-4 py-2 text-xs font-semibold cursor-pointer whitespace-nowrap"
-                >
-                  Cancel
-                </button>
-                <HoldToDeleteButton
-                  onConfirmDelete={async () => {
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  cancelLabel="Cancel"
+                  confirmLabel="Purge All Logs"
+                  onCancel={() => setShowClearConfirm(false)}
+                  onConfirm={async () => {
                     await clearAllActivityLogs();
                     setShowClearConfirm(false);
                     showToast('Logs Purged', 'All activity audit logs deleted from Firestore.', 'info');
                   }}
-                  holdDurationMs={1300}
-                  idleLabel="Hold to Purge All Logs"
-                  holdingLabel="Purging"
-                  variant="danger"
                 />
               </div>
             </motion.div>

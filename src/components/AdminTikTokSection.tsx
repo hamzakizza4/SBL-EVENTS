@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ImageWithSkeleton } from './ImageWithSkeleton';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import { CURATED_SERVICE_IMAGE_PRESETS } from '../data/curatedPresets';
 
 export const AdminTikTokSection: React.FC = () => {
@@ -37,8 +37,6 @@ export const AdminTikTokSection: React.FC = () => {
   const [configForm, setConfigForm] = useState<TikTokSectionConfig>(tiktokConfig);
   const [isConfigDirty, setIsConfigDirty] = useState(false);
   const [isSavingConfig, setIsSavingConfig] = useState(false);
-  const [confirmResetConfig, setConfirmResetConfig] = useState(false);
-  const [confirmResetReels, setConfirmResetReels] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -89,12 +87,6 @@ export const AdminTikTokSection: React.FC = () => {
   };
 
   const handleResetConfig = async () => {
-    if (!confirmResetConfig) {
-      setConfirmResetConfig(true);
-      setTimeout(() => setConfirmResetConfig(false), 3500);
-      return;
-    }
-    setConfirmResetConfig(false);
     await resetTikTokConfigToDefault();
     showToast('Defaults Restored', 'TikTok showcase content reset to defaults.', 'info');
   };
@@ -172,12 +164,6 @@ export const AdminTikTokSection: React.FC = () => {
   };
 
   const handleResetReels = async () => {
-    if (!confirmResetReels) {
-      setConfirmResetReels(true);
-      setTimeout(() => setConfirmResetReels(false), 3500);
-      return;
-    }
-    setConfirmResetReels(false);
     await resetVideoReelsToDefault();
     showToast('Reels Cleared', 'All showcase video reels have been cleared.', 'info');
   };
@@ -220,17 +206,14 @@ export const AdminTikTokSection: React.FC = () => {
             <span>Add New Reel</span>
           </button>
 
-          <button
-            type="button"
-            onClick={handleResetReels}
-            className={`px-3.5 py-2.5 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap ${
-              confirmResetReels ? 'btn-effect-peach' : 'btn-effect-glass-3d'
-            }`}
+          <SplitConfirmButton
+            intent="peach"
+            icon={<RotateCcw className="w-3.5 h-3.5" />}
+            triggerLabel="Clear Reels"
+            confirmLabel="Confirm Clear"
+            onConfirm={handleResetReels}
             title="Clear all video reels"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-[#4E458E]" />
-            <span>{confirmResetReels ? 'Click Again to Clear' : 'Clear Reels'}</span>
-          </button>
+          />
 
           <a
             href={configForm.profileUrl || 'https://www.tiktok.com/@sbleventsug'}
@@ -262,13 +245,14 @@ export const AdminTikTokSection: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleResetConfig}
-              className="btn-effect-magnetic-outline px-3 py-1.5 text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              {confirmResetConfig ? 'Confirm Reset Defaults?' : 'Reset Copy Defaults'}
-            </button>
+            <SplitConfirmButton
+              compact
+              intent="peach"
+              icon={<RotateCcw className="w-3 h-3" />}
+              triggerLabel="Reset Copy Defaults"
+              confirmLabel="Confirm Reset"
+              onConfirm={handleResetConfig}
+            />
             <button
               type="button"
               onClick={() => handleSaveConfig()}
@@ -748,20 +732,13 @@ export const AdminTikTokSection: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setDeleteTargetReel(null)}
-                  className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
-                >
-                  Cancel
-                </button>
-                <HoldToDeleteButton
-                  onConfirmDelete={handleDeleteReel}
-                  holdDurationMs={1100}
-                  idleLabel="Hold to Delete Reel"
-                  holdingLabel="Deleting"
-                  variant="danger"
+              <div className="pt-2">
+                <SplitConfirmButton
+                  mode="always-split"
+                  cancelLabel="Cancel"
+                  confirmLabel="Delete Reel"
+                  onCancel={() => setDeleteTargetReel(null)}
+                  onConfirm={handleDeleteReel}
                 />
               </div>
             </motion.div>

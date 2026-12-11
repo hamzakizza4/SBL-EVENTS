@@ -53,7 +53,21 @@ const AppContent: React.FC = () => {
   useSmoothInertiaScroll(true);
 
   useEffect(() => {
-    registerSW({ immediate: true });
+    if (import.meta.env.PROD) {
+      registerSW({ immediate: true });
+      return;
+    }
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) => {
+          registrations.forEach((registration) => {
+            registration.unregister().catch(() => {});
+          });
+        })
+        .catch(() => {});
+    }
   }, []);
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { SlidersHorizontal, ChevronDown, ChevronUp, ArrowUpRight, RotateCcw } from 'lucide-react';
+import { HoldToActionButton } from './HoldToActionButton';
 
 export type ConfiguratorProductId = 'pavilion' | 'truss' | 'ledwall' | 'audio';
 export type FinishOptionId = 'powderblue' | 'lavender' | 'peach' | 'indigo';
@@ -809,14 +810,15 @@ export const Interactive3DProductConfigurator: React.FC<Interactive3DProductConf
 
               {/* Primary Tactile Pill CTA */}
               <div className="md:col-span-2 flex md:justify-end">
-                <button
-                  type="button"
-                  onClick={() => onBookConfigured(activeSpec.bookingTitle)}
-                  className="btn-effect-peach w-full md:w-auto px-5 py-3 text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  <span>Reserve</span>
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                </button>
+                <HoldToActionButton
+                  variant="reserve"
+                  size="md"
+                  label="Hold to Reserve"
+                  holdingLabel="Reserving"
+                  trailingIcon={<ArrowUpRight className="w-3.5 h-3.5" />}
+                  onTrigger={() => onBookConfigured(activeSpec.bookingTitle)}
+                  className="w-full md:w-auto"
+                />
               </div>
             </div>
           </div>

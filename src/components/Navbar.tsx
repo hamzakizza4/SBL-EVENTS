@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Page } from '../types';
 import { SblLogo } from './SblLogo';
 import { PWAInstallButton } from './PWAInstallButton';
+import { HoldToActionButton } from './HoldToActionButton';
 import {
   Calendar,
   Phone,
@@ -142,16 +143,17 @@ export const Navbar: React.FC = () => {
               <span>{isAdminLoggedIn ? 'Console' : 'Admin'}</span>
             </button>
 
-            <button
+            <HoldToActionButton
               id="nav-book-now-btn"
-              onClick={() => openBookingModal()}
-              className={`tactile-pill-btn text-xs px-5 py-2.5 inline-flex items-center gap-2 cursor-pointer whitespace-nowrap ${
+              variant="reserve"
+              size="sm"
+              label="Hold to Reserve"
+              holdingLabel="Opening"
+              onTrigger={() => openBookingModal()}
+              className={
                 currentPage === 'booking' ? 'ring-2 ring-[#4E458E]/35 ring-offset-2 ring-offset-[#EBF3FC]' : ''
-              }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Book Event</span>
-            </button>
+              }
+            />
           </div>
 
           {/* Mobile Controls */}
@@ -217,24 +219,26 @@ export const Navbar: React.FC = () => {
           <div className="pt-2 space-y-3">
             <PWAInstallButton variant="drawer" />
 
-            <a
+            <HoldToActionButton
+              variant="call"
+              fullWidth
+              size="md"
+              label="Hold to Call · +256 752 420 911"
+              holdingLabel="Dialing"
               href="tel:+256752420911"
-              className="btn-effect-magnetic-outline w-full py-3 px-4 text-xs font-medium flex items-center justify-center gap-2"
-            >
-              <Phone className="w-3.5 h-3.5 text-[#4E458E]" />
-              <span>Hotline · +256 752 420 911</span>
-            </a>
+            />
 
-            <button
-              onClick={() => {
+            <HoldToActionButton
+              variant="reserve"
+              fullWidth
+              size="md"
+              label="Hold to Reserve Event"
+              holdingLabel="Opening"
+              onTrigger={() => {
                 setIsMobileMenuOpen(false);
                 openBookingModal();
               }}
-              className="tactile-pill-btn w-full py-3.5 text-sm flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Calendar className="w-4 h-4" />
-              <span>Book Your Event</span>
-            </button>
+            />
           </div>
         </div>
       )}

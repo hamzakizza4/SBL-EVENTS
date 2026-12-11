@@ -5,6 +5,7 @@ import { COMPANY_CONTACT_INFO } from '../data/mockData';
 import { SblLogo } from './SblLogo';
 import { ParallaxTiltCard } from './DepthParallaxLayers';
 import { PWAInstallButton } from './PWAInstallButton';
+import { HoldToActionButton } from './HoldToActionButton';
 import {
   Phone,
   Mail,
@@ -176,15 +177,14 @@ export const Footer: React.FC = () => {
           <SblLogo size="lg" animated={true} tagline="We Design Your Dream" />
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
-            <a
+            <HoldToActionButton
+              variant="whatsapp"
+              size="sm"
+              label="Hold for WhatsApp"
+              holdingLabel="Opening"
               href={COMPANY_CONTACT_INFO.whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-effect-magnetic-outline px-4 py-2 inline-flex items-center gap-1.5"
-            >
-              <MessageCircle className="w-3.5 h-3.5 text-[#2B5C8F]" />
-              <span>WhatsApp</span>
-            </a>
+              external
+            />
 
             <a
               href={COMPANY_CONTACT_INFO.tiktokUrl}
@@ -204,13 +204,13 @@ export const Footer: React.FC = () => {
               <span className="truncate">{COMPANY_CONTACT_INFO.email}</span>
             </a>
 
-            <a
+            <HoldToActionButton
+              variant="call"
+              size="sm"
+              label="Hold to Call · 0752 420 911"
+              holdingLabel="Dialing"
               href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`}
-              className="btn-effect-glass-3d px-4 py-2 inline-flex items-center gap-1.5 font-mono"
-            >
-              <Phone className="w-3.5 h-3.5 text-[#4E458E]" />
-              <span>0752 420 911</span>
-            </a>
+            />
 
             <PWAInstallButton variant="footer" />
           </div>

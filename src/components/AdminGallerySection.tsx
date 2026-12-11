@@ -24,7 +24,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { compressImageFileOrDataUrl } from '../utils/imageOptimizer';
 import { CloudSyncBadge } from './CloudSyncBadge';
-import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { SplitConfirmButton } from './SplitConfirmButton';
 import {
   QUICK_UGANDAN_LOCATIONS,
   QUICK_EQUIPMENT_SUGGESTIONS,
@@ -267,15 +267,14 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
           <div className="flex items-center gap-3 flex-wrap shrink-0">
             <CloudSyncBadge compact={true} />
 
-            <button
-              type="button"
-              onClick={resetGalleryToDefault}
-              className="btn-effect-glass-3d px-3.5 py-2 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            <SplitConfirmButton
+              intent="peach"
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
+              triggerLabel="Clear All"
+              confirmLabel="Confirm Clear All"
+              onConfirm={resetGalleryToDefault}
               title="Clear all gallery showcase items"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-[#4E458E]" />
-              <span>Clear All</span>
-            </button>
+            />
 
             <button
               type="button"
@@ -842,28 +841,21 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                 Delete Showcase Event?
               </h3>
               <p className="text-xs text-[#566085] leading-relaxed">
-                Press and hold below to remove <strong className="text-[#18203B]">"{itemToDelete.title}"</strong> from the public gallery showcase.
+                Confirm below to permanently remove <strong className="text-[#18203B]">"{itemToDelete.title}"</strong> from the public gallery showcase.
               </p>
             </div>
 
-            <div className="pt-2 flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setItemToDelete(null)}
-                className="btn-effect-magnetic-outline px-4 py-2 font-semibold text-xs cursor-pointer whitespace-nowrap"
-              >
-                Cancel &amp; Keep
-              </button>
-              <HoldToDeleteButton
-                onConfirmDelete={() => {
+            <div className="pt-2">
+              <SplitConfirmButton
+                mode="always-split"
+                cancelLabel="Cancel & Keep"
+                confirmLabel="Delete Event"
+                onCancel={() => setItemToDelete(null)}
+                onConfirm={() => {
                   deleteGalleryItem(itemToDelete.id);
                   showToast('Gallery Item Deleted', `Removed "${itemToDelete.title}" from showcase.`, 'info');
                   setItemToDelete(null);
                 }}
-                holdDurationMs={1100}
-                idleLabel="Hold to Delete Event"
-                holdingLabel="Removing"
-                variant="danger"
               />
             </div>
           </div>

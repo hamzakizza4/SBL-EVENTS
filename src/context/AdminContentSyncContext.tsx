@@ -24,6 +24,7 @@ import {
   deleteVideoReelFromStore,
   saveTikTokConfigToStore,
   setLocalItem,
+  isWorkspaceCleanSlateActive,
   STORAGE_KEYS
 } from '../services/localStorageSync';
 import { isFirebaseConfigured, resolvedFirebaseConfig } from '../lib/firebase';
@@ -104,10 +105,11 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
+      if (isWorkspaceCleanSlateActive()) return [];
     } catch {
       // ignore
     }
-    return INITIAL_SERVICES;
+    return isWorkspaceCleanSlateActive() ? [] : INITIAL_SERVICES;
   });
 
   const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() => {
@@ -117,10 +119,11 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
+      if (isWorkspaceCleanSlateActive()) return [];
     } catch {
       // ignore
     }
-    return GALLERY_ITEMS;
+    return isWorkspaceCleanSlateActive() ? [] : GALLERY_ITEMS;
   });
 
   const [videoReels, setVideoReels] = useState<VideoReel[]>(() => {
@@ -130,10 +133,11 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
+      if (isWorkspaceCleanSlateActive()) return [];
     } catch {
       // ignore
     }
-    return VIDEO_REELS;
+    return isWorkspaceCleanSlateActive() ? [] : VIDEO_REELS;
   });
 
   const [tiktokConfig, setTiktokConfig] = useState<TikTokSectionConfig>(() => {
@@ -604,7 +608,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     const target = servicesRef.current.find((s) => s.id === serviceId);
     if (!target || !target.videos) return false;
 
-    const updatedVideos = target.videos.filter((v) => v.id !== videoId);
+    const updatedVideos = target.videos.filter((v, idx) => v.id !== videoId && String(idx) !== videoId);
     return updateService(serviceId, { videos: updatedVideos });
   }, [updateService]);
 
@@ -622,17 +626,22 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     setSyncStatus('syncing');
-    try {
-      await Promise.all(idsToDelete.map((id) => deleteServiceFromFirestore(id)));
+    const results = await Promise.allSettled(idsToDelete.map((id) => deleteServiceFromFirestore(id)));
+    let hadFailure = false;
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        hadFailure = true;
+        enqueuePendingAction({ type: 'delete_service', targetId: idsToDelete[idx] });
+      }
+    });
+    if (hadFailure) {
+      setSyncStatus('offline');
+    } else {
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
-      return true;
-    } catch (err: any) {
-      console.error('[ContentSync] Cloud clear services error:', err);
-      setSyncStatus('offline');
-      return true;
     }
+    return true;
   }, []);
 
   // ==========================================
@@ -750,17 +759,22 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     setSyncStatus('syncing');
-    try {
-      await Promise.all(idsToDelete.map((id) => deleteGalleryItemFromFirestore(id)));
+    const results = await Promise.allSettled(idsToDelete.map((id) => deleteGalleryItemFromFirestore(id)));
+    let hadFailure = false;
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        hadFailure = true;
+        enqueuePendingAction({ type: 'delete_gallery', targetId: idsToDelete[idx] });
+      }
+    });
+    if (hadFailure) {
+      setSyncStatus('offline');
+    } else {
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
-      return true;
-    } catch (err: any) {
-      console.error('[ContentSync] Cloud clear gallery error:', err);
-      setSyncStatus('offline');
-      return true;
     }
+    return true;
   }, []);
 
   // ====================================================
@@ -878,17 +892,22 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     }
 
     setSyncStatus('syncing');
-    try {
-      await Promise.all(idsToDelete.map((id) => deleteVideoReelFromFirestore(id)));
+    const results = await Promise.allSettled(idsToDelete.map((id) => deleteVideoReelFromFirestore(id)));
+    let hadFailure = false;
+    results.forEach((res, idx) => {
+      if (res.status === 'rejected') {
+        hadFailure = true;
+        enqueuePendingAction({ type: 'delete_reel', targetId: idsToDelete[idx] });
+      }
+    });
+    if (hadFailure) {
+      setSyncStatus('offline');
+    } else {
       setSyncStatus('synced');
       setLastSyncedAt(new Date());
       setSyncError(null);
-      return true;
-    } catch (err: any) {
-      console.error('[ContentSync] Cloud clear reels error:', err);
-      setSyncStatus('offline');
-      return true;
     }
+    return true;
   }, []);
 
   const updateTikTokConfig = useCallback(async (updates: Partial<TikTokSectionConfig>): Promise<boolean> => {
@@ -955,9 +974,12 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     setGalleryItems([]);
     setVideoReels([]);
     try {
-      localStorage.removeItem(LOCAL_STORAGE_SERVICES_KEY);
-      localStorage.removeItem(LOCAL_STORAGE_GALLERY_KEY);
-      localStorage.removeItem(LOCAL_STORAGE_REELS_KEY);
+      localStorage.setItem(LOCAL_STORAGE_SERVICES_KEY, '[]');
+      localStorage.setItem(LOCAL_STORAGE_GALLERY_KEY, '[]');
+      localStorage.setItem(LOCAL_STORAGE_REELS_KEY, '[]');
+      setLocalItem(STORAGE_KEYS.SERVICES, []);
+      setLocalItem(STORAGE_KEYS.GALLERY, []);
+      setLocalItem(STORAGE_KEYS.VIDEO_REELS, []);
     } catch {
       // ignore
     }
