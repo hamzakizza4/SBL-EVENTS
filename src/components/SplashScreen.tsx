@@ -184,7 +184,7 @@ export const SplashScreen: React.FC = () => {
                       />
                     </>
                   )}
-                  <div className="relative z-10 p-1.5 rounded-2xl bg-white/95 shadow-lg shadow-[#4E458E]/15 border border-[#5C6CA8]/20">
+                  <div className="relative z-10 p-1.5 rounded-2xl bg-[#080A10] shadow-lg shadow-[#4E458E]/25 border border-[#7D8CE0]/40">
                     <SblLogo size="lg" showText={false} />
                   </div>
                 </div>

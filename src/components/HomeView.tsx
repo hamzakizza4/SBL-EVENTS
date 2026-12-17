@@ -139,14 +139,17 @@ export const HomeView: React.FC = () => {
             {/* Left Editorial Column with Staggered Kinetic Entrance */}
             <DepthLayer depth={0.07} pointerFactor={0.1} className="lg:col-span-6 space-y-7 min-w-0">
               <div className="space-y-4">
-                <motion.p
+                <motion.div
                   initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-                  className="text-xs uppercase tracking-[0.22em] text-[#4E458E] font-semibold"
+                  className="flex items-center gap-3"
                 >
-                  SBL Events Uganda · Masaka · Lwengo
-                </motion.p>
+                  <span className="h-[2px] w-8 rounded-full bg-gradient-to-r from-[#22D3EE] via-[#4E458E] to-[#F4A684]" />
+                  <p className="text-xs uppercase tracking-[0.22em] text-[#4E458E] font-semibold">
+                    SBL Events Uganda · Masaka · Lwengo
+                  </p>
+                </motion.div>
 
                 <h1 className="font-syne text-4xl sm:text-5xl lg:text-[62px] font-extrabold text-[#18203B] tracking-[-0.03em] leading-[1.04]">
                   {heroHeadlineWords.map((word, idx) => (
@@ -160,7 +163,9 @@ export const HomeView: React.FC = () => {
                         ease: [0.16, 1, 0.3, 1],
                       }}
                       className={`inline-block mr-[0.26em] ${
-                        word === 'Dream' || word === 'Stage' ? 'text-[#4E458E]' : ''
+                        word === 'Dream' || word === 'Stage'
+                          ? 'bg-gradient-to-r from-[#273668] via-[#4E458E] to-[#B55432] bg-clip-text text-transparent'
+                          : ''
                       }`}
                     >
                       {word}
@@ -218,13 +223,13 @@ export const HomeView: React.FC = () => {
                 transition={{ duration: 0.55, delay: 0.52, ease: [0.16, 1, 0.3, 1] }}
                 className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-[#5C6CA8]/18 max-w-lg"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
                   <span className="font-syne text-xl sm:text-3xl font-bold text-[#18203B] block">
                     <AnimatedCounter target={25000} suffix="+" />
                   </span>
                   <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">m² Tent Fleet</p>
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
                   <span className="font-syne text-xl sm:text-3xl font-bold text-[#4E458E] block">
                     <AnimatedCounter target={1500} suffix="+" />
                   </span>
@@ -631,32 +636,44 @@ export const HomeView: React.FC = () => {
         </div>
       </DepthParallaxSection>
 
-      {/* 5. OPEN-CANVAS FINAL CALL TO ACTION -> FULL-PAGE BOOKING */}
+      {/* 5. ARCHITECTURAL TWILIGHT CTA BANNER -> FULL-PAGE BOOKING */}
       <ScrollReveal className="max-w-[1320px] mx-auto px-5 sm:px-10 lg:px-14" yOffset={26}>
-        <div className="relative py-12 sm:py-16 border-y border-[#5C6CA8]/18 overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
+        <div className="relative rounded-[32px] px-7 sm:px-12 py-12 sm:py-16 border border-[#7D8CE0]/28 bg-gradient-to-br from-[#0F1631] via-[#1C234B] to-[#2B204F] text-white shadow-[0_32px_76px_-24px_rgba(24,32,59,0.48)] overflow-hidden flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="pointer-events-none absolute inset-0 z-0">
             <img
               src={sblAboutGardenLightsImg}
               alt="SBL Garden Production Lighting"
-              className="w-full h-full object-cover opacity-20"
+              className="w-full h-full object-cover opacity-22 mix-blend-luminosity"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9]/88 to-[#EBF3FC]" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0F1631]/95 via-[#1C234B]/82 to-[#2B204F]/88" />
+            <div
+              className="absolute -top-24 right-1/4 w-80 h-80 rounded-full opacity-30"
+              style={{
+                background: 'radial-gradient(circle, rgba(34, 227, 255, 0.45), transparent 70%)',
+              }}
+            />
+            <div
+              className="absolute -bottom-24 left-1/4 w-80 h-80 rounded-full opacity-30"
+              style={{
+                background: 'radial-gradient(circle, rgba(247, 184, 155, 0.42), transparent 70%)',
+              }}
+            />
             {!prefersReduced && (
               <div
                 aria-hidden="true"
-                className="animate-shimmer-sweep absolute inset-y-0 -left-1/3 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-18deg]"
+                className="animate-shimmer-sweep absolute inset-y-0 -left-1/3 w-1/2 bg-gradient-to-r from-transparent via-white/10 to-transparent skew-x-[-18deg]"
               />
             )}
           </div>
 
-          <div className="relative z-10 space-y-2.5 text-center md:text-left max-w-xl min-w-0">
-            <p className="text-xs uppercase tracking-[0.22em] text-[#4E458E] font-semibold">
+          <div className="relative z-10 space-y-3 text-center md:text-left max-w-xl min-w-0">
+            <p className="text-xs uppercase tracking-[0.22em] text-[#7DE2FF] font-semibold">
               We Design Your Dream
             </p>
-            <h3 className="font-display text-2xl sm:text-4xl font-bold text-[#18203B] tracking-[-0.025em]">
+            <h3 className="font-display text-2xl sm:text-4xl font-bold text-white tracking-[-0.025em]">
               Ready to Stage Your Next Event?
             </h3>
-            <p className="text-sm text-[#4B5478] leading-relaxed">
+            <p className="text-sm text-[#D6DEF5] leading-relaxed">
               Open our full reservation page to select marquees, sound, lighting, and dates with instant live availability verification.
             </p>
           </div>

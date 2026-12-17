@@ -25,7 +25,7 @@ export const APP_ENV = {
   appName: cleanEnv(import.meta.env.VITE_APP_NAME, 'SBL Events'),
   siteUrl: cleanEnv(import.meta.env.VITE_SITE_URL, 'https://sbleventsuganda.com'),
   contactPhone: cleanEnv(import.meta.env.VITE_CONTACT_PHONE, '0752420911'),
-  contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'hamzakizza4@gmail.com'),
+  contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'sblevents@gmail.com'),
   whatsappNumber: cleanEnv(import.meta.env.VITE_WHATSAPP_NUMBER, '256752420911'),
   tiktokUrl: cleanEnv(import.meta.env.VITE_TIKTOK_URL, 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/'),
   isProduction: import.meta.env.PROD,

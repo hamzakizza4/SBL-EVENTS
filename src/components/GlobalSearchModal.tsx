@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo, useCallback, useDeferredVa
 import { motion, AnimatePresence } from 'motion/react';
 import { useApp } from '../context/AppContext';
 import { Page, Service, GalleryItem, InventoryItem, Booking, CalendarEvent, CallbackRequest, Testimonial } from '../types';
-import { COMPANY_CONTACT_INFO, sblWeddingCoupleLogoImg } from '../data/mockData';
+import { COMPANY_CONTACT_INFO } from '../data/mockData';
 import { copyTextSafely, openExternalLink } from '../utils/browserSafe';
 import { 
   Search, 
@@ -936,11 +936,10 @@ export const GlobalSearchModal: React.FC = () => {
           {/* Top Bar */}
           <div className="p-4 sm:p-5 border-b border-[#5C6CA8]/15 bg-gradient-to-r from-[#EBF3FC] via-[#EFEAF9] to-[#FCE4D8]/60 text-[#18203B] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 relative overflow-hidden">
             <div className="flex items-center gap-3 relative z-10">
-              <div className="w-11 h-11 rounded-2xl bg-white border border-[#5C6CA8]/20 p-1 flex items-center justify-center shrink-0 shadow-sm group">
+              <div className="w-11 h-11 rounded-2xl bg-[#080A10] border border-[#7D8CE0]/35 p-1 flex items-center justify-center shrink-0 shadow-sm group">
                 <img
-                  src={sblWeddingCoupleLogoImg}
+                  src="/assets/aistudio/Analysis_output_1_c301c09a.png"
                   alt="SBL Events"
-                  referrerPolicy="no-referrer"
                   className="w-full h-full object-contain transition-transform group-hover:scale-110"
                 />
               </div>

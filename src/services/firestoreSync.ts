@@ -675,7 +675,12 @@ export const runOneTimeLegacyCleanup = async (): Promise<boolean> => {
         .filter((u) => !legacySubSet.has(u.id))
         .map((u) => ({
           ...u,
-          email: u.email === 'najibshafiq@sblevents.com' ? APP_ENV.contactEmail : u.email,
+          email:
+            u.email === 'najibshafiq@sblevents.com' ||
+            u.email === 'hamzakizza4@gmail.com' ||
+            u.id === 'admin-major-1000'
+              ? APP_ENV.contactEmail
+              : u.email,
           name: u.id === 'admin-major-1000' && u.name.includes('SBL General Director') ? 'Major Admin' : u.name,
         }));
       batch.set(

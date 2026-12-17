@@ -13,6 +13,7 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'assets/aistudio/Analysis_output_1_c301c09a.png',
           'favicon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',

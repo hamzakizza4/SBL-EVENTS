@@ -136,43 +136,100 @@ const InteractiveCameraRig: React.FC = () => {
   return null;
 };
 
+const DynamicNeonRig: React.FC = () => {
+  const cyanRef = useRef<THREE.PointLight>(null);
+  const magentaRef = useRef<THREE.PointLight>(null);
+  const spotRef = useRef<THREE.SpotLight>(null);
+
+  useFrame((state) => {
+    const t = state.clock.getElapsedTime();
+    if (cyanRef.current) {
+      cyanRef.current.position.set(Math.cos(t * 0.85) * 4.5, 1.5 + Math.sin(t * 1.2) * 0.6, Math.sin(t * 0.85) * 4.5);
+      cyanRef.current.intensity = 3.2 + Math.sin(t * 2.1) * 0.7;
+    }
+    if (magentaRef.current) {
+      magentaRef.current.position.set(Math.cos(-t * 0.7 + Math.PI) * 4.2, -1.2 + Math.cos(t * 1.1) * 0.5, Math.sin(-t * 0.7 + Math.PI) * 4.2);
+      magentaRef.current.intensity = 3.0 + Math.cos(t * 1.8) * 0.7;
+    }
+    if (spotRef.current) {
+      spotRef.current.position.x = Math.sin(t * 0.5) * 2.2;
+    }
+  });
+
+  return (
+    <>
+      <hemisphereLight args={['#a5d8ff', '#161233', 0.75]} />
+      <directionalLight
+        castShadow
+        position={[4.5, 7.5, 4.5]}
+        intensity={2.2}
+        color="#FFFFFF"
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={0.5}
+        shadow-camera-far={20}
+        shadow-camera-left={-4.5}
+        shadow-camera-right={4.5}
+        shadow-camera-top={4.5}
+        shadow-camera-bottom={-4.5}
+        shadow-bias={-0.0005}
+      />
+      <pointLight ref={cyanRef} position={[4, 1.5, 2]} intensity={3.2} distance={12} decay={1.5} color="#22E3FF" />
+      <pointLight ref={magentaRef} position={[-4, -1.2, -2]} intensity={3.0} distance={12} decay={1.5} color="#FF5E9C" />
+      <spotLight
+        ref={spotRef}
+        castShadow
+        position={[0, 7.5, 3.2]}
+        angle={0.58}
+        penumbra={0.85}
+        intensity={4.2}
+        color="#A855F7"
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+      />
+    </>
+  );
+};
+
 const Hero3DScene: React.FC = () => {
   return (
     <>
       <InteractiveCameraRig />
-
-      <ambientLight intensity={1.05} />
-      <directionalLight position={[5, 8, 5]} intensity={2.4} color="#FFFFFF" />
-      <pointLight position={[-6, -4, -2]} intensity={1.6} color="#9CC8EC" />
-      <pointLight position={[6, 4, 3]} intensity={1.5} color="#F7B89B" />
-      <spotLight position={[0, 8, 4]} angle={0.6} penumbra={1} intensity={2.2} color="#E6DDF9" />
+      <DynamicNeonRig />
 
       <Sparkles
-        count={75}
+        count={80}
         scale={10}
-        size={3.2}
-        speed={0.8}
-        color="#7EB3E6"
-        opacity={0.65}
+        size={3.4}
+        speed={0.85}
+        color="#22E3FF"
+        opacity={0.75}
       />
       <Sparkles
-        count={45}
+        count={50}
         scale={12}
-        size={2.5}
-        speed={0.5}
-        color="#F7B89B"
-        opacity={0.7}
+        size={2.6}
+        speed={0.55}
+        color="#FF7AA8"
+        opacity={0.72}
       />
 
-      <GlowingDistortSphere position={[0, 0.25, 0]} scale={1.45} />
+      <group castShadow receiveShadow>
+        <GlowingDistortSphere position={[0, 0.25, 0]} scale={1.45} />
+        <OrbitalRiggingRing radius={2.3} tube={0.06} color="#22E3FF" speed={0.7} />
+        <OrbitalRiggingRing radius={2.8} tube={0.04} color="#FF7AA8" speed={-0.5} />
 
-      <OrbitalRiggingRing radius={2.3} tube={0.06} color="#B8A5EE" speed={0.7} />
-      <OrbitalRiggingRing radius={2.8} tube={0.04} color="#F7B89B" speed={-0.5} />
+        <FloatingCrystalGem position={[-2.8, 1.8, -0.5]} color="#22E3FF" scale={0.65} rotationSpeed={1.2} />
+        <FloatingCrystalGem position={[2.9, -1.5, -0.8]} color="#A855F7" scale={0.7} rotationSpeed={0.9} />
+        <FloatingCrystalGem position={[-2.4, -1.7, 0.5]} color="#FF7AA8" scale={0.55} rotationSpeed={1.5} />
+        <FloatingCrystalGem position={[2.7, 1.9, 0.3]} color="#60A5FA" scale={0.6} rotationSpeed={1.1} />
+      </group>
 
-      <FloatingCrystalGem position={[-2.8, 1.8, -0.5]} color="#9CC8EC" scale={0.65} rotationSpeed={1.2} />
-      <FloatingCrystalGem position={[2.9, -1.5, -0.8]} color="#C3B4EE" scale={0.7} rotationSpeed={0.9} />
-      <FloatingCrystalGem position={[-2.4, -1.7, 0.5]} color="#F7B89B" scale={0.55} rotationSpeed={1.5} />
-      <FloatingCrystalGem position={[2.7, 1.9, 0.3]} color="#7EB3E6" scale={0.6} rotationSpeed={1.1} />
+      {/* Shadow-catching stage plane beneath scene */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -2.25, 0]} receiveShadow>
+        <planeGeometry args={[14, 14]} />
+        <shadowMaterial opacity={0.42} color="#090E23" />
+      </mesh>
     </>
   );
 };
@@ -206,18 +263,19 @@ export const Hero3DCanvas: React.FC<Hero3DCanvasProps> = ({
       className="w-full h-[380px] sm:h-[450px] md:h-[510px] relative pointer-events-auto flex flex-col"
       style={{ touchAction: 'none' }}
     >
-      <div className="absolute inset-0 bg-radial from-[#C3B4EE]/28 via-[#9CC8EC]/18 to-transparent rounded-3xl pointer-events-none filter blur-2xl" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#0D1328] via-[#171E3E] to-[#231942] rounded-3xl pointer-events-none" />
 
       <div className="relative flex-1 min-h-0">
         <Suspense
           fallback={
-            <div className="w-full h-full flex items-center justify-center text-[#4E458E] text-xs font-semibold gap-2">
-              <div className="w-4 h-4 border-2 border-[#4E458E] border-t-transparent rounded-full animate-spin" />
+            <div className="w-full h-full flex items-center justify-center text-[#7DE2FF] text-xs font-semibold gap-2">
+              <div className="w-4 h-4 border-2 border-[#7DE2FF] border-t-transparent rounded-full animate-spin" />
               <span>Initializing 3D Interactive Stage...</span>
             </div>
           }
         >
           <Canvas
+            shadows
             camera={{ position: [0, 0, 6.2], fov: 45 }}
             gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
             dpr={[1, 2]}
