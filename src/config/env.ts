@@ -27,7 +27,7 @@ export const APP_ENV = {
   contactPhone: cleanEnv(import.meta.env.VITE_CONTACT_PHONE, '0752420911'),
   contactEmail: cleanEnv(import.meta.env.VITE_CONTACT_EMAIL, 'sblevents@gmail.com'),
   whatsappNumber: cleanEnv(import.meta.env.VITE_WHATSAPP_NUMBER, '256752420911'),
-  tiktokUrl: cleanEnv(import.meta.env.VITE_TIKTOK_URL, 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/'),
+  tiktokUrl: cleanEnv(import.meta.env.VITE_TIKTOK_URL, 'https://www.tiktok.com/@sblofficial92'),
   isProduction: import.meta.env.PROD,
   mode: import.meta.env.MODE,
 } as const;

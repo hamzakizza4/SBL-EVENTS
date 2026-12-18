@@ -35,7 +35,11 @@
         "endDate": { "type": "string" },
         "location": { "type": "string" },
         "guestCount": { "type": "number" },
+        "durationDays": { "type": "number" },
         "selectedServices": { "type": "array" },
+        "addons": { "type": "array" },
+        "estimatedTotal": { "type": "number" },
+        "powerRequirement": { "type": "string" },
         "status": { "type": "string" },
         "createdAt": { "type": "string" }
       },

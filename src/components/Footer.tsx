@@ -6,6 +6,7 @@ import { SblLogo } from './SblLogo';
 import { ParallaxTiltCard } from './DepthParallaxLayers';
 import { PWAInstallButton } from './PWAInstallButton';
 import { HoldToActionButton } from './HoldToActionButton';
+import { openWebsiteTour } from './WebsiteTourGuide';
 import {
   Phone,
   Mail,
@@ -24,6 +25,8 @@ import {
   Star,
   MessageSquare,
   ArrowUpRight,
+  Search,
+  Compass,
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
@@ -118,6 +121,13 @@ export const Footer: React.FC = () => {
       subtitle: 'Direct Production Desk',
       icon: <MessageSquare className="w-4 h-4 text-[#2B5C8F]" />,
       accentBg: 'bg-gradient-to-br from-[#DCEBF9] to-[#C6DFF8] border-[#9CC8EC]/60',
+    },
+    {
+      id: 'lookup',
+      title: 'Track Booking',
+      subtitle: 'Check Reference & Status',
+      icon: <Search className="w-4 h-4 text-[#4E458E]" />,
+      accentBg: 'bg-gradient-to-br from-[#EFEAF9] to-[#DDD4F7] border-[#C3B4EE]/60',
     },
   ];
 
@@ -307,7 +317,17 @@ export const Footer: React.FC = () => {
             <span className="hidden md:inline">{COMPANY_CONTACT_INFO.address}</span>
           </div>
 
-          <div className="flex items-center gap-5 text-[11px]">
+          <div className="flex items-center gap-5 text-[11px] flex-wrap justify-center">
+            {currentPage !== 'admin' && (
+              <button
+                type="button"
+                onClick={() => openWebsiteTour(0)}
+                className="text-[#4E458E] hover:text-[#18203B] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Compass className="w-3.5 h-3.5" />
+                <span>Website Tour Guide</span>
+              </button>
+            )}
             <button
               onClick={() => openSplashScreen()}
               className="text-[#566085] hover:text-[#4E458E] inline-flex items-center gap-1.5 transition-colors cursor-pointer"

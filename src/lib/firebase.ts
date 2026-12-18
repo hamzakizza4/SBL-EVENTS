@@ -9,6 +9,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
   memoryLocalCache,
+  setLogLevel,
 } from 'firebase/firestore';
 import { getAuth, Auth } from 'firebase/auth';
 import { FIREBASE_ENV } from '../config/env';
@@ -26,6 +27,14 @@ export const resolvedFirebaseConfig = {
   measurementId: FIREBASE_ENV.measurementId,
 };
 
+// Suppress noisy internal @firebase/firestore transport retry console.error logs
+// while retaining explicit application-level error handling via handleFirestoreError.
+try {
+  setLogLevel('silent');
+} catch {
+  // ignore if already initialized
+}
+
 // Initialize Firebase App instance safely
 let app: FirebaseApp;
 if (!getApps().length) {
@@ -35,10 +44,10 @@ if (!getApps().length) {
 }
 
 // Resilient Firestore instance initialization:
-// Use experimentalForceLongPolling so reverse-proxied iframes, iOS Safari/WebKit, and mobile
-// networks connect immediately over standard HTTPS without stalling 10s on WebChannel streams.
+// Use experimentalAutoDetectLongPolling so standard HTTP/2 WebChannel connects first
+// and automatically falls back to long-polling behind restrictive proxies or mobile networks.
 const buildFirestoreSettings = (usePersistentCache: boolean): FirestoreSettings => ({
-  experimentalForceLongPolling: true,
+  experimentalAutoDetectLongPolling: true,
   ignoreUndefinedProperties: true,
   localCache: usePersistentCache
     ? persistentLocalCache({ tabManager: persistentMultipleTabManager() })
@@ -87,12 +96,19 @@ async function testConnection() {
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
+    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    if (message.includes('offline') || message.includes('unavailable') || message.includes('could not reach')) {
       console.warn('[Firebase] Firestore offline notice: Client is operating in local/offline cache mode.');
     }
   }
 }
-void testConnection();
+if (typeof window !== 'undefined') {
+  window.setTimeout(() => {
+    void testConnection();
+  }, 300);
+} else {
+  void testConnection();
+}
 
 export const isFirebaseConfigured = (): boolean => {
   return Boolean(resolvedFirebaseConfig.apiKey && resolvedFirebaseConfig.projectId);

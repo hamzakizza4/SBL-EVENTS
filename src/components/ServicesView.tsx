@@ -33,6 +33,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
 import { HoldToDeleteButton } from './HoldToDeleteButton';
+import { InstantQuoteBuilder } from './InstantQuoteBuilder';
+import { openWebsiteTour } from './WebsiteTourGuide';
+import { Calculator, Compass } from 'lucide-react';
 
 export const ServicesView: React.FC = () => {
   const {
@@ -113,12 +116,13 @@ export const ServicesView: React.FC = () => {
           icon: <MessageCircle className="w-4 h-4" />,
         }}
         customSlot={
-          <div className="flex items-center gap-2 flex-wrap pt-1">
+          <div id="services-category-filters" className="flex items-center gap-2 flex-wrap pt-1">
             {categories.map((cat) => (
               <button
                 key={cat.id}
+                data-tour-cat={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 border cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-2 rounded-full text-xs font-semibold transition-colors flex items-center gap-1.5 border cursor-pointer whitespace-nowrap shrink-0 ${
                   selectedCategory === cat.id
                     ? 'btn-effect-shimmer border-transparent'
                     : 'btn-effect-magnetic-outline bg-white/95 text-[#566085] hover:text-[#18203B]'
@@ -137,16 +141,43 @@ export const ServicesView: React.FC = () => {
         ]}
       />
 
-      <ScrollReveal className="max-w-4xl mx-auto px-4 sm:px-8 space-y-6" yOffset={30}>
-        {/* Strict 2-Card Row Compact Shopping Grid */}
+      <ScrollReveal className="max-w-5xl mx-auto px-4 sm:px-8 space-y-6" yOffset={30}>
+        {/* Quick Jump Bar to Instant Quote Builder + Tour Guide */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#5C6CA8]/14">
+          <p className="text-xs text-[#566085]">
+            <span className="font-semibold text-[#18203B] tabular-nums">{filteredServices.length}</span>{' '}
+            equipment &amp; production package{filteredServices.length === 1 ? '' : 's'} shown
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => openWebsiteTour(3)}
+              className="min-h-[40px] px-3.5 py-2 rounded-full bg-white border border-[#5C6CA8]/22 text-xs font-semibold text-[#18203B] hover:border-[#4E458E] inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5 text-[#4E458E]" />
+              <span>Services &amp; Quote Guide</span>
+            </button>
+            <a
+              href="#services-quote-builder-anchor"
+              className="min-h-[40px] px-4 py-2 rounded-full bg-[#EFEAF9] border border-[#C3B4EE]/60 text-xs font-semibold text-[#4E458E] hover:bg-[#E4DCF9] inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+            >
+              <Calculator className="w-3.5 h-3.5" />
+              <span>Build Instant UGX Quote</span>
+            </a>
+          </div>
+        </div>
+
+        {/* Responsive Shopping Grid */}
         {filteredServices.length > 0 ? (
-          <StaggerContainer className="grid grid-cols-2 gap-3 sm:gap-4" staggerDelay={0.07}>
-            {filteredServices.map((srv) => {
+          <div id="services-cards-grid">
+          <StaggerContainer className="grid grid-cols-1 min-[390px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5" staggerDelay={0.07}>
+            {filteredServices.map((srv, idx) => {
               const photoCount = (srv.galleryImages?.length || 0) + 1;
               const videoCount = srv.videos?.length || 0;
 
               return (
                 <StaggerItem key={srv.id}>
+                  <div id={idx === 0 ? 'services-first-card' : undefined} className="h-full">
                   <ParallaxTiltCard className="rounded-2xl overflow-hidden flex flex-col justify-between group h-full bg-white/95">
                     <div>
                       <div className="relative h-28 sm:h-36 overflow-hidden bg-[#EBF3FC]">
@@ -248,10 +279,12 @@ export const ServicesView: React.FC = () => {
                       </button>
                     </div>
                   </ParallaxTiltCard>
+                  </div>
                 </StaggerItem>
               );
             })}
           </StaggerContainer>
+          </div>
         ) : (
           <div className="text-center py-16 px-6 rounded-3xl bg-white/95 border border-[#5C6CA8]/18 space-y-4">
             <div className="w-12 h-12 rounded-2xl bg-[#EFEAF9] text-[#4E458E] mx-auto flex items-center justify-center">
@@ -287,6 +320,11 @@ export const ServicesView: React.FC = () => {
             </div>
           </div>
         )}
+      </ScrollReveal>
+
+      {/* Instant Interactive Quote Builder */}
+      <ScrollReveal id="services-quote-builder-anchor" className="max-w-5xl mx-auto px-4 sm:px-8" yOffset={24}>
+        <InstantQuoteBuilder />
       </ScrollReveal>
 
       {/* SERVICE DETAILS MODAL */}

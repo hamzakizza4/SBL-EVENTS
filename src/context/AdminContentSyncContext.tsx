@@ -94,6 +94,34 @@ interface PendingSyncAction {
   timestamp: number;
 }
 
+const OFFICIAL_TIKTOK_URL = 'https://www.tiktok.com/@sblofficial92';
+const LEGACY_TIKTOK_URL_PATTERN = /vm\.tiktok\.com\/ZS9BfEAJpnj3Y|tiktok\.com\/@sbleventsug/i;
+
+const normalizeTikTokConfig = (cfg: TikTokSectionConfig): TikTokSectionConfig => {
+  const rawTiktokUrl = (cfg.tiktokUrl || '').trim();
+  const rawProfileUrl = (cfg.profileUrl || '').trim();
+  const normalizedUrl =
+    !rawTiktokUrl || LEGACY_TIKTOK_URL_PATTERN.test(rawTiktokUrl)
+      ? OFFICIAL_TIKTOK_URL
+      : rawTiktokUrl;
+  const normalizedProfileUrl =
+    !rawProfileUrl || LEGACY_TIKTOK_URL_PATTERN.test(rawProfileUrl)
+      ? normalizedUrl
+      : rawProfileUrl;
+  const rawHandle = (cfg.tiktokHandle || '').trim();
+  const normalizedHandle =
+    !rawHandle || rawHandle.toLowerCase() === '@sbleventsug'
+      ? '@sblofficial92'
+      : rawHandle;
+
+  return {
+    ...cfg,
+    tiktokUrl: normalizedUrl,
+    profileUrl: normalizedProfileUrl,
+    tiktokHandle: normalizedHandle,
+  };
+};
+
 const AdminContentSyncContext = createContext<AdminContentSyncContextType | null>(null);
 
 export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -145,12 +173,12 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       const saved = localStorage.getItem(LOCAL_STORAGE_TIKTOK_CONFIG_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.title) return parsed;
+        if (parsed && parsed.title) return normalizeTikTokConfig(parsed);
       }
     } catch {
       // ignore
     }
-    return DEFAULT_TIKTOK_SECTION_CONFIG;
+    return normalizeTikTokConfig(DEFAULT_TIKTOK_SECTION_CONFIG);
   });
 
   // 2. Cloud Synchronization Status Tracking
@@ -408,7 +436,8 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
     // D. Subscribe to TikTok Section Config
     const unsubTikTokConfig = subscribeToTikTokConfig((cloudConfig, meta) => {
       if (!isSubscribed || !cloudConfig || !cloudConfig.title) return;
-      const nextHash = JSON.stringify(cloudConfig);
+      const normalizedConfig = normalizeTikTokConfig(cloudConfig);
+      const nextHash = JSON.stringify(normalizedConfig);
       const isRemoteUpdate =
         initialTikTokLoaded &&
         !meta?.hasPendingWrites &&
@@ -418,11 +447,11 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       prevTikTokHash = nextHash;
       initialTikTokLoaded = true;
 
-      tiktokConfigRef.current = cloudConfig;
-      setTiktokConfig(cloudConfig);
+      tiktokConfigRef.current = normalizedConfig;
+      setTiktokConfig(normalizedConfig);
       try {
         localStorage.setItem(LOCAL_STORAGE_TIKTOK_CONFIG_KEY, nextHash);
-        setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, cloudConfig);
+        setLocalItem(STORAGE_KEYS.TIKTOK_CONFIG, normalizedConfig);
       } catch {
         // ignore
       }
@@ -433,7 +462,7 @@ export const AdminContentSyncProvider: React.FC<{ children: React.ReactNode }> =
       if (isRemoteUpdate) {
         emitRemoteContentUpdate(
           'tiktok',
-          `Live showcase hub settings updated (${cloudConfig.tiktokHandle}).`
+          `Live showcase hub settings updated (${normalizedConfig.tiktokHandle}).`
         );
       }
     });

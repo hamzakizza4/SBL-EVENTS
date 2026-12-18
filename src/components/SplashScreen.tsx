@@ -123,7 +123,7 @@ export const SplashScreen: React.FC = () => {
 
             <div className="flex items-center gap-3">
               <a
-                href="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
+                href={COMPANY_CONTACT_INFO.tiktokUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="hidden sm:inline-flex items-center gap-1.5 text-xs text-[#4E458E] hover:text-[#18203B] transition-colors font-medium px-3 py-1.5 rounded-full bg-white/60 border border-[#5C6CA8]/18"

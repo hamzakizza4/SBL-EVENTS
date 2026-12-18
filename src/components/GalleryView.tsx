@@ -105,7 +105,7 @@ export const GalleryView: React.FC = () => {
         }}
         secondaryCta={{
           label: 'Watch TikTok Reels',
-          href: 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/',
+          href: COMPANY_CONTACT_INFO.tiktokUrl,
           isExternal: true,
           variant: 'tiktok',
           icon: <Film className="w-4 h-4" />,

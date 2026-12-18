@@ -4,6 +4,7 @@ import { Page } from '../types';
 import { SblLogo } from './SblLogo';
 import { PWAInstallButton } from './PWAInstallButton';
 import { HoldToActionButton } from './HoldToActionButton';
+import { openWebsiteTour } from './WebsiteTourGuide';
 import {
   Calendar,
   Phone,
@@ -15,6 +16,7 @@ import {
   Crown,
   Search,
   Sparkles,
+  Compass,
 } from 'lucide-react';
 
 export const Navbar: React.FC = () => {
@@ -47,6 +49,7 @@ export const Navbar: React.FC = () => {
 
   const mobileAllLinks: { id: Page; label: string }[] = [
     ...primaryNav,
+    { id: 'lookup', label: 'Track Booking' },
     { id: 'about', label: 'About SBL' },
     { id: 'testimonials', label: 'Client Reviews' },
     { id: 'admin', label: isAdminLoggedIn ? 'Admin Console' : 'Staff Portal' },
@@ -111,6 +114,20 @@ export const Navbar: React.FC = () => {
           <div className="hidden lg:flex items-center gap-3.5 shrink-0">
             <PWAInstallButton variant="compact" />
 
+            {currentPage !== 'admin' && (
+              <button
+                id="nav-tour-guide-btn"
+                type="button"
+                onClick={() => openWebsiteTour(0)}
+                title="Guided Tour: How Services & Booking Work"
+                className="btn-effect-magnetic-outline inline-flex items-center gap-1.5 text-xs px-3.5 py-2 cursor-pointer whitespace-nowrap"
+              >
+                <Compass className="w-3.5 h-3.5 text-[#4E458E]" />
+                <span className="xl:hidden">Tour</span>
+                <span className="hidden xl:inline">Tour Guide</span>
+              </button>
+            )}
+
             <button
               id="nav-search-trigger-btn"
               onClick={() => openSearch()}
@@ -156,12 +173,12 @@ export const Navbar: React.FC = () => {
             />
           </div>
 
-          {/* Mobile Controls */}
+          {/* Mobile Controls (>=44px touch targets) */}
           <div className="flex items-center gap-2 lg:hidden shrink-0">
             <button
               id="mobile-search-btn"
               onClick={() => openSearch()}
-              className="btn-effect-glass-3d p-2.5 text-[#18203B] cursor-pointer"
+              className="btn-effect-glass-3d min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 text-[#18203B] cursor-pointer"
               aria-label="Search"
             >
               <Search className="w-4 h-4" />
@@ -170,7 +187,7 @@ export const Navbar: React.FC = () => {
             <button
               id="mobile-menu-toggle-btn"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="btn-effect-glass-3d p-2.5 text-[#18203B] cursor-pointer"
+              className="btn-effect-glass-3d min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 text-[#18203B] cursor-pointer"
               aria-label="Toggle Navigation Menu"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -199,6 +216,24 @@ export const Navbar: React.FC = () => {
                 </button>
               );
             })}
+
+            {currentPage !== 'admin' && (
+              <button
+                id="mobile-nav-tour-guide"
+                type="button"
+                onClick={() => {
+                  setIsMobileMenuOpen(false);
+                  openWebsiteTour(0);
+                }}
+                className="w-full py-3.5 text-left text-sm font-semibold text-[#4E458E] hover:text-[#18203B] flex items-center justify-between cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-[#4E458E]" />
+                  Website Tour Guide
+                </span>
+                <ChevronRight className="w-4 h-4 text-[#566085]" />
+              </button>
+            )}
 
             <button
               id="mobile-nav-splash"

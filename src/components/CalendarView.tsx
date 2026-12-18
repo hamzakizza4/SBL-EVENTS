@@ -6,7 +6,7 @@ import {
   sblHallStageStockImg,
   kwanjulaRoyalStageImg,
 } from '../data/mockData';
-import { getBlockedDatesMap, isPastDate } from '../utils/bookingDateUtils';
+import { getBlockedDatesMap, getTodayDateString, isPastDate } from '../utils/bookingDateUtils';
 import { GeometricHeroBanner } from './GeometricHeroBanner';
 import { ScrollReveal, StaggerContainer, StaggerItem } from './ScrollReveal';
 import { ParallaxTiltCard } from './DepthParallaxLayers';
@@ -52,8 +52,12 @@ export const CalendarView: React.FC = () => {
     showToast,
   } = useApp();
 
-  const [currentDate, setCurrentDate] = useState<Date>(new Date(2026, 8, 1));
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const todayStr = useMemo(() => getTodayDateString(), []);
+  const [currentDate, setCurrentDate] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDay, setSelectedDay] = useState<string | null>(() => getTodayDateString());
   const [filterType, setFilterType] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'agenda'>('grid');
@@ -107,8 +111,9 @@ export const CalendarView: React.FC = () => {
   };
 
   const goToCurrent = () => {
-    setCurrentDate(new Date(2026, 8, 1));
-    setSelectedDay(null);
+    const now = new Date();
+    setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDay(getTodayDateString());
   };
 
   const formatDayString = (day: number) => {
@@ -261,7 +266,7 @@ export const CalendarView: React.FC = () => {
       {/* Main Container */}
       <div className="max-w-[1320px] mx-auto px-5 sm:px-8 lg:px-12 space-y-12">
         {/* Main Calendar Card */}
-        <ScrollReveal className="bg-white/92 border border-[#5C6CA8]/20 rounded-3xl p-5 sm:p-8 shadow-[0_24px_60px_-24px_rgba(56,72,128,0.22)] space-y-6" yOffset={35}>
+        <ScrollReveal id="calendar-schedule-card" className="bg-white/92 border border-[#5C6CA8]/20 rounded-3xl p-5 sm:p-8 shadow-[0_24px_60px_-24px_rgba(56,72,128,0.22)] space-y-6" yOffset={24}>
           {/* Calendar Top Control Bar */}
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 pb-6 border-b border-[#5C6CA8]/14">
             <div className="flex flex-wrap items-center justify-between sm:justify-start gap-4">
@@ -275,7 +280,7 @@ export const CalendarView: React.FC = () => {
                   onClick={goToCurrent}
                   className="btn-effect-glass-3d text-xs px-3.5 py-2 cursor-pointer"
                 >
-                  Today
+                  Today ({todayStr})
                 </button>
 
                 <div className="flex items-center gap-1 border border-[#5C6CA8]/18 rounded-xl p-1 bg-[#EBF3FC]/70">
@@ -449,6 +454,7 @@ export const CalendarView: React.FC = () => {
                   const dateStr = formatDayString(day);
                   const statusInfo = getDayStatusInfo(dateStr, day);
                   const isSelected = selectedDay === dateStr;
+                  const isToday = dateStr === todayStr;
 
                   const isStatusMatch =
                     statusFilter === 'all' ||
@@ -461,19 +467,29 @@ export const CalendarView: React.FC = () => {
                   return (
                     <div
                       key={`day-${day}`}
+                      data-date={dateStr}
                       onClick={() => setSelectedDay(dateStr)}
                       className={`min-h-[68px] sm:min-h-[108px] md:min-h-[120px] rounded-xl sm:rounded-2xl p-2 sm:p-2.5 border transition-all cursor-pointer flex flex-col justify-between ${
                         isSelected
                           ? 'border-[#4E458E] bg-[#EFEAF9] ring-2 ring-[#C3B4EE] shadow-lg scale-[1.02] z-10'
+                          : isToday
+                          ? 'border-[#2B5C8F] bg-[#EBF3FC] ring-2 ring-[#9CC8EC]'
                           : isStatusMatch
                           ? statusInfo.cellBg
                           : 'opacity-30 bg-white/50 border-[#5C6CA8]/10'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1">
-                        <span className={`text-xs sm:text-sm font-bold ${isSelected ? 'text-[#4E458E]' : 'text-[#18203B]'}`}>
-                          {day}
-                        </span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className={`text-xs sm:text-sm font-bold ${isSelected ? 'text-[#4E458E]' : isToday ? 'text-[#2B5C8F]' : 'text-[#18203B]'}`}>
+                            {day}
+                          </span>
+                          {isToday && (
+                            <span className="hidden md:inline-block text-[8px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#273668] text-white">
+                              Today
+                            </span>
+                          )}
+                        </div>
 
                         <div className="flex items-center">
                           <span className="sm:hidden">

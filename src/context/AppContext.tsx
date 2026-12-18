@@ -877,8 +877,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     showToast('Announcement Reset', 'Default site promotion banner restored.', 'info');
   };
 
-  // Splash Screen (Always active on app launch, accessible via Navbar/Footer anytime)
-  const [isSplashScreenOpen, setIsSplashScreenOpen] = useState<boolean>(true);
+  // Splash Screen (Accessible anytime via Navbar/Footer without blocking instant initial load)
+  const [isSplashScreenOpen, setIsSplashScreenOpen] = useState<boolean>(false);
 
   const openSplashScreen = useCallback(() => {
     setIsSplashScreenOpen(true);

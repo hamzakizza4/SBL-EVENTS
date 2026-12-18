@@ -19,13 +19,13 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   children,
   className = '',
   delay = 0,
-  duration = 0.7,
-  yOffset = 36,
+  duration = 0.38,
+  yOffset = 18,
   xOffset = 0,
   direction = 'up',
   scale = 1,
   once = true,
-  threshold = 0.08,
+  threshold = 0.04,
   blur = false,
   ...rest
 }) => {
@@ -34,10 +34,10 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
   if (direction === 'up') initialY = yOffset;
   else if (direction === 'down') initialY = -yOffset;
-  else if (direction === 'left') initialX = xOffset || 36;
-  else if (direction === 'right') initialX = -(xOffset || 36);
+  else if (direction === 'left') initialX = xOffset || 20;
+  else if (direction === 'right') initialX = -(xOffset || 20);
 
-  const initialScale = scale !== 1 ? scale : 0.98;
+  const initialScale = scale !== 1 ? scale : 0.985;
 
   return (
     <motion.div
@@ -46,24 +46,24 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
         y: initialY,
         x: initialX,
         scale: initialScale,
-        filter: blur ? 'blur(8px)' : 'none',
+        ...(blur ? { filter: 'blur(4px)' } : {}),
       }}
       whileInView={{
         opacity: 1,
         y: 0,
         x: 0,
         scale: 1,
-        filter: 'blur(0px)',
+        ...(blur ? { filter: 'blur(0px)' } : {}),
       }}
       viewport={{
         once,
         amount: threshold,
-        margin: '0px 0px -40px 0px',
+        margin: '0px 0px -12px 0px',
       }}
       transition={{
         duration,
         delay,
-        ease: [0.16, 1, 0.3, 1], // Ultra smooth cubic-bezier curve
+        ease: [0.22, 1, 0.36, 1],
       }}
       className={className}
       {...rest}
@@ -84,23 +84,23 @@ export interface StaggerContainerProps extends HTMLMotionProps<'div'> {
 export const StaggerContainer: React.FC<StaggerContainerProps> = ({
   children,
   className = '',
-  staggerDelay = 0.08,
+  staggerDelay = 0.045,
   once = true,
-  threshold = 0.06,
+  threshold = 0.04,
   ...rest
 }) => {
   return (
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once, amount: threshold, margin: '0px 0px -30px 0px' }}
+      viewport={{ once, amount: threshold, margin: '0px 0px -10px 0px' }}
       variants={{
         hidden: { opacity: 0 },
         visible: {
           opacity: 1,
           transition: {
             staggerChildren: staggerDelay,
-            delayChildren: 0.05,
+            delayChildren: 0.02,
           },
         },
       }}
@@ -117,18 +117,18 @@ export const StaggerItem: React.FC<{
   className?: string;
   yOffset?: number;
   duration?: number;
-}> = ({ children, className = '', yOffset = 25, duration = 0.65 }) => {
+}> = ({ children, className = '', yOffset = 14, duration = 0.36 }) => {
   return (
     <motion.div
       variants={{
-        hidden: { opacity: 0, y: yOffset, scale: 0.97 },
+        hidden: { opacity: 0, y: yOffset, scale: 0.985 },
         visible: {
           opacity: 1,
           y: 0,
           scale: 1,
           transition: {
             duration,
-            ease: [0.16, 1, 0.3, 1],
+            ease: [0.22, 1, 0.36, 1],
           },
         },
       }}
@@ -138,4 +138,3 @@ export const StaggerItem: React.FC<{
     </motion.div>
   );
 };
-

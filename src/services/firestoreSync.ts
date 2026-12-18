@@ -7,7 +7,10 @@ import {
   updateDoc, 
   onSnapshot, 
   getDocs,
-  writeBatch
+  writeBatch,
+  query,
+  where,
+  limit
 } from 'firebase/firestore';
 import { LEGACY_DEMO_DOC_IDS, INITIAL_ADMIN_USERS } from '../data/mockData';
 import { APP_ENV } from '../config/env';
@@ -301,6 +304,63 @@ export const subscribeToTikTokConfig = (callback: (config: TikTokSectionConfig, 
   }, (err) => {
     console.warn('[Firestore] TikTok config sync listener notice:', err.message);
   });
+};
+
+export const lookupBookingsInFirestore = async (rawTerm: string): Promise<Booking[]> => {
+  const clean = rawTerm.trim();
+  if (!clean) return [];
+
+  const results: Booking[] = [];
+  const seenIds = new Set<string>();
+  const normalizedUpper = clean.toUpperCase();
+  const normalizedDigits = clean.replace(/[^0-9]/g, '');
+
+  try {
+    const colRef = collection(db, COLLECTIONS.BOOKINGS);
+
+    const refQuery = query(colRef, where('referenceNumber', '==', normalizedUpper), limit(10));
+    const refSnap = await getDocs(refQuery);
+    refSnap.forEach((docSnap) => {
+      if (!seenIds.has(docSnap.id)) {
+        seenIds.add(docSnap.id);
+        results.push({ id: docSnap.id, ...(docSnap.data() as Omit<Booking, 'id'>) });
+      }
+    });
+
+    if (results.length === 0 && clean.length >= 6) {
+      const phoneQuery = query(colRef, where('phone', '==', clean), limit(10));
+      const phoneSnap = await getDocs(phoneQuery);
+      phoneSnap.forEach((docSnap) => {
+        if (!seenIds.has(docSnap.id)) {
+          seenIds.add(docSnap.id);
+          results.push({ id: docSnap.id, ...(docSnap.data() as Omit<Booking, 'id'>) });
+        }
+      });
+    }
+
+    if (results.length === 0) {
+      const boundedSnap = await getDocs(query(colRef, limit(50)));
+      boundedSnap.forEach((docSnap) => {
+        if (seenIds.has(docSnap.id)) return;
+        const data = docSnap.data() as Omit<Booking, 'id'>;
+        const refMatch = (data.referenceNumber || '').toUpperCase() === normalizedUpper;
+        const itemDigits = (data.phone || '').replace(/[^0-9]/g, '');
+        const phoneMatch =
+          normalizedDigits.length >= 6 &&
+          itemDigits.length >= 6 &&
+          itemDigits.slice(-9) === normalizedDigits.slice(-9);
+        if (refMatch || phoneMatch) {
+          seenIds.add(docSnap.id);
+          results.push({ id: docSnap.id, ...data });
+        }
+      });
+    }
+
+    return results;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, COLLECTIONS.BOOKINGS);
+    return [];
+  }
 };
 
 // --- CRUD Operations synced directly with Firestore ---
@@ -640,15 +700,26 @@ export const saveAdminCredentialsToFirestore = async (users: AdminUser[]): Promi
 };
 
 // --- One-Time Legacy Demo Cleanup + Owner Credential Bootstrap ---
-export const runOneTimeLegacyCleanup = async (): Promise<boolean> => {
-  try {
-    const markerRef = doc(db, COLLECTIONS.SETTINGS, 'clean_slate_v1');
-    const markerSnap = await getDoc(markerRef);
-    if (markerSnap.exists()) {
-      return false;
-    }
+let legacyCleanupInFlight: Promise<boolean> | null = null;
 
-    const batch = writeBatch(db);
+export const runOneTimeLegacyCleanup = async (): Promise<boolean> => {
+  if (legacyCleanupInFlight) {
+    return legacyCleanupInFlight;
+  }
+
+  legacyCleanupInFlight = (async () => {
+    try {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        return false;
+      }
+
+      const markerRef = doc(db, COLLECTIONS.SETTINGS, 'clean_slate_v1');
+      const markerSnap = await getDoc(markerRef);
+      if (markerSnap.exists()) {
+        return false;
+      }
+
+      const batch = writeBatch(db);
 
     LEGACY_DEMO_DOC_IDS.services.forEach((id) => batch.delete(doc(db, COLLECTIONS.SERVICES, id)));
     LEGACY_DEMO_DOC_IDS.gallery_items.forEach((id) => batch.delete(doc(db, COLLECTIONS.GALLERY, id)));
@@ -730,6 +801,9 @@ export const runOneTimeLegacyCleanup = async (): Promise<boolean> => {
     console.warn('[Firestore] Legacy cleanup notice:', err);
     return false;
   }
+  })();
+
+  return legacyCleanupInFlight;
 };
 
 export const wipeAllWorkspaceDataFromFirestore = async (): Promise<void> => {

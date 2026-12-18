@@ -1,4 +1,4 @@
-export type Page = 'home' | 'services' | 'gallery' | 'about' | 'calendar' | 'testimonials' | 'booking' | 'contact' | 'admin' | 'stage-planner';
+export type Page = 'home' | 'services' | 'gallery' | 'about' | 'calendar' | 'testimonials' | 'booking' | 'contact' | 'lookup' | 'admin' | 'stage-planner';
 
 export interface BookingPrefill {
   serviceId?: string;

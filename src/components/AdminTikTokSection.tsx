@@ -52,7 +52,7 @@ export const AdminTikTokSection: React.FC = () => {
     viewsCount: '15.2K',
     likesCount: '1.8K',
     badge: 'Trending Live',
-    tiktokHandle: '@sbleventsug',
+    tiktokHandle: '@sblofficial92',
     description: '',
     audioTranscriptNotes: '',
   });
@@ -97,12 +97,12 @@ export const AdminTikTokSection: React.FC = () => {
       title: '',
       category: 'Dome Tents',
       thumbnail: defaultThumb,
-      videoUrl: configForm.profileUrl || 'https://www.tiktok.com/@sbleventsug',
+      videoUrl: configForm.profileUrl || configForm.tiktokUrl || 'https://www.tiktok.com/@sblofficial92',
       duration: '0:45',
       viewsCount: '10.5K',
       likesCount: '1.2K',
       badge: 'Uganda Rigging',
-      tiktokHandle: configForm.tiktokHandle || '@sbleventsug',
+      tiktokHandle: configForm.tiktokHandle || '@sblofficial92',
       description: '',
       audioTranscriptNotes: '',
     });
@@ -132,12 +132,12 @@ export const AdminTikTokSection: React.FC = () => {
           category: reelForm.category || 'Dome Tents',
           thumbnail: reelForm.thumbnail || defaultThumb,
           videoUrl: reelForm.videoUrl || configForm.profileUrl || configForm.tiktokUrl,
-          tiktokUrl: reelForm.tiktokUrl || reelForm.videoUrl || configForm.tiktokUrl || 'https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/',
+          tiktokUrl: reelForm.tiktokUrl || reelForm.videoUrl || configForm.tiktokUrl || 'https://www.tiktok.com/@sblofficial92',
           duration: reelForm.duration || '0:30',
           viewsCount: reelForm.viewsCount || '10K',
           likesCount: reelForm.likesCount || '1K',
           badge: reelForm.badge || 'Uganda Rigging',
-          tiktokHandle: reelForm.tiktokHandle || configForm.tiktokHandle || '@sbleventsug',
+          tiktokHandle: reelForm.tiktokHandle || configForm.tiktokHandle || '@sblofficial92',
           hotline: reelForm.hotline || configForm.hotline || '0752420911',
           location: reelForm.location || 'Masaka & Lwengo Depot, Uganda',
           equipmentHighlights: reelForm.equipmentHighlights || ['Mega Tent Rigging', 'Line Array Sound', 'Moving Beams'],
@@ -216,7 +216,7 @@ export const AdminTikTokSection: React.FC = () => {
           />
 
           <a
-            href={configForm.profileUrl || 'https://www.tiktok.com/@sbleventsug'}
+            href={configForm.profileUrl || configForm.tiktokUrl || 'https://www.tiktok.com/@sblofficial92'}
             target="_blank"
             rel="noopener noreferrer"
             className="btn-effect-magnetic-outline px-3.5 py-2.5 text-[#4E458E] text-xs font-bold flex items-center gap-1.5 whitespace-nowrap"
@@ -316,7 +316,7 @@ export const AdminTikTokSection: React.FC = () => {
               type="text"
               value={configForm.tiktokHandle}
               onChange={(e) => handleConfigChange('tiktokHandle', e.target.value)}
-              placeholder="@sbleventsug"
+              placeholder="@sblofficial92"
               className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E] font-mono"
             />
           </div>
@@ -328,9 +328,9 @@ export const AdminTikTokSection: React.FC = () => {
             </label>
             <input
               type="url"
-              value={configForm.profileUrl}
+              value={configForm.profileUrl || configForm.tiktokUrl || 'https://www.tiktok.com/@sblofficial92'}
               onChange={(e) => handleConfigChange('profileUrl', e.target.value)}
-              placeholder="https://vm.tiktok.com/ZS9BfEAJpnj3Y-51DZa/"
+              placeholder="https://www.tiktok.com/@sblofficial92"
               className="w-full px-4 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] placeholder:text-[#566085]/60 text-xs font-medium focus:outline-none focus:border-[#4E458E] font-mono"
             />
           </div>
@@ -629,7 +629,7 @@ export const AdminTikTokSection: React.FC = () => {
                     type="url"
                     value={reelForm.videoUrl || ''}
                     onChange={(e) => setReelForm({ ...reelForm, videoUrl: e.target.value })}
-                    placeholder="https://www.tiktok.com/@sbleventsug/video/..."
+                    placeholder="https://www.tiktok.com/@sblofficial92/video/..."
                     className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E] font-mono"
                   />
                 </div>

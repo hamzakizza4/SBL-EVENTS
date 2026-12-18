@@ -14,6 +14,11 @@ import { ScrollReveal } from './ScrollReveal';
 import { ParallaxTiltCard } from './DepthParallaxLayers';
 import { HoldToActionButton } from './HoldToActionButton';
 import { Summary3DPreview } from './Summary3DPreview';
+import { InstantQuoteBuilder } from './InstantQuoteBuilder';
+import { BookingLookupPanel } from './BookingLookupPanel';
+import { calculateInteractiveQuote } from '../utils/quoteCalculator';
+import { formatUGX } from '../utils/currencyUtils';
+import { BookingAddon } from '../types';
 import {
   validateBookingDate,
   getTodayDateString,
@@ -29,6 +34,7 @@ import {
   isHoneypotTriggered,
   checkBookingRateLimit,
 } from '../utils/security';
+import { openWebsiteTour } from './WebsiteTourGuide';
 import {
   Phone,
   Mail,
@@ -46,11 +52,14 @@ import {
   AlertTriangle,
   CalendarX,
   ArrowRight,
+  Calculator,
+  Search,
+  Compass,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
 interface ContactBookingViewProps {
-  defaultTab?: 'booking' | 'inquiry';
+  defaultTab?: 'booking' | 'quote' | 'lookup' | 'inquiry';
 }
 
 export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
@@ -70,15 +79,17 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
     triggerMockEmailConfirmation,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<'booking' | 'inquiry'>(defaultTab);
+  const [activeTab, setActiveTab] = useState<'booking' | 'quote' | 'lookup' | 'inquiry'>(defaultTab);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [prefilledAddons, setPrefilledAddons] = useState<BookingAddon[]>([]);
+  const [prefilledEstimate, setPrefilledEstimate] = useState<number | undefined>(undefined);
 
   const [clientName, setClientName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [eventType, setEventType] = useState<EventType>('wedding');
-  const [eventDate, setEventDate] = useState('');
+  const [eventDate, setEventDate] = useState<string>(() => getTodayDateString());
   const [durationDays, setDurationDays] = useState(1);
   const [location, setLocation] = useState('');
   const [venueType, setVenueType] = useState<
@@ -133,7 +144,35 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
     if (typeof bookingPrefill.durationDays === 'number') setDurationDays(bookingPrefill.durationDays);
     if (bookingPrefill.location) setLocation(bookingPrefill.location);
     if (bookingPrefill.customRequests) setCustomRequests(bookingPrefill.customRequests);
+    if (bookingPrefill.addons) setPrefilledAddons(bookingPrefill.addons);
+    if (typeof bookingPrefill.estimatedTotal === 'number') {
+      setPrefilledEstimate(bookingPrefill.estimatedTotal);
+    }
   }, [bookingPrefill]);
+
+  const liveQuote = useMemo(() => {
+    const locLower = location.toLowerCase();
+    const dispatchZone = locLower.includes('kampala') || locLower.includes('entebbe')
+      ? 'kampala_entebbe'
+      : locLower.includes('regional') || locLower.includes('mbarara') || locLower.includes('jinja')
+      ? 'regional_uganda'
+      : 'masaka_lwengo';
+
+    return calculateInteractiveQuote({
+      eventType,
+      guestCount,
+      durationDays,
+      dispatchZone,
+      powerMode: powerRequirement,
+      selectedServiceIds: selectedServices,
+      servicesCatalog: services,
+    });
+  }, [eventType, guestCount, durationDays, location, powerRequirement, selectedServices, services]);
+
+  const activeEstimateTotal =
+    selectedServices.length > 0 && liveQuote.estimatedTotalUGX > 0
+      ? liveQuote.estimatedTotalUGX
+      : prefilledEstimate;
 
   const todayDate = useMemo(() => getTodayDateString(), []);
 
@@ -201,7 +240,8 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
       venueType,
       guestCount,
       selectedServices,
-      addons: [],
+      addons: prefilledAddons.length > 0 ? prefilledAddons : liveQuote.addons,
+      estimatedTotal: activeEstimateTotal,
       customRequests: sanitizedRequests,
       powerRequirement,
     });
@@ -349,52 +389,52 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
           icon: <Phone className="w-4 h-4" />,
         }}
         customSlot={
-          <div className="pt-1 flex flex-col sm:flex-row items-center gap-3">
-            <div className="p-1.5 rounded-2xl inline-flex gap-1 border bg-white/90 backdrop-blur-md border-[#5C6CA8]/20 shadow-lg">
-              <button
-                type="button"
-                onClick={() => setActiveTab('booking')}
-                className={`relative px-5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'booking'
-                    ? 'text-white'
-                    : 'text-[#566085] hover:text-[#18203B]'
-                }`}
-              >
-                {activeTab === 'booking' && (
-                  <motion.div
-                    layoutId="activeTabPill"
-                    className="absolute inset-0 bg-gradient-to-r from-[#273668] to-[#4E458E] rounded-xl shadow-md"
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
-                  <span>Reserve Date</span>
-                </span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('inquiry')}
-                className={`relative px-5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
-                  activeTab === 'inquiry'
-                    ? 'text-white'
-                    : 'text-[#566085] hover:text-[#18203B]'
-                }`}
-              >
-                {activeTab === 'inquiry' && (
-                  <motion.div
-                    layoutId="activeTabPill"
-                    className="absolute inset-0 bg-gradient-to-r from-[#273668] to-[#4E458E] rounded-xl shadow-md"
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5" />
-                  <span>Ask a Question</span>
-                </span>
-              </button>
+          <div className="pt-1 w-full flex flex-wrap items-center gap-2.5 pb-1">
+            <div className="overflow-x-auto max-w-full">
+              <div className="p-1.5 rounded-2xl inline-flex flex-wrap sm:flex-nowrap gap-1 border bg-white/95 backdrop-blur-md border-[#5C6CA8]/20 shadow-lg">
+                {[
+                  { id: 'booking', label: 'Reserve Date', icon: <Calendar className="w-3.5 h-3.5" /> },
+                  { id: 'quote', label: 'Quote Builder', icon: <Calculator className="w-3.5 h-3.5" /> },
+                  { id: 'lookup', label: 'Track Booking', icon: <Search className="w-3.5 h-3.5" /> },
+                  { id: 'inquiry', label: 'Ask Question', icon: <Mail className="w-3.5 h-3.5" /> },
+                ].map((tab) => {
+                  const isTabActive = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id as typeof activeTab)}
+                      className={`relative min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
+                        isTabActive
+                          ? 'text-white'
+                          : 'text-[#566085] hover:text-[#18203B]'
+                      }`}
+                    >
+                      {isTabActive && (
+                        <motion.div
+                          layoutId="activeTabPill"
+                          className="absolute inset-0 bg-gradient-to-r from-[#273668] to-[#4E458E] rounded-xl shadow-md"
+                          transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                        />
+                      )}
+                      <span className="relative z-10 flex items-center gap-1.5">
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
+
+            <button
+              type="button"
+              onClick={() => openWebsiteTour(6)}
+              className="min-h-[44px] px-4 py-2 rounded-2xl bg-white/95 border border-[#5C6CA8]/22 text-xs font-semibold text-[#4E458E] hover:bg-[#EFEAF9] inline-flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors whitespace-nowrap"
+            >
+              <Compass className="w-3.5 h-3.5" />
+              <span>How Booking Works</span>
+            </button>
           </div>
         }
         stats={[
@@ -452,7 +492,7 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
 
         {/* TAB 1: RESERVATION FORM */}
         {activeTab === 'booking' && !isSuccess && (
-          <form onSubmit={handleBookingSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <form id="booking-reservation-form" onSubmit={handleBookingSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <input
               type="text"
               name="booking_security_check"
@@ -527,7 +567,7 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
               </div>
 
               {/* Step 2: Schedule & Live Date Availability Validation */}
-              <div className="bg-white/92 border border-[#5C6CA8]/18 rounded-3xl p-5 sm:p-7 space-y-4 shadow-sm">
+              <div id="booking-date-section" className="bg-white/92 border border-[#5C6CA8]/18 rounded-3xl p-5 sm:p-7 space-y-4 shadow-sm">
                 <div className="flex items-center justify-between border-b border-[#5C6CA8]/14 pb-3">
                   <h3 className="text-xs font-semibold text-[#18203B] uppercase tracking-[0.14em] flex items-center gap-2.5">
                     <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#273668] to-[#4E458E] text-white text-[11px] flex items-center justify-center font-bold">
@@ -575,9 +615,15 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <label className="text-[#18203B] font-semibold">Event Date *</label>
-                      <span className="text-[10px] text-[#566085]">Min: Today</span>
+                      <button
+                        type="button"
+                        onClick={() => setEventDate(todayDate)}
+                        className="text-[10px] font-semibold text-[#4E458E] hover:underline cursor-pointer"
+                      >
+                        Today: {todayDate}
+                      </button>
                     </div>
                     <input
                       type="date"
@@ -844,17 +890,36 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
                 <div className="space-y-2.5 border-t border-b border-[#5C6CA8]/14 py-4 text-xs">
                   <div className="flex justify-between text-[#566085]">
                     <span>Selected Services:</span>
-                    <span className="font-semibold text-[#18203B]">{selectedServices.length} Item(s)</span>
+                    <span className="font-semibold text-[#18203B] tabular-nums">{selectedServices.length} Item(s)</span>
                   </div>
                   <div className="flex justify-between text-[#566085]">
                     <span>Target Guests:</span>
-                    <span className="font-semibold text-[#18203B]">{guestCount} Pax</span>
+                    <span className="font-semibold text-[#18203B] tabular-nums">{guestCount} Pax</span>
                   </div>
                   <div className="flex justify-between text-[#566085]">
                     <span>Rigging &amp; Transport:</span>
                     <span className="font-semibold text-[#B55432]">Included</span>
                   </div>
+                  {activeEstimateTotal !== undefined && activeEstimateTotal > 0 && (
+                    <div className="flex justify-between items-center pt-2 border-t border-[#5C6CA8]/12">
+                      <span className="font-semibold text-[#4E458E]">Estimated Quote:</span>
+                      <span className="font-mono tabular-nums font-extrabold text-[#18203B] text-sm">
+                        {formatUGX(activeEstimateTotal)}
+                      </span>
+                    </div>
+                  )}
                 </div>
+
+                {selectedServices.length === 0 && !activeEstimateTotal && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('quote')}
+                    className="w-full min-h-[44px] py-2 px-4 rounded-xl bg-[#EFEAF9]/80 border border-[#C3B4EE]/60 text-xs font-semibold text-[#4E458E] hover:bg-[#EFEAF9] flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Calculator className="w-3.5 h-3.5" />
+                    <span>Open Instant UGX Quote Builder</span>
+                  </button>
+                )}
 
                 <motion.button
                   type="submit"
@@ -918,7 +983,27 @@ export const ContactBookingView: React.FC<ContactBookingViewProps> = ({
           </form>
         )}
 
-        {/* TAB 2: INQUIRY FORM */}
+        {/* TAB 2: INSTANT INTERACTIVE QUOTE BUILDER */}
+        {activeTab === 'quote' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <InstantQuoteBuilder onApplyQuote={() => setActiveTab('booking')} />
+          </motion.div>
+        )}
+
+        {/* TAB 3: LIVE BOOKING STATUS & REFERENCE LOOKUP */}
+        {activeTab === 'lookup' && (
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <BookingLookupPanel />
+          </motion.div>
+        )}
+
+        {/* TAB 4: INQUIRY FORM */}
         {activeTab === 'inquiry' && (
           <motion.div
             initial={{ opacity: 0, y: 10 }}

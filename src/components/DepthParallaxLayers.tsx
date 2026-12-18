@@ -9,7 +9,7 @@ interface DepthParallaxSectionProps {
 
 /**
  * Provides zero-rerender scroll & pointer progress CSS custom properties (--parallax-y, --px, --py)
- * for GPU-composited multi-plane depth parallax layers.
+ * scoped via IntersectionObserver so off-screen sections and coarse touch devices never thrash scroll frames.
  */
 export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
   children,
@@ -21,10 +21,12 @@ export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
 
   useEffect(() => {
     const el = sectionRef.current;
-    if (!el) return;
+    if (!el || typeof window === 'undefined') return;
 
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) {
+    const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
+
+    if (prefersReduced || isCoarsePointer) {
       el.style.setProperty('--parallax-y', '0px');
       el.style.setProperty('--px', '0px');
       el.style.setProperty('--py', '0px');
@@ -32,6 +34,7 @@ export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
     }
 
     let rafId = 0;
+    let isVisible = false;
     let targetPx = 0;
     let targetPy = 0;
     let currentPx = 0;
@@ -39,36 +42,54 @@ export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
 
     const update = () => {
       rafId = 0;
+      if (!isVisible) return;
+
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 1;
-      // Normalized -1 (below viewport) to +1 (above viewport), 0 at center
       const centerOffset = (vh * 0.5 - (rect.top + rect.height * 0.5)) / vh;
-      const clamped = Math.max(-1.25, Math.min(1.25, centerOffset));
-      el.style.setProperty('--parallax-y', `${(clamped * 100).toFixed(2)}px`);
+      const clamped = Math.max(-1, Math.min(1, centerOffset));
+      el.style.setProperty('--parallax-y', `${(clamped * 42).toFixed(1)}px`);
 
       if (enablePointer) {
-        currentPx += (targetPx - currentPx) * 0.12;
-        currentPy += (targetPy - currentPy) * 0.12;
-        el.style.setProperty('--px', `${currentPx.toFixed(2)}px`);
-        el.style.setProperty('--py', `${currentPy.toFixed(2)}px`);
-        if (Math.abs(targetPx - currentPx) > 0.08 || Math.abs(targetPy - currentPy) > 0.08) {
+        currentPx += (targetPx - currentPx) * 0.14;
+        currentPy += (targetPy - currentPy) * 0.14;
+        el.style.setProperty('--px', `${currentPx.toFixed(1)}px`);
+        el.style.setProperty('--py', `${currentPy.toFixed(1)}px`);
+        if (Math.abs(targetPx - currentPx) > 0.15 || Math.abs(targetPy - currentPy) > 0.15) {
           rafId = requestAnimationFrame(update);
         }
       }
     };
 
     const schedule = () => {
-      if (!rafId) rafId = requestAnimationFrame(update);
+      if (isVisible && !rafId) {
+        rafId = requestAnimationFrame(update);
+      }
     };
 
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        isVisible = Boolean(entry?.isIntersecting);
+        if (isVisible) {
+          schedule();
+        } else if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      },
+      { rootMargin: '140px 0px' }
+    );
+    observer.observe(el);
+
     const onPointerMove = (e: PointerEvent) => {
-      if (!enablePointer || e.pointerType !== 'mouse') return;
+      if (!enablePointer || !isVisible || e.pointerType !== 'mouse') return;
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
       const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
       const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
-      targetPx = nx * 24;
-      targetPy = ny * 18;
+      targetPx = nx * 16;
+      targetPy = ny * 12;
       schedule();
     };
 
@@ -78,7 +99,6 @@ export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
       schedule();
     };
 
-    schedule();
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule, { passive: true });
     if (enablePointer) {
@@ -87,6 +107,7 @@ export const DepthParallaxSection: React.FC<DepthParallaxSectionProps> = ({
     }
 
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       if (enablePointer) {
@@ -130,7 +151,7 @@ export const DepthLayer: React.FC<DepthLayerProps> = ({
 }) => {
   return (
     <div
-      className={`min-w-0 will-change-transform ${className}`}
+      className={`min-w-0 ${className}`}
       style={{
         transform: `translate3d(calc(var(--px, 0px) * ${pointerFactor}), calc(var(--parallax-y, 0px) * ${depth} + var(--py, 0px) * ${pointerFactor}), 0)`,
       }}
@@ -167,6 +188,7 @@ export const ParallaxTiltCard: React.FC<ParallaxTiltCardProps> = ({
     if (!el) return;
 
     const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
     const x = (e.clientX - rect.left) / rect.width;
     const y = (e.clientY - rect.top) / rect.height;
     const rotY = (x - 0.5) * maxTiltDeg * 2;
@@ -195,7 +217,7 @@ export const ParallaxTiltCard: React.FC<ParallaxTiltCardProps> = ({
       onClick={onClick}
       onPointerMove={handleMove}
       onPointerLeave={handleLeave}
-      className={`relative bg-white/88 border border-[#5C6CA8]/18 transition-[transform,border-color,box-shadow] duration-250 ease-out hover:border-[#8D7AD8]/45 hover:shadow-[0_24px_60px_-24px_rgba(56,72,128,0.22)] ${className}`}
+      className={`relative bg-white/90 border border-[#5C6CA8]/18 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:border-[#8D7AD8]/45 hover:shadow-[0_24px_60px_-24px_rgba(56,72,128,0.22)] ${className}`}
       style={{ transformStyle: 'preserve-3d' }}
     >
       <div

@@ -3,35 +3,72 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { AdminContentSyncProvider } from './context/AdminContentSyncContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/ToastContainer';
 import { HomeView } from './components/HomeView';
-import { ServicesView } from './components/ServicesView';
-import { GalleryView } from './components/GalleryView';
-import { CalendarView } from './components/CalendarView';
-import { AboutView } from './components/AboutView';
-import { TestimonialsView } from './components/TestimonialsView';
-import { ContactBookingView } from './components/ContactBookingView';
-import { AdminDashboard } from './components/AdminDashboard';
-import { StagePlannerView } from './components/StagePlannerView';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { FloatingWhatsAppButton } from './components/FloatingWhatsAppButton';
-import { SplashScreen } from './components/SplashScreen';
-import { EmailConfirmationModal } from './components/EmailConfirmationModal';
-import { GlobalSearchModal } from './components/GlobalSearchModal';
-import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
-import { AdminCardEditModal } from './components/AdminCardEditModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { SiteAnnouncementBar } from './components/SiteAnnouncementBar';
 import { OfflineIndicator } from './components/OfflineIndicator';
-import { AnimatePresence, motion } from 'motion/react';
+import { WebsiteTourGuide } from './components/WebsiteTourGuide';
 import { useSmoothInertiaScroll } from './hooks/useSmoothInertiaScroll';
 import { Lock, Crown, ShieldCheck } from 'lucide-react';
 import { registerSW } from 'virtual:pwa-register';
+
+// Code-split heavy route views & secondary modals so initial load stays ultra-fast
+const ServicesView = lazy(() =>
+  import('./components/ServicesView').then((m) => ({ default: m.ServicesView }))
+);
+const GalleryView = lazy(() =>
+  import('./components/GalleryView').then((m) => ({ default: m.GalleryView }))
+);
+const CalendarView = lazy(() =>
+  import('./components/CalendarView').then((m) => ({ default: m.CalendarView }))
+);
+const AboutView = lazy(() =>
+  import('./components/AboutView').then((m) => ({ default: m.AboutView }))
+);
+const TestimonialsView = lazy(() =>
+  import('./components/TestimonialsView').then((m) => ({ default: m.TestimonialsView }))
+);
+const ContactBookingView = lazy(() =>
+  import('./components/ContactBookingView').then((m) => ({ default: m.ContactBookingView }))
+);
+const StagePlannerView = lazy(() =>
+  import('./components/StagePlannerView').then((m) => ({ default: m.StagePlannerView }))
+);
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const SplashScreen = lazy(() =>
+  import('./components/SplashScreen').then((m) => ({ default: m.SplashScreen }))
+);
+const EmailConfirmationModal = lazy(() =>
+  import('./components/EmailConfirmationModal').then((m) => ({ default: m.EmailConfirmationModal }))
+);
+const GlobalSearchModal = lazy(() =>
+  import('./components/GlobalSearchModal').then((m) => ({ default: m.GlobalSearchModal }))
+);
+const KeyboardShortcutsModal = lazy(() =>
+  import('./components/KeyboardShortcutsModal').then((m) => ({ default: m.KeyboardShortcutsModal }))
+);
+const AdminCardEditModal = lazy(() =>
+  import('./components/AdminCardEditModal').then((m) => ({ default: m.AdminCardEditModal }))
+);
+
+const RouteLoadingFallback: React.FC = () => (
+  <div className="min-h-[60vh] flex flex-col items-center justify-center px-6 py-24 text-center">
+    <div className="w-10 h-10 rounded-full border-2 border-[#C3B4EE] border-t-[#4E458E] animate-spin mb-4" />
+    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#4E458E]">
+      Loading SBL View...
+    </p>
+  </div>
+);
 
 const AppContent: React.FC = () => {
   const {
@@ -47,9 +84,9 @@ const AppContent: React.FC = () => {
     toggleSearch,
     openShortcuts,
     openBookingModal,
+    isSplashScreenOpen,
   } = useApp();
 
-  // Enable silky smooth inertia wheel scrolling across views
   useSmoothInertiaScroll(true);
 
   useEffect(() => {
@@ -124,6 +161,8 @@ const AppContent: React.FC = () => {
         return <ContactBookingView key="booking" defaultTab="booking" />;
       case 'contact':
         return <ContactBookingView key="contact" defaultTab="inquiry" />;
+      case 'lookup':
+        return <ContactBookingView key="lookup" defaultTab="lookup" />;
       case 'stage-planner':
         return <StagePlannerView key="stage-planner" />;
       case 'admin':
@@ -140,18 +179,11 @@ const AppContent: React.FC = () => {
       <SiteAnnouncementBar />
 
       <main className="flex-grow min-w-0 w-full pb-28 lg:pb-0">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentPage}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.22, ease: 'easeOut' }}
-            className="w-full min-w-0"
-          >
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <div key={currentPage} className="w-full min-w-0">
             {renderCurrentView()}
-          </motion.div>
-        </AnimatePresence>
+          </div>
+        </Suspense>
       </main>
 
       {/* Persistent Desktop Admin Quick-Access Button */}
@@ -195,21 +227,27 @@ const AppContent: React.FC = () => {
       <FloatingWhatsAppButton />
       <MobileBottomNav />
       <Footer />
-      <GlobalSearchModal />
-      <KeyboardShortcutsModal />
+      <WebsiteTourGuide />
       <ToastContainer />
-      <AdminCardEditModal />
-      <SplashScreen />
-      <EmailConfirmationModal
-        isOpen={isEmailModalOpen}
-        onClose={closeEmailModal}
-        bookingData={activeEmailConfirmation}
-        onResendEmail={(email) => {
-          if (activeEmailConfirmation) {
-            triggerMockEmailConfirmation(activeEmailConfirmation, email);
-          }
-        }}
-      />
+
+      <Suspense fallback={null}>
+        <GlobalSearchModal />
+        <KeyboardShortcutsModal />
+        <AdminCardEditModal />
+        {isSplashScreenOpen && <SplashScreen />}
+        {isEmailModalOpen && (
+          <EmailConfirmationModal
+            isOpen={isEmailModalOpen}
+            onClose={closeEmailModal}
+            bookingData={activeEmailConfirmation}
+            onResendEmail={(email) => {
+              if (activeEmailConfirmation) {
+                triggerMockEmailConfirmation(activeEmailConfirmation, email);
+              }
+            }}
+          />
+        )}
+      </Suspense>
     </div>
   );
 };

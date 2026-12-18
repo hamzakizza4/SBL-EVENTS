@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { useAdminContentSync } from '../context/AdminContentSyncContext';
 import {
@@ -9,7 +9,7 @@ import {
 import { ReviewAvatar } from './ReviewAvatar';
 import { ScrollReveal, StaggerContainer, StaggerItem } from './ScrollReveal';
 import { DepthParallaxSection, DepthLayer, ParallaxTiltCard } from './DepthParallaxLayers';
-import { Luxury3DFocalShowcase } from './Luxury3DFocalShowcase';
+import { openWebsiteTour } from './WebsiteTourGuide';
 import {
   Calendar,
   ArrowRight,
@@ -21,10 +21,31 @@ import {
   Film,
   Pencil,
   Box,
+  Calculator,
+  Search,
+  Compass,
 } from 'lucide-react';
 import { motion, useReducedMotion, animate } from 'motion/react';
 import { HoldToActionButton } from './HoldToActionButton';
 import { HoldToDeleteButton } from './HoldToDeleteButton';
+
+const Luxury3DFocalShowcase = lazy(() =>
+  import('./Luxury3DFocalShowcase').then((m) => ({ default: m.Luxury3DFocalShowcase }))
+);
+
+const Hero3DFallback: React.FC = () => (
+  <div className="relative rounded-[32px] overflow-hidden min-w-0 border border-[#7D8CE0]/28 bg-gradient-to-br from-[#0B1024] via-[#151D3D] to-[#231942] shadow-[0_34px_88px_-22px_rgba(24,32,59,0.52)]">
+    <div className="px-5 sm:px-6 pt-5 flex items-center justify-between">
+      <p className="text-[11px] uppercase tracking-[0.2em] text-[#7DE2FF] font-semibold">
+        20m Clear-Span Pavilion · Live Neon 3D
+      </p>
+    </div>
+    <div className="w-full h-[380px] sm:h-[440px] lg:h-[480px] flex flex-col items-center justify-center gap-3 text-center px-6">
+      <div className="w-10 h-10 rounded-full border-2 border-[#7DE2FF]/35 border-t-[#7DE2FF] animate-spin" />
+      <p className="text-xs font-medium text-[#D6DCFF]">Preparing 3D Neon Pavilion...</p>
+    </div>
+  </div>
+);
 
 const AnimatedCounter: React.FC<{ target: number; suffix?: string }> = ({ target, suffix = '' }) => {
   const prefersReduced = useReducedMotion();
@@ -184,99 +205,132 @@ export const HomeView: React.FC = () => {
               </div>
 
               {/* Primary Full-Page Booking + 3D Studio Actions */}
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.44, ease: [0.16, 1, 0.3, 1] }}
-                className="flex flex-wrap items-center gap-3.5 pt-1"
-              >
-                <HoldToActionButton
-                  id="hero-book-event-btn"
-                  variant="reserve"
-                  size="lg"
-                  label="Hold to Book Event"
-                  holdingLabel="Opening..."
-                  icon={<Calendar className="w-4 h-4" />}
-                  trailingIcon={<ArrowRight className="w-4 h-4" />}
-                  onTrigger={() => openBookingModal()}
-                />
-
-                <motion.button
-                  id="hero-explore-3d-btn"
-                  whileHover={prefersReduced ? undefined : { scale: 1.02 }}
-                  whileTap={prefersReduced ? undefined : { scale: 0.98 }}
-                  onClick={() => {
-                    setCurrentPage('stage-planner');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                  className="btn-effect-glass-3d px-6 py-3.5 rounded-full bg-white text-[#18203B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+              <div id="hero-actions-bar" className="space-y-4">
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.42, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  className="flex flex-wrap items-center gap-3.5 pt-1"
                 >
-                  <span>3D Stage Studio</span>
-                  <ChevronRight className="w-4 h-4 text-[#4E458E]" />
-                </motion.button>
-              </motion.div>
+                  <HoldToActionButton
+                    id="hero-book-event-btn"
+                    variant="reserve"
+                    size="lg"
+                    label="Hold to Book Event"
+                    holdingLabel="Opening..."
+                    icon={<Calendar className="w-4 h-4" />}
+                    trailingIcon={<ArrowRight className="w-4 h-4" />}
+                    onTrigger={() => openBookingModal()}
+                  />
 
-              {/* Animated Key Metrics */}
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.52, ease: [0.16, 1, 0.3, 1] }}
-                className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-[#5C6CA8]/18 max-w-lg"
-              >
-                <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
-                  <span className="font-syne text-xl sm:text-3xl font-bold text-[#18203B] block">
-                    <AnimatedCounter target={25000} suffix="+" />
-                  </span>
-                  <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">m² Tent Fleet</p>
-                </div>
-                <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
-                  <span className="font-syne text-xl sm:text-3xl font-bold text-[#4E458E] block">
-                    <AnimatedCounter target={1500} suffix="+" />
-                  </span>
-                  <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">Events Staged</p>
-                </div>
-                <div className="min-w-0">
-                  <span className="font-syne text-xl sm:text-3xl font-bold text-[#B55432] block">
-                    <AnimatedCounter target={100} suffix="kVA" />
-                  </span>
-                  <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">Silent Power</p>
-                </div>
-              </motion.div>
+                  <motion.button
+                    id="hero-explore-3d-btn"
+                    whileHover={prefersReduced ? undefined : { scale: 1.02 }}
+                    whileTap={prefersReduced ? undefined : { scale: 0.98 }}
+                    onClick={() => {
+                      setCurrentPage('stage-planner');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="btn-effect-glass-3d px-6 py-3.5 rounded-full bg-white text-[#18203B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+                  >
+                    <span>3D Stage Studio</span>
+                    <ChevronRight className="w-4 h-4 text-[#4E458E]" />
+                  </motion.button>
+                </motion.div>
 
-              {/* Compact Direct Contact Strip */}
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.45, delay: 0.6 }}
-                className="flex flex-wrap items-center gap-4 text-xs text-[#566085] font-medium"
-              >
-                <HoldToActionButton
-                  variant="call"
-                  size="xs"
-                  label="Hold to Call · +256 752 420 911"
-                  holdingLabel="Dialing..."
-                  href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`}
-                />
-                <HoldToActionButton
-                  variant="whatsapp"
-                  size="xs"
-                  label="Hold for WhatsApp"
-                  holdingLabel="Opening WhatsApp..."
-                  href={COMPANY_CONTACT_INFO.whatsappUrl}
-                  external
-                />
-              </motion.div>
+                {/* Animated Key Metrics */}
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                  className="grid grid-cols-3 gap-4 sm:gap-6 pt-6 border-t border-[#5C6CA8]/18 max-w-lg"
+                >
+                  <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
+                    <span className="font-syne text-xl sm:text-3xl font-bold text-[#18203B] block">
+                      <AnimatedCounter target={25000} suffix="+" />
+                    </span>
+                    <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">m² Tent Fleet</p>
+                  </div>
+                  <div className="min-w-0 pr-2 border-r border-[#5C6CA8]/14">
+                    <span className="font-syne text-xl sm:text-3xl font-bold text-[#4E458E] block">
+                      <AnimatedCounter target={1500} suffix="+" />
+                    </span>
+                    <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">Events Staged</p>
+                  </div>
+                  <div className="min-w-0">
+                    <span className="font-syne text-xl sm:text-3xl font-bold text-[#B55432] block">
+                      <AnimatedCounter target={100} suffix="kVA" />
+                    </span>
+                    <p className="text-[11px] sm:text-xs text-[#566085] mt-1 font-medium">Silent Power</p>
+                  </div>
+                </motion.div>
+
+                {/* Compact Direct Contact & Self-Service Strip */}
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, delay: 0.42 }}
+                  className="flex flex-wrap items-center gap-2.5 text-xs text-[#566085] font-medium"
+                >
+                  <HoldToActionButton
+                    variant="call"
+                    size="xs"
+                    label="Hold to Call · +256 752 420 911"
+                    holdingLabel="Dialing..."
+                    href={`tel:${COMPANY_CONTACT_INFO.primaryPhone}`}
+                  />
+                  <HoldToActionButton
+                    variant="whatsapp"
+                    size="xs"
+                    label="Hold for WhatsApp"
+                    holdingLabel="Opening WhatsApp..."
+                    href={COMPANY_CONTACT_INFO.whatsappUrl}
+                    external
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage('services');
+                      setTimeout(() => {
+                        document.getElementById('services-quote-builder-anchor')?.scrollIntoView({ behavior: 'smooth' });
+                      }, 220);
+                    }}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-white/85 border border-[#5C6CA8]/20 text-[#4E458E] hover:text-[#18203B] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Calculator className="w-3.5 h-3.5" />
+                    <span>Instant Quote</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentPage('lookup');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-white/85 border border-[#5C6CA8]/20 text-[#2B5C8F] hover:text-[#18203B] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Search className="w-3.5 h-3.5" />
+                    <span>Track Booking</span>
+                  </button>
+                  <button
+                    id="hero-tour-guide-btn"
+                    type="button"
+                    onClick={() => openWebsiteTour(0)}
+                    className="min-h-[40px] px-3.5 py-1.5 rounded-full bg-[#EFEAF9] border border-[#C3B4EE]/65 text-[#4E458E] hover:bg-[#E4DCF9] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Compass className="w-3.5 h-3.5" />
+                    <span>Tour Guide</span>
+                  </button>
+                </motion.div>
+              </div>
             </DepthLayer>
 
             {/* Right Column: Floating Glassmorphic 3D Focal Showcase */}
             <DepthLayer depth={-0.06} pointerFactor={0.28} className="lg:col-span-6 min-w-0">
-              <motion.div
-                initial={prefersReduced ? false : { opacity: 0, y: 26, scale: 0.96 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                transition={{ duration: 0.72, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              >
-                <Luxury3DFocalShowcase />
-              </motion.div>
+              <div id="hero-3d-showcase-wrap" className="w-full min-w-0">
+                <Suspense fallback={<Hero3DFallback />}>
+                  <Luxury3DFocalShowcase />
+                </Suspense>
+              </div>
             </DepthLayer>
           </div>
         </div>
@@ -312,7 +366,7 @@ export const HomeView: React.FC = () => {
         </ScrollReveal>
 
         {services.length > 0 ? (
-          <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-2 gap-3 sm:gap-4" staggerDelay={0.08}>
+          <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-4" staggerDelay={0.08}>
             {services.slice(0, 4).map((srv) => (
               <StaggerItem key={srv.id}>
                 <ParallaxTiltCard className="rounded-2xl overflow-hidden flex flex-col justify-between h-full group bg-white/95">
@@ -321,6 +375,8 @@ export const HomeView: React.FC = () => {
                       <img
                         src={srv.image}
                         alt={srv.title}
+                        loading="lazy"
+                        decoding="async"
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
@@ -411,7 +467,7 @@ export const HomeView: React.FC = () => {
 
       {/* 3. EXPLORE STUDIO & PORTFOLIO (Compact Animated 2-Card Hub + Optional Reviews) */}
       <ScrollReveal className="max-w-[1320px] mx-auto px-5 sm:px-10 lg:px-14 space-y-12" yOffset={26}>
-        <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-2 gap-3 sm:gap-5" staggerDelay={0.1}>
+        <StaggerContainer className="max-w-4xl mx-auto grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-5" staggerDelay={0.1}>
           <StaggerItem>
             <ParallaxTiltCard
               onClick={() => {
@@ -493,7 +549,7 @@ export const HomeView: React.FC = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-4">
               {featuredTestimonials.map((test) => (
                 <ParallaxTiltCard
                   key={test.id}
@@ -617,6 +673,8 @@ export const HomeView: React.FC = () => {
                 <img
                   src={sblAboutGardenLightsImg}
                   alt="SBL Events evening lighting and garden pavilion setup"
+                  loading="lazy"
+                  decoding="async"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
@@ -643,6 +701,8 @@ export const HomeView: React.FC = () => {
             <img
               src={sblAboutGardenLightsImg}
               alt="SBL Garden Production Lighting"
+              loading="lazy"
+              decoding="async"
               className="w-full h-full object-cover opacity-22 mix-blend-luminosity"
             />
             <div className="absolute inset-0 bg-gradient-to-r from-[#0F1631]/95 via-[#1C234B]/82 to-[#2B204F]/88" />

@@ -447,7 +447,7 @@ export const AdminCardEditModal: React.FC = () => {
                     value={formData.videoUrl || ''}
                     onChange={(e) => handleInputChange('videoUrl', e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-[#5C6CA8]/20 focus:border-[#4E458E] text-[#18203B] text-xs font-mono focus:outline-none transition-colors"
-                    placeholder="https://www.tiktok.com/@sblevents/video/..."
+                    placeholder="https://www.tiktok.com/@sblofficial92/video/..."
                   />
                 </div>
               </>

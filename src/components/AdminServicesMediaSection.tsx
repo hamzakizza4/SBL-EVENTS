@@ -970,7 +970,7 @@ export const AdminServicesMediaSection: React.FC<AdminServicesMediaSectionProps>
                       <input
                         type="url"
                         required
-                        placeholder="https://www.tiktok.com/@sbleventsug/video/..."
+                        placeholder="https://www.tiktok.com/@sblofficial92/video/..."
                         value={videoUrlInput}
                         onChange={(e) => setVideoUrlInput(e.target.value)}
                         className="w-full bg-white border border-[#5C6CA8]/20 rounded-xl p-2.5 text-[#18203B] placeholder-[#566085]/60 focus:outline-hidden focus:border-[#4E458E]"

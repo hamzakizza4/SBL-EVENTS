@@ -730,7 +730,7 @@ export const AdminGallerySection: React.FC<AdminGallerySectionProps> = ({ onBack
                       <label className="font-semibold text-[#566085]">Video / TikTok URL (Optional)</label>
                       <input
                         type="url"
-                        placeholder="https://www.tiktok.com/@sbleventsug/..."
+                        placeholder="https://www.tiktok.com/@sblofficial92/..."
                         value={videoUrl}
                         onChange={(e) => setVideoUrl(e.target.value)}
                         className="w-full px-3.5 py-2 rounded-xl bg-white border border-[#5C6CA8]/22 text-[#18203B] text-xs focus:outline-none focus:border-[#4E458E]"

@@ -1,8 +1,9 @@
 import React, { useState, useMemo } from 'react';
 import { useApp } from '../context/AppContext';
 import { Booking, CalendarEvent } from '../types';
-import { getBlockedDatesMap } from '../utils/bookingDateUtils';
+import { getBlockedDatesMap, getTodayDateString } from '../utils/bookingDateUtils';
 import { formatUGX } from '../utils/currencyUtils';
+import { analyzeDayFleetConflicts, DayFleetConflictSummary } from '../utils/equipmentConflictUtils';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -22,6 +23,7 @@ import {
   Sliders,
   X,
   Shield,
+  Boxes,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { HoldToDeleteButton } from './HoldToDeleteButton';
@@ -41,6 +43,8 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
   const {
     calendarEvents,
     bookings,
+    services,
+    inventory,
     bufferDaysBefore,
     bufferDaysAfter,
     setBufferDaysBefore,
@@ -51,9 +55,14 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
     showToast,
   } = useApp();
 
-  const [currentDate, setCurrentDate] = useState<Date>(new Date(2026, 7, 1));
-  const [selectedDateStr, setSelectedDateStr] = useState<string | null>('2026-08-15');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'pending' | 'available'>('all');
+  const todayStr = useMemo(() => getTodayDateString(), []);
+  const [currentDate, setCurrentDate] = useState<Date>(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(() => getTodayDateString());
+  const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'pending' | 'available' | 'conflicts'>('all');
+  const [drawerTab, setDrawerTab] = useState<'schedule' | 'fleet'>('schedule');
   const [isBufferSettingsOpen, setIsBufferSettingsOpen] = useState<boolean>(false);
 
   const [deleteDateModalTarget, setDeleteDateModalTarget] = useState<{
@@ -83,8 +92,9 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
   const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1));
 
   const goToToday = () => {
-    setCurrentDate(new Date(2026, 7, 1));
-    setSelectedDateStr('2026-08-15');
+    const now = new Date();
+    setCurrentDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    setSelectedDateStr(getTodayDateString());
   };
 
   const formatDayString = (day: number) => {
@@ -127,19 +137,42 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
     };
   };
 
+  const monthFleetConflictsMap = useMemo(() => {
+    const map = new Map<string, DayFleetConflictSummary>();
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateStr = formatDayString(day);
+      map.set(
+        dateStr,
+        analyzeDayFleetConflicts(
+          dateStr,
+          bookings,
+          calendarEvents,
+          services,
+          inventory,
+          bufferDaysBefore,
+          bufferDaysAfter
+        )
+      );
+    }
+    return map;
+  }, [year, month, daysInMonth, bookings, calendarEvents, services, inventory, bufferDaysBefore, bufferDaysAfter]);
+
   const monthStats = useMemo(() => {
     let confirmedEventsInMonth = 0;
     let pendingInquiriesInMonth = 0;
     let bufferDaysInMonth = 0;
     let openAvailableDaysInMonth = 0;
+    let conflictDaysInMonth = 0;
 
     for (let day = 1; day <= daysInMonth; day++) {
       const dateStr = formatDayString(day);
       const data = getDayData(dateStr);
+      const fleet = monthFleetConflictsMap.get(dateStr);
       if (data.confirmedCount > 0) confirmedEventsInMonth += data.confirmedCount;
       if (data.pendingCount > 0) pendingInquiriesInMonth += data.pendingCount;
       if (data.hasBuffer) bufferDaysInMonth += 1;
       if (data.isAvailable) openAvailableDaysInMonth += 1;
+      if (fleet && fleet.overallStatus !== 'clear') conflictDaysInMonth += 1;
     }
 
     return {
@@ -147,13 +180,30 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
       pendingInquiriesInMonth,
       bufferDaysInMonth,
       openAvailableDaysInMonth,
+      conflictDaysInMonth,
     };
-  }, [year, month, daysInMonth, bookings, calendarEvents, blockedDatesMap]);
+  }, [year, month, daysInMonth, bookings, calendarEvents, blockedDatesMap, monthFleetConflictsMap]);
 
   const selectedDayInfo = useMemo(() => {
     if (!selectedDateStr) return null;
     return getDayData(selectedDateStr);
   }, [selectedDateStr, bookings, calendarEvents, blockedDatesMap]);
+
+  const selectedDayFleetSummary = useMemo(() => {
+    if (!selectedDateStr) return null;
+    return (
+      monthFleetConflictsMap.get(selectedDateStr) ||
+      analyzeDayFleetConflicts(
+        selectedDateStr,
+        bookings,
+        calendarEvents,
+        services,
+        inventory,
+        bufferDaysBefore,
+        bufferDaysAfter
+      )
+    );
+  }, [selectedDateStr, monthFleetConflictsMap, bookings, calendarEvents, services, inventory, bufferDaysBefore, bufferDaysAfter]);
 
   const getEventTypeColor = (type: string) => {
     const t = type.toLowerCase();
@@ -375,7 +425,7 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                 onClick={goToToday}
                 className="btn-effect-magnetic-outline text-xs px-3 py-1 font-semibold text-[#4E458E] cursor-pointer whitespace-nowrap"
               >
-                Current Season (Aug 2026)
+                Today ({todayStr})
               </button>
             </div>
 
@@ -406,15 +456,18 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                 { id: 'all', label: 'All Days' },
                 { id: 'confirmed', label: 'Confirmed Events' },
                 { id: 'pending', label: 'Pending' },
+                { id: 'conflicts', label: `Conflicts (${monthStats.conflictDaysInMonth})` },
                 { id: 'available', label: 'Available Only' },
               ].map((f) => (
                 <button
                   key={f.id}
                   type="button"
-                  onClick={() => setStatusFilter(f.id as 'all' | 'confirmed' | 'pending' | 'available')}
-                  className={`px-3 py-1 rounded-full font-semibold transition-all text-xs cursor-pointer whitespace-nowrap ${
+                  onClick={() => setStatusFilter(f.id as typeof statusFilter)}
+                  className={`min-h-[36px] px-3 py-1 rounded-full font-semibold transition-all text-xs cursor-pointer whitespace-nowrap ${
                     statusFilter === f.id
-                      ? 'bg-[#273668] text-white'
+                      ? f.id === 'conflicts'
+                        ? 'bg-[#B55432] text-white'
+                        : 'bg-[#273668] text-white'
                       : 'bg-white text-[#566085] hover:text-[#18203B] border border-[#5C6CA8]/18'
                   }`}
                 >
@@ -431,6 +484,10 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
               <div className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#F5A989]" />
                 <span>Pending</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <span className="w-2.5 h-2.5 rounded-full bg-[#DC2626]" />
+                <span>Conflict</span>
               </div>
               <div className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#9CC8EC]" />
@@ -462,12 +519,19 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
             {daysArray.map((day) => {
               const dateStr = formatDayString(day);
               const data = getDayData(dateStr);
+              const fleetAnalysis = monthFleetConflictsMap.get(dateStr);
+              const hasConflict = fleetAnalysis?.overallStatus === 'conflict';
+              const hasTightStock = fleetAnalysis?.overallStatus === 'tight';
               const isSelected = selectedDateStr === dateStr;
+              const isToday = dateStr === todayStr;
 
               let isDimmed = false;
               if (statusFilter === 'confirmed' && data.confirmedCount === 0) isDimmed = true;
               if (statusFilter === 'pending' && data.pendingCount === 0) isDimmed = true;
               if (statusFilter === 'available' && !data.isAvailable) isDimmed = true;
+              if (statusFilter === 'conflicts' && (!fleetAnalysis || fleetAnalysis.overallStatus === 'clear')) {
+                isDimmed = true;
+              }
 
               return (
                 <div
@@ -476,8 +540,12 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                   className={`min-h-[80px] sm:min-h-[104px] p-2 sm:p-2.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between select-none relative overflow-hidden group ${
                     isSelected
                       ? 'bg-[#273668] text-white border-[#273668] shadow-[0_12px_24px_-10px_rgba(39,54,104,0.45)] z-10'
+                      : isToday
+                      ? 'bg-[#EBF3FC] border-[#2B5C8F] ring-2 ring-[#9CC8EC]'
                       : isDimmed
                       ? 'opacity-35 bg-[#F4F8FE] border-[#5C6CA8]/10'
+                      : hasConflict
+                      ? 'bg-[#FDF0EB] border-[#DC2626]/55 hover:border-[#DC2626]'
                       : data.confirmedCount > 0
                       ? 'bg-[#EFEAF9] border-[#C3B4EE] hover:border-[#4E458E]'
                       : data.pendingCount > 0
@@ -487,12 +555,31 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                       : 'bg-white border-[#5C6CA8]/16 hover:border-[#4E458E]/40'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span className={`text-xs sm:text-sm font-extrabold tabular-nums ${isSelected ? 'text-white' : 'text-[#18203B]'}`}>
-                      {day}
-                    </span>
+                  <div className="flex items-center justify-between gap-1">
+                    <div className="flex items-center gap-1 min-w-0">
+                      <span className={`text-xs sm:text-sm font-extrabold tabular-nums ${isSelected ? 'text-white' : isToday ? 'text-[#2B5C8F]' : 'text-[#18203B]'}`}>
+                        {day}
+                      </span>
+                      {isToday && (
+                        <span className={`text-[8px] font-bold uppercase px-1.5 py-0.5 rounded ${isSelected ? 'bg-white/20 text-white' : 'bg-[#273668] text-white'}`}>
+                          Today
+                        </span>
+                      )}
+                    </div>
 
                     <div className="flex items-center gap-1">
+                      {hasConflict && (
+                        <AlertTriangle
+                          className={`w-3 h-3 ${isSelected ? 'text-[#FDE2D4]' : 'text-[#DC2626]'}`}
+                          aria-label="Fleet or schedule conflict"
+                        />
+                      )}
+                      {!hasConflict && hasTightStock && (
+                        <span
+                          className={`w-2 h-2 rounded-full ${isSelected ? 'bg-[#FDE2D4]' : 'bg-[#D97706]'}`}
+                          title="Tight Equipment Stock"
+                        />
+                      )}
                       {data.confirmedCount > 0 && (
                         <span className={`w-2 h-2 rounded-full ${isSelected ? 'bg-[#F7B89B]' : 'bg-[#4E458E]'}`} title="Confirmed Event" />
                       )}
@@ -658,7 +745,168 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                 heightClass="h-32 sm:h-36"
               />
 
+              {/* Drawer Mode Switcher: Schedule vs Equipment Conflicts */}
+              <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#EBF3FC] border border-[#5C6CA8]/16">
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('schedule')}
+                  className={`min-h-[38px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    drawerTab === 'schedule'
+                      ? 'bg-white text-[#18203B] shadow-xs'
+                      : 'text-[#566085] hover:text-[#18203B]'
+                  }`}
+                >
+                  <CalendarIcon className="w-3.5 h-3.5 text-[#4E458E]" />
+                  <span className="tabular-nums">
+                    Schedule ({selectedDayInfo.dayBookings.length + selectedDayInfo.dayCalEvents.length})
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDrawerTab('fleet')}
+                  className={`min-h-[38px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                    drawerTab === 'fleet'
+                      ? 'bg-white text-[#18203B] shadow-xs'
+                      : 'text-[#566085] hover:text-[#18203B]'
+                  }`}
+                >
+                  <Boxes
+                    className={`w-3.5 h-3.5 ${
+                      selectedDayFleetSummary?.overallStatus === 'conflict'
+                        ? 'text-[#DC2626]'
+                        : selectedDayFleetSummary?.overallStatus === 'tight'
+                        ? 'text-[#D97706]'
+                        : 'text-[#2B5C8F]'
+                    }`}
+                  />
+                  <span className="tabular-nums">
+                    Fleet &amp; Conflicts
+                    {selectedDayFleetSummary &&
+                      selectedDayFleetSummary.conflictCount + selectedDayFleetSummary.tightCount > 0 &&
+                      ` (${selectedDayFleetSummary.conflictCount + selectedDayFleetSummary.tightCount})`}
+                  </span>
+                </button>
+              </div>
+
+              {/* Fleet & Equipment Conflicts View */}
+              {drawerTab === 'fleet' && selectedDayFleetSummary && (
+                <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1 text-xs">
+                  {/* Conflict Status Banner */}
+                  <div
+                    className={`p-3.5 rounded-2xl border flex items-start gap-2.5 ${
+                      selectedDayFleetSummary.overallStatus === 'conflict'
+                        ? 'bg-[#FDF0EB] border-[#E89B82] text-[#B83B28]'
+                        : selectedDayFleetSummary.overallStatus === 'tight'
+                        ? 'bg-[#FEF6E6] border-[#F3C677] text-[#9A5B13]'
+                        : 'bg-[#E3F5EE] border-[#96D7BE] text-[#1E6B52]'
+                    }`}
+                  >
+                    {selectedDayFleetSummary.overallStatus === 'clear' ? (
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                    )}
+                    <div className="space-y-0.5 min-w-0">
+                      <p className="font-bold">
+                        {selectedDayFleetSummary.overallStatus === 'conflict'
+                          ? 'Equipment or Schedule Conflict Detected'
+                          : selectedDayFleetSummary.overallStatus === 'tight'
+                          ? 'High Equipment Demand / Tight Buffer'
+                          : 'Fleet Capacity Clear'}
+                      </p>
+                      <p className="text-[11px] opacity-90">
+                        {selectedDayFleetSummary.activeAndBufferBookings.length === 0
+                          ? 'No active events or buffer holds consuming depot gear on this date.'
+                          : `${selectedDayFleetSummary.activeAndBufferBookings.length} active or rigging-buffer reservation(s) evaluated against depot stock.`}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Overlapping Schedule Collisions */}
+                  {selectedDayFleetSummary.scheduleConflicts.map(({ booking, conflict }) => (
+                    <div
+                      key={`conflict-${booking.id}`}
+                      className="p-3.5 rounded-2xl bg-white border border-[#E89B82] space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-[#B83B28] tabular-nums">
+                          {booking.referenceNumber} · {conflict.badgeText}
+                        </span>
+                        <span className="uppercase text-[10px] font-bold text-[#B55432]">
+                          {conflict.severity}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-[#18203B]">{booking.clientName}</p>
+                      <p className="text-[11px] text-[#566085] leading-relaxed">{conflict.summary}</p>
+                      <p className="text-[11px] text-[#4E458E] font-medium">{conflict.recommendation}</p>
+                      {onOpenBookingDetails && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenBookingDetails(booking)}
+                          className="btn-effect-magnetic-outline px-3 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Eye className="w-3 h-3" />
+                          <span>Inspect Booking</span>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  {/* Committed Equipment Breakdown vs Warehouse Total */}
+                  {selectedDayFleetSummary.equipmentLoads.length > 0 ? (
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#566085]">
+                        Committed Fleet Load ({selectedDateStr})
+                      </p>
+                      {selectedDayFleetSummary.equipmentLoads.map((load) => (
+                        <div
+                          key={load.categoryKey}
+                          className="p-3 rounded-2xl bg-[#F4F8FE] border border-[#5C6CA8]/16 space-y-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#18203B] truncate">{load.label}</span>
+                            <span
+                              className={`font-mono tabular-nums font-bold ${
+                                load.status === 'conflict'
+                                  ? 'text-[#DC2626]'
+                                  : load.status === 'tight'
+                                  ? 'text-[#D97706]'
+                                  : 'text-[#1E6B52]'
+                              }`}
+                            >
+                              {load.committedUnits} / {load.totalWarehouseUnits} units
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white overflow-hidden border border-[#5C6CA8]/14">
+                            <div
+                              className={`h-full rounded-full transition-all ${
+                                load.status === 'conflict'
+                                  ? 'bg-[#DC2626]'
+                                  : load.status === 'tight'
+                                  ? 'bg-[#D97706]'
+                                  : 'bg-[#2B5C8F]'
+                              }`}
+                              style={{
+                                width: `${Math.min(100, Math.round((load.committedUnits / Math.max(1, load.totalWarehouseUnits)) * 100))}%`,
+                              }}
+                            />
+                          </div>
+                          <p className="text-[11px] text-[#566085] leading-snug">
+                            Assigned: {load.bookingsInvolved.map((b) => `${b.clientName} (${b.overlapType === 'buffer_window' ? 'Rigging Buffer' : b.referenceNumber})`).join(' · ')}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-5 rounded-2xl bg-[#F4F8FE] text-center text-[#566085]">
+                      100% of marquee, truss, LED, sound, and generator stock is free on {selectedDateStr}.
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Scheduled Events List */}
+              {drawerTab === 'schedule' && (
               <div className="space-y-3 max-h-[380px] overflow-y-auto pr-1">
                 {selectedDayInfo.dayBookings.map((b) => {
                   const color = getEventTypeColor(b.eventType);
@@ -829,6 +1077,7 @@ export const AdminMonthlyCalendar: React.FC<AdminMonthlyCalendarProps> = ({
                   </div>
                 )}
               </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-16 text-[#566085] text-xs">
